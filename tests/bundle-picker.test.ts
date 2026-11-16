@@ -5,7 +5,7 @@ import { describe, expect, test } from "vitest";
 
 // Renders the real "Complete the bundle" block with stand-ins for Shopify's objects, so the bundle
 // matching and the discount math in the Liquid are checked against what the app actually saves.
-const root = resolve(__dirname, "..");
+const root = resolve(__dirname, "../extensions/bundle-picker");
 const source = readFileSync(resolve(root, "blocks/bundle_offer.liquid"), "utf8").replace(
   /\{% schema %\}[\s\S]*\{% endschema %\}/,
   "",
