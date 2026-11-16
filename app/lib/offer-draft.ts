@@ -5,7 +5,12 @@ import type { DiscountKind, Offer } from "./offers";
 export interface PickedProduct {
   id: string;
   title: string;
+  /** A small picture for the editor; empty when the product has none. */
+  image?: string;
 }
+
+/** What is known about a product when a saved offer is reopened: just a name, or a name and picture. */
+export type ProductLookup = Record<string, string | { title: string; image?: string }>;
 
 export interface TierDraft {
   /** Typed by the merchant, so text until it is saved. */
@@ -49,8 +54,12 @@ export const emptyDraft = (id: string, type: OfferDraft["type"] = "quantity"): O
 });
 
 /** The saved offer as a draft, with the names of its products where they are known. */
-export function draftFromOffer(offer: Offer, titles: Record<string, string>): OfferDraft {
-  const named = (id: string): PickedProduct => ({ id, title: titles[id] ?? "A product" });
+export function draftFromOffer(offer: Offer, known: ProductLookup): OfferDraft {
+  const named = (id: string): PickedProduct => {
+    const entry = known[id];
+    if (typeof entry === "object") return { id, title: entry.title, image: entry.image ?? "" };
+    return { id, title: entry ?? "A product" };
+  };
   const base = emptyDraft(offer.id, offer.type);
   if (offer.type === "quantity") {
     return {

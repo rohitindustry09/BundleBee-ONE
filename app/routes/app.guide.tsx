@@ -18,7 +18,7 @@ export default function Guide() {
   const { blockLink, quantityLink } = useLoaderData<typeof loader>();
 
   return (
-    <s-page heading="Add BundleBee to your theme">
+    <s-page heading="Help: add BundleBee to your theme">
       <s-section heading="Quantity breaks">
         <s-stack gap="base">
           <s-paragraph>
@@ -60,7 +60,7 @@ export default function Guide() {
           </s-text>
           <s-paragraph>
             Nothing shows on a product&apos;s page until a bundle group is set up with that product as the main
-            product. Create one under <s-link href="/app/bundles">Bundles</s-link>.
+            product. Create one under <s-link href="/app/offers">Offers</s-link>.
           </s-paragraph>
         </s-stack>
       </s-section>

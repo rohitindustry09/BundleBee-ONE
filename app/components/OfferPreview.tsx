@@ -11,6 +11,49 @@ import { cleanTiers } from "../lib/offers";
  */
 const money = (cents: number) => `$${(Math.max(0, cents) / 100).toFixed(2)}`;
 
+/** The default storefront look (the "Default" theme in the design settings). */
+const ACCENT = "#7A3DFF";
+const ACCENT_SOFT = "#F3EEFF";
+const INK = "#111827";
+
+export type PreviewDevice = "desktop" | "mobile";
+
+/** The storefront card the offer sits in; narrower on "mobile". */
+function Frame({ device, title, children }: { device: PreviewDevice; title?: string; children: React.ReactNode }) {
+  return (
+    <div
+      style={{
+        width: "100%",
+        maxWidth: device === "mobile" ? 340 : "100%",
+        margin: "0 auto",
+        padding: device === "mobile" ? 14 : 20,
+        border: "1px solid #E5E7EB",
+        borderRadius: 14,
+        background: "#fff",
+        color: INK,
+        display: "flex",
+        flexDirection: "column",
+        gap: 12,
+      }}
+    >
+      {title && <p style={{ margin: 0, fontWeight: 700, fontSize: 17 }}>{title}</p>}
+      {children}
+      <div
+        style={{
+          padding: "11px 14px",
+          borderRadius: 10,
+          background: "#F3F4F6",
+          color: "#6B7280",
+          textAlign: "center",
+          fontSize: 13,
+        }}
+      >
+        Your theme&apos;s Add to cart button
+      </div>
+    </div>
+  );
+}
+
 function PriceField({ cents, onChange }: { cents: number; onChange: (cents: number) => void }) {
   return (
     <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#6d7175" }}>
@@ -69,9 +112,9 @@ function OptionRow({ title, sub, save, image, badge, chips, priceCents, wasCents
         alignItems: "center",
         gap: 12,
         padding: "11px 13px",
-        border: selected ? "2px solid #111" : "1px solid rgba(0, 0, 0, 0.14)",
-        borderRadius: 8,
-        background: selected ? "rgba(0, 0, 0, 0.02)" : "transparent",
+        border: selected ? `2px solid ${ACCENT}` : "1px solid #E5E7EB",
+        borderRadius: 12,
+        background: selected ? ACCENT_SOFT : "#fff",
       }}
     >
       <span
@@ -81,25 +124,40 @@ function OptionRow({ title, sub, save, image, badge, chips, priceCents, wasCents
           width: 18,
           height: 18,
           borderRadius: "50%",
-          border: `2px solid ${selected ? "#111" : "#8a8f94"}`,
+          border: `2px solid ${selected ? ACCENT : "#9CA3AF"}`,
           display: "grid",
           placeItems: "center",
         }}
       >
-        {selected && <span style={{ width: 9, height: 9, borderRadius: "50%", background: "#111" }} />}
+        {selected && <span style={{ width: 9, height: 9, borderRadius: "50%", background: ACCENT }} />}
       </span>
       <Avatar src={image} size={36} />
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ fontWeight: 600, display: "block" }}>
           {title}
           {badge && (
-            <span style={{ marginLeft: 8, padding: "1px 8px", borderRadius: 999, background: "#111", color: "#fff", fontSize: 11 }}>
+            <span style={{ marginLeft: 8, padding: "1px 8px", borderRadius: 6, background: INK, color: "#fff", fontSize: 11 }}>
               {badge}
             </span>
           )}
         </span>
         {sub && <span style={{ fontSize: 12, color: "#6d7175" }}>{sub}</span>}
-        {save && <span style={{ fontSize: 12, color: "#1a7f37", fontWeight: 600, display: "block" }}>{save}</span>}
+        {save && (
+          <span
+            style={{
+              display: "inline-block",
+              marginTop: 3,
+              padding: "1px 9px",
+              borderRadius: 999,
+              background: ACCENT,
+              color: "#fff",
+              fontSize: 11,
+              fontWeight: 700,
+            }}
+          >
+            {save}
+          </span>
+        )}
         {chips && chips.length > 0 && (
           <span style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
             {chips.map((chip, index) => (
@@ -145,15 +203,21 @@ export function QuantityOfferPreview({
   tiers,
   compact = false,
   badge = "",
+  title = "",
+  device,
 }: {
   tiers: TierDraft[];
   compact?: boolean;
   badge?: string;
+  /** The offer's name, shown as the heading when the preview is framed as a storefront card. */
+  title?: string;
+  /** Set to show the preview inside a storefront-style card, at desktop or mobile width. */
+  device?: PreviewDevice;
 }) {
   const [unitCents, setUnitCents] = useState(2000);
   const clean = cleanTiers(tiers.map((tier) => ({ quantity: tier.quantity, kind: tier.kind, value: tier.value })));
 
-  return (
+  const body = (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       {!compact && <PriceField cents={unitCents} onChange={setUnitCents} />}
       {clean.length === 0 ? (
@@ -189,6 +253,14 @@ export function QuantityOfferPreview({
       )}
     </div>
   );
+
+  return device ? (
+    <Frame device={device} title={title || "Buy more, save more"}>
+      {body}
+    </Frame>
+  ) : (
+    body
+  );
 }
 
 /** How a bundle looks as the real storefront's two-option picker: this product alone, or the bundle. */
@@ -199,8 +271,11 @@ export function BundleOfferPreview({
   kind,
   value,
   compact = false,
+  device,
 }: {
   compact?: boolean;
+  /** Set to show the preview inside a storefront-style card, at desktop or mobile width. */
+  device?: PreviewDevice;
   title: string;
   main: PickedProduct | null;
   partners: PartnerDraft[];
@@ -225,7 +300,7 @@ export function BundleOfferPreview({
     : 0;
   const bundlePriceCents = originalCents - offCents;
 
-  return (
+  const body = (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       {!compact && <PriceField cents={unitCents} onChange={setUnitCents} />}
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -248,5 +323,13 @@ export function BundleOfferPreview({
         </p>
       )}
     </div>
+  );
+
+  return device ? (
+    <Frame device={device} title={title || "Complete the bundle"}>
+      {body}
+    </Frame>
+  ) : (
+    body
   );
 }

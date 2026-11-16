@@ -58,7 +58,7 @@ export function setupSteps(input: SetupInput): SetupStep[] {
       title: "Create your first offer",
       detail: "Pick a template: a quantity break or a bundle group.",
       status: input.offerCount > 0 ? "done" : "todo",
-      href: "/app/offers/templates",
+      href: "/app/templates",
       action: "Choose a template",
     },
     {

@@ -1,27 +1,20 @@
 import type { HeadersFunction } from "react-router";
 import { useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
-import { BundleTemplateGrid, QuantityTemplateGrid } from "../components/TemplateGallery";
+import { TemplateGallery } from "../components/TemplateGallery";
 
 export default function Templates() {
   return (
     <s-page heading="Templates">
-      <s-section heading="Bundle layouts (shown on the product page)">
+      <s-button slot="secondary-actions" href="/app/offers">
+        Back to offers
+      </s-button>
+      <s-section>
         <s-stack gap="base">
-          <s-paragraph>
-            The picker added by the Bundle offer block: this product alone, or the whole bundle at the discounted
-            price. Pick a layout, then choose your products.
-          </s-paragraph>
-          <BundleTemplateGrid />
-        </s-stack>
-      </s-section>
-      <s-section heading="Quantity-break layouts (applied at checkout)">
-        <s-stack gap="base">
-          <s-paragraph>
-            Tiers that reward buying more of one product. Shown here as shoppers would see the price ladder; the
-            discount applies automatically in the cart.
-          </s-paragraph>
-          <QuantityTemplateGrid />
+          <s-text color="subdued">
+            Start from a proven layout. Each card shows what shoppers will see; you can change everything after.
+          </s-text>
+          <TemplateGallery />
         </s-stack>
       </s-section>
     </s-page>

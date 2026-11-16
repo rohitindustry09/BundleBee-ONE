@@ -116,12 +116,9 @@ export default function Home() {
   const allDone = data.progress.done === data.progress.total;
 
   return (
-    <s-page heading="BundleBee">
-      <s-button slot="primary-action" variant="primary" href="/app/bundles/templates">
-        Create bundle group
-      </s-button>
-      <s-button slot="secondary-actions" href="/app/offers/templates">
-        Create quantity break
+    <s-page heading="Dashboard">
+      <s-button slot="primary-action" variant="primary" href="/app/templates">
+        Create offer
       </s-button>
 
       {data.discount.hasErrors && (
@@ -184,7 +181,7 @@ export default function Home() {
               <s-heading>
                 {data.quantityOn} <s-text color="subdued">of {data.quantityTotal}</s-text>
               </s-heading>
-              <s-link href="/app/offers">Manage</s-link>
+              <s-link href="/app/offers?type=quantity">Manage</s-link>
             </s-stack>
           </s-box>
           <s-box padding="base" borderWidth="base" borderRadius="base">
@@ -193,7 +190,7 @@ export default function Home() {
               <s-heading>
                 {data.bundleOn} <s-text color="subdued">of {data.bundleTotal}</s-text>
               </s-heading>
-              <s-link href="/app/bundles">Manage</s-link>
+              <s-link href="/app/offers?type=bundle">Manage</s-link>
             </s-stack>
           </s-box>
           <s-box padding="base" borderWidth="base" borderRadius="base">
