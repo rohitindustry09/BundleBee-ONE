@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useAppBridge } from "@shopify/app-bridge-react";
 import { BundleOfferPreview } from "./OfferPreview";
-import { checkBundleGroup } from "../lib/bundle-group-draft";
-import type { BundleGroupDraft, PickedProduct } from "../lib/bundle-group-draft";
+import { checkBundleGroup, pickedFromPicker } from "../lib/bundle-group-draft";
+import type { BundleGroupDraft, PickedProduct, PickerProduct } from "../lib/bundle-group-draft";
 import { LIMITS } from "../lib/offers";
 import type { DiscountKind } from "../lib/offers";
 
@@ -15,9 +15,24 @@ interface BundleGroupEditorProps {
   onSave: (draft: BundleGroupDraft) => void;
 }
 
-interface Picked {
-  id: string;
-  title: string;
+/** A product's picture in the editor, round like on the storefront; a plain grey disc when it has none. */
+function ProductImage({ src }: { src?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{
+        flex: "none",
+        width: 48,
+        height: 48,
+        borderRadius: "50%",
+        overflow: "hidden",
+        background: "#e3e5e7",
+        display: "block",
+      }}
+    >
+      {src && <img src={src} alt="" width={48} height={48} style={{ width: 48, height: 48, objectFit: "cover" }} />}
+    </span>
+  );
 }
 
 /**
@@ -38,10 +53,10 @@ export function BundleGroupEditor({ initial, isNew, saving, serverProblems, onSa
       action: "select",
       filter: { variants: false },
       selectionIds: draft.main ? [{ id: draft.main.id }] : [],
-    })) as Picked[] | undefined;
+    })) as PickerProduct[] | undefined;
     const picked = selection?.[0];
     if (!picked) return;
-    const main: PickedProduct = { id: picked.id, title: picked.title };
+    const main: PickedProduct = pickedFromPicker(picked);
     // The main product can't also be a partner.
     change({ main, partners: draft.partners.filter((partner) => partner.id !== main.id) });
   };
@@ -53,14 +68,14 @@ export function BundleGroupEditor({ initial, isNew, saving, serverProblems, onSa
       action: "select",
       filter: { variants: false },
       selectionIds: draft.partners.map((partner) => ({ id: partner.id })),
-    })) as Picked[] | undefined;
+    })) as PickerProduct[] | undefined;
     if (!selection) return;
     const kept = new Map(draft.partners.map((partner) => [partner.id, partner.quantity]));
     change({
       partners: selection
         .filter((product) => product.id !== draft.main?.id)
         .slice(0, LIMITS.bundleItems - 1)
-        .map((product) => ({ id: product.id, title: product.title, quantity: kept.get(product.id) ?? "1" })),
+        .map((product) => ({ ...pickedFromPicker(product), quantity: kept.get(product.id) ?? "1" })),
     });
   };
 
@@ -99,7 +114,14 @@ export function BundleGroupEditor({ initial, isNew, saving, serverProblems, onSa
           <s-paragraph>
             Choose the product. The bundle picker shows on that product&apos;s page, in the theme app block.
           </s-paragraph>
-          {draft.main && <s-text>{draft.main.title}</s-text>}
+          {draft.main && (
+            <s-box padding="small-200" borderWidth="base" borderRadius="base">
+              <s-stack direction="inline" gap="base" alignItems="center">
+                <ProductImage src={draft.main.image} />
+                <s-text type="strong">{draft.main.title}</s-text>
+              </s-stack>
+            </s-box>
+          )}
           <s-stack direction="inline">
             <s-button onClick={chooseMain}>{draft.main ? "Change product" : "Choose product"}</s-button>
           </s-stack>
@@ -114,17 +136,20 @@ export function BundleGroupEditor({ initial, isNew, saving, serverProblems, onSa
           {draft.partners.length > 0 && (
             <s-stack gap="base">
               {draft.partners.map((partner, index) => (
-                <s-grid key={partner.id} gridTemplateColumns="2fr 1fr" gap="base" alignItems="end">
-                  <s-text>{partner.title}</s-text>
-                  <s-number-field
-                    label="Quantity"
-                    min={1}
-                    max={LIMITS.itemQuantity}
-                    step={1}
-                    value={partner.quantity}
-                    onInput={(event) => setPartnerQuantity(index, event.currentTarget.value)}
-                  />
-                </s-grid>
+                <s-box key={partner.id} padding="small-200" borderWidth="base" borderRadius="base">
+                  <s-grid gridTemplateColumns="auto 2fr 1fr" gap="base" alignItems="center">
+                    <ProductImage src={partner.image} />
+                    <s-text type="strong">{partner.title}</s-text>
+                    <s-number-field
+                      label="Quantity"
+                      min={1}
+                      max={LIMITS.itemQuantity}
+                      step={1}
+                      value={partner.quantity}
+                      onInput={(event) => setPartnerQuantity(index, event.currentTarget.value)}
+                    />
+                  </s-grid>
+                </s-box>
               ))}
             </s-stack>
           )}

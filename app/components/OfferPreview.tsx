@@ -30,17 +30,37 @@ function PriceField({ cents, onChange }: { cents: number; onChange: (cents: numb
   );
 }
 
+/** A round product picture, or nothing when the product has none (the text carries on alone). */
+function Avatar({ src, size }: { src?: string; size: number }) {
+  if (!src) return null;
+  return (
+    <img
+      src={src}
+      alt=""
+      width={size}
+      height={size}
+      style={{ flex: "none", width: size, height: size, borderRadius: "50%", objectFit: "cover", background: "#e3e5e7" }}
+    />
+  );
+}
+
+interface Chip {
+  label: string;
+  image?: string;
+}
+
 interface OptionRowProps {
   title: string;
   sub?: string;
   save?: string;
-  chips?: string[];
+  image?: string;
+  chips?: Chip[];
   priceCents: number;
   wasCents?: number;
   selected?: boolean;
 }
 
-function OptionRow({ title, sub, save, chips, priceCents, wasCents, selected }: OptionRowProps) {
+function OptionRow({ title, sub, save, image, chips, priceCents, wasCents, selected }: OptionRowProps) {
   return (
     <div
       style={{
@@ -67,15 +87,28 @@ function OptionRow({ title, sub, save, chips, priceCents, wasCents, selected }: 
       >
         {selected && <span style={{ width: 9, height: 9, borderRadius: "50%", background: "#111" }} />}
       </span>
+      <Avatar src={image} size={36} />
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ fontWeight: 600, display: "block" }}>{title}</span>
         {sub && <span style={{ fontSize: 12, color: "#6d7175" }}>{sub}</span>}
         {save && <span style={{ fontSize: 12, color: "#1a7f37", fontWeight: 600, display: "block" }}>{save}</span>}
         {chips && chips.length > 0 && (
           <span style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
-            {chips.map((chip) => (
-              <span key={chip} style={{ padding: "2px 8px", borderRadius: 999, background: "rgba(0,0,0,0.06)", fontSize: 11 }}>
-                {chip}
+            {chips.map((chip, index) => (
+              <span
+                key={`${chip.label}-${index}`}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: chip.image ? "2px 9px 2px 3px" : "2px 9px",
+                  borderRadius: 999,
+                  background: "rgba(0,0,0,0.06)",
+                  fontSize: 11,
+                }}
+              >
+                <Avatar src={chip.image} size={20} />
+                {chip.label}
               </span>
             ))}
           </span>
@@ -100,13 +133,13 @@ function tierTotal(unitCents: number, quantity: number, kind: DiscountKind, valu
 }
 
 /** How the quantity-break tiers look as a ladder of choices, cheapest-per-unit last. */
-export function QuantityOfferPreview({ tiers }: { tiers: TierDraft[] }) {
+export function QuantityOfferPreview({ tiers, compact = false }: { tiers: TierDraft[]; compact?: boolean }) {
   const [unitCents, setUnitCents] = useState(2000);
   const clean = cleanTiers(tiers.map((tier) => ({ quantity: tier.quantity, kind: tier.kind, value: tier.value })));
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <PriceField cents={unitCents} onChange={setUnitCents} />
+      {!compact && <PriceField cents={unitCents} onChange={setUnitCents} />}
       {clean.length === 0 ? (
         <p style={{ margin: 0, fontSize: 13, color: "#6d7175" }}>Add a valid tier (quantity 2 or more) to see a preview.</p>
       ) : (
@@ -131,10 +164,12 @@ export function QuantityOfferPreview({ tiers }: { tiers: TierDraft[] }) {
           })}
         </div>
       )}
-      <p style={{ margin: 0, fontSize: 12, color: "#6d7175" }}>
-        This is only a preview. Quantity breaks apply automatically at checkout — there is no picker like this on your
-        storefront; a shopper simply gets the best tier for how many they buy.
-      </p>
+      {!compact && (
+        <p style={{ margin: 0, fontSize: 12, color: "#6d7175" }}>
+          This is only a preview. Quantity breaks apply automatically at checkout — there is no picker like this on
+          your storefront; a shopper simply gets the best tier for how many they buy.
+        </p>
+      )}
     </div>
   );
 }
@@ -146,7 +181,9 @@ export function BundleOfferPreview({
   partners,
   kind,
   value,
+  compact = false,
 }: {
+  compact?: boolean;
   title: string;
   main: PickedProduct | null;
   partners: PartnerDraft[];
@@ -173,21 +210,26 @@ export function BundleOfferPreview({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <PriceField cents={unitCents} onChange={setUnitCents} />
+      {!compact && <PriceField cents={unitCents} onChange={setUnitCents} />}
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <OptionRow title={main.title} sub="Standard price" priceCents={unitCents} />
+        <OptionRow title={main.title} sub="Standard price" image={main.image} priceCents={unitCents} />
         <OptionRow
           title={title || "Complete the bundle"}
           save={offCents > 0 ? `Save ${money(offCents)}` : undefined}
-          chips={partners.map((partner) => (Number(partner.quantity) > 1 ? `${partner.quantity} × ${partner.title}` : partner.title))}
+          chips={partners.map((partner) => ({
+            label: Number(partner.quantity) > 1 ? `${partner.quantity} × ${partner.title}` : partner.title,
+            image: partner.image,
+          }))}
           priceCents={bundlePriceCents}
           wasCents={originalCents}
           selected
         />
       </div>
-      <p style={{ margin: 0, fontSize: 12, color: "#6d7175" }}>
-        This is what shows on {main.title}&apos;s product page, with real product prices and pictures.
-      </p>
+      {!compact && (
+        <p style={{ margin: 0, fontSize: 12, color: "#6d7175" }}>
+          This is what shows on {main.title}&apos;s product page, with real product prices and pictures.
+        </p>
+      )}
     </div>
   );
 }

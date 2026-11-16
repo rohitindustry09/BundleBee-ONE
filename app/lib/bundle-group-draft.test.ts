@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { bundleGroupFromOffer, checkBundleGroup, emptyBundleGroup } from "./bundle-group-draft";
+import { bundleGroupFromOffer, checkBundleGroup, emptyBundleGroup, pickedFromPicker } from "./bundle-group-draft";
 import { cleanOffer } from "./offers";
 import type { BundleOffer } from "./offers";
 
@@ -42,6 +42,13 @@ describe("checkBundleGroup", () => {
   });
 });
 
+describe("pickedFromPicker", () => {
+  test("keeps the first picture, or an empty one when the product has none", () => {
+    expect(pickedFromPicker({ id: P1, title: "A", images: [{ originalSrc: "https://cdn/a.png" }] })).toEqual({ id: P1, title: "A", image: "https://cdn/a.png" });
+    expect(pickedFromPicker({ id: P2, title: "B" })).toEqual({ id: P2, title: "B", image: "" });
+  });
+});
+
 describe("bundleGroupFromOffer", () => {
   test("splits a saved bundle back into its main product and partners", () => {
     const offer = cleanOffer({
@@ -53,8 +60,8 @@ describe("bundleGroupFromOffer", () => {
       kind: "percent",
       value: 15,
     }) as BundleOffer;
-    const draft = bundleGroupFromOffer(offer, { [P1]: "Shake", [P2]: "Bar" });
-    expect(draft.main).toEqual({ id: P1, title: "Shake" });
-    expect(draft.partners).toEqual([{ id: P2, title: "Bar", quantity: "2" }]);
+    const draft = bundleGroupFromOffer(offer, { [P1]: { title: "Shake", image: "https://cdn/shake.png" }, [P2]: { title: "Bar" } });
+    expect(draft.main).toEqual({ id: P1, title: "Shake", image: "https://cdn/shake.png" });
+    expect(draft.partners).toEqual([{ id: P2, title: "Bar", image: "", quantity: "2" }]);
   });
 });

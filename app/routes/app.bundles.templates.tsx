@@ -1,37 +1,19 @@
 import type { HeadersFunction } from "react-router";
 import { useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
-import { BUNDLE_TEMPLATES } from "../lib/offer-templates";
+import { BundleTemplateGrid } from "../components/TemplateGallery";
 
 export default function BundleTemplates() {
   return (
-    <s-page heading="Choose a starting point">
+    <s-page heading="Choose a bundle layout">
       <s-button slot="secondary-actions" href="/app/bundles">
         Back to bundle groups
       </s-button>
       <s-section>
-        <s-grid gridTemplateColumns="1fr 1fr" gap="base">
-          {BUNDLE_TEMPLATES.map((template) => (
-            <s-box key={template.id} padding="base" borderWidth="base" borderRadius="base">
-              <s-stack gap="small-300">
-                <s-stack direction="inline" gap="small-200" alignItems="center">
-                  <s-heading>{template.name}</s-heading>
-                  {!template.available && <s-badge tone="neutral">Coming soon</s-badge>}
-                </s-stack>
-                <s-text color="subdued">{template.description}</s-text>
-                <s-stack direction="inline">
-                  {template.available ? (
-                    <s-button variant="primary" href={`/app/bundles/new?template=${template.id}`}>
-                      Choose
-                    </s-button>
-                  ) : (
-                    <s-button disabled>Not available yet</s-button>
-                  )}
-                </s-stack>
-              </s-stack>
-            </s-box>
-          ))}
-        </s-grid>
+        <s-paragraph>Each layout shows what shoppers see on the product page. Pick one, then choose your products.</s-paragraph>
+      </s-section>
+      <s-section>
+        <BundleTemplateGrid />
       </s-section>
     </s-page>
   );

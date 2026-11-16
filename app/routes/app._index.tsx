@@ -251,14 +251,14 @@ export default function Home() {
             <s-stack gap="small-200">
               <s-heading>Quantity breaks</s-heading>
               <s-text color="subdued">Volume discount, Buy 1 get 1 free, Buy 2 get 3 free.</s-text>
-              <s-button href="/app/offers/templates">Browse templates</s-button>
+              <s-button href="/app/templates">Browse templates</s-button>
             </s-stack>
           </s-box>
           <s-box padding="base" borderWidth="base" borderRadius="base">
             <s-stack gap="small-200">
               <s-heading>Complete the bundle</s-heading>
               <s-text color="subdued">A main product plus partners, shown on the product page.</s-text>
-              <s-button href="/app/bundles/templates">Browse templates</s-button>
+              <s-button href="/app/templates">Browse templates</s-button>
             </s-stack>
           </s-box>
           <s-box padding="base" borderWidth="base" borderRadius="base">

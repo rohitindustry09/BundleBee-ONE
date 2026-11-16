@@ -1,38 +1,19 @@
 import type { HeadersFunction } from "react-router";
 import { useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
-import { QUANTITY_TEMPLATES } from "../lib/offer-templates";
+import { QuantityTemplateGrid } from "../components/TemplateGallery";
 
 export default function QuantityTemplates() {
   return (
-    <s-page heading="Choose a starting point">
+    <s-page heading="Choose a quantity-break layout">
       <s-button slot="secondary-actions" href="/app/offers">
         Back to quantity breaks
       </s-button>
       <s-section>
-        <s-grid gridTemplateColumns="1fr 1fr" gap="base">
-          {QUANTITY_TEMPLATES.map((template) => (
-            <s-box key={template.id} padding="base" borderWidth="base" borderRadius="base">
-              <s-stack gap="small-300">
-                <s-heading>{template.name}</s-heading>
-                <s-text color="subdued">{template.description}</s-text>
-                <s-stack gap="small-200">
-                  {template.tiers.map((tier, index) => (
-                    <s-text key={index} color="subdued">
-                      Buy {tier.quantity}+, save {tier.value}
-                      {tier.kind === "percent" ? "%" : " each"}
-                    </s-text>
-                  ))}
-                </s-stack>
-                <s-stack direction="inline">
-                  <s-button variant="primary" href={`/app/offers/new?template=${template.id}`}>
-                    Choose
-                  </s-button>
-                </s-stack>
-              </s-stack>
-            </s-box>
-          ))}
-        </s-grid>
+        <s-paragraph>Each layout shows how the tiers look to a shopper. You can change every number after choosing.</s-paragraph>
+      </s-section>
+      <s-section>
+        <QuantityTemplateGrid />
       </s-section>
     </s-page>
   );

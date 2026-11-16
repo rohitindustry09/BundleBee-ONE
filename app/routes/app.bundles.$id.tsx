@@ -29,8 +29,7 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
   );
   if (!offer) throw new Response("Bundle group not found", { status: 404 });
   const products = await fetchProductInfo(admin, productIdsOf([offer])).catch(() => ({}));
-  const titles = Object.fromEntries(Object.entries(products).map(([key, product]) => [key, product.title]));
-  return { draft: bundleGroupFromOffer(offer, titles), isNew: false as const };
+  return { draft: bundleGroupFromOffer(offer, products), isNew: false as const };
 };
 
 export const action = async ({ request, params }: ActionFunctionArgs) => {

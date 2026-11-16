@@ -6,6 +6,21 @@ import type { BundleOffer, DiscountKind } from "./offers";
 export interface PickedProduct {
   id: string;
   title: string;
+  /** A small picture for the editor and preview; empty when the product has none. */
+  image?: string;
+}
+
+/** What the Shopify product picker hands back for one product (only the parts used here). */
+export interface PickerProduct {
+  id: string;
+  title: string;
+  images?: { originalSrc?: string; src?: string }[];
+}
+
+/** A product from the picker, reduced to what a draft keeps. */
+export function pickedFromPicker(product: PickerProduct): PickedProduct {
+  const first = product.images?.[0];
+  return { id: product.id, title: product.title, image: first?.originalSrc ?? first?.src ?? "" };
 }
 
 export interface PartnerDraft extends PickedProduct {
@@ -37,9 +52,16 @@ export const emptyBundleGroup = (id: string): BundleGroupDraft => ({
   value: "15",
 });
 
-/** The saved bundle as a draft, with the names of its products where they are known. */
-export function bundleGroupFromOffer(offer: BundleOffer, titles: Record<string, string>): BundleGroupDraft {
-  const named = (id: string): PickedProduct => ({ id, title: titles[id] ?? "A product" });
+/** The saved bundle as a draft, with the names and pictures of its products where they are known. */
+export function bundleGroupFromOffer(
+  offer: BundleOffer,
+  products: Record<string, { title: string; image?: string }>,
+): BundleGroupDraft {
+  const named = (id: string): PickedProduct => ({
+    id,
+    title: products[id]?.title ?? "A product",
+    image: products[id]?.image ?? "",
+  });
   return {
     id: offer.id,
     title: offer.title,
