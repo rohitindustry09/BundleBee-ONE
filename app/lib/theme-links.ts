@@ -15,7 +15,7 @@ export const BLOCK_FOR_TYPE: Record<OfferType, { handle: string; name: string } 
   bundle: { handle: BLOCK_HANDLE, name: "Bundle offer" },
   bogo: { handle: "bogo_offer", name: "Buy X get Y" },
   mix_match: { handle: "mix_offer", name: "Mix and match" },
-  fbt: { handle: "fbt_offer", name: "Frequently bought together" },
+  fbt: { handle: "fbt_offer", name: "Bought together" },
   gift: null,
   checkbox_upsell: { handle: "upsell_offer", name: "Checkbox upsell" },
 };
