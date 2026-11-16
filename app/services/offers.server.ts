@@ -39,6 +39,12 @@ async function readInstallation(admin: AdminGraphql): Promise<Installation> {
   return data.currentAppInstallation;
 }
 
+/** The id of BundleBee's one discount in this store, or null before the first save. */
+export async function getDiscountId(admin: AdminGraphql): Promise<string | null> {
+  const installation = await readInstallation(admin);
+  return installation.discount?.value ?? null;
+}
+
 /** The saved offers; an empty set when nothing is saved or what is saved is damaged. */
 export async function getOffers(admin: AdminGraphql): Promise<OffersConfig> {
   const installation = await readInstallation(admin);

@@ -1,6 +1,12 @@
 /** The handle of the Bundle offer app block (the file name of blocks/bundle_offer.liquid). */
 export const BLOCK_HANDLE = "bundle_offer";
 
+/** The number at the end of a theme's id (gid://shopify/OnlineStoreTheme/123), or null if it has none. */
+export function themeNumber(gid: string): string | null {
+  const last = gid.split("/").pop() ?? "";
+  return /^\d+$/.test(last) ? last : null;
+}
+
 /**
  * The theme editor on a product page, with the Bundle offer block ready to add to the main
  * section. Needs no API access: it is a plain admin URL the merchant's own browser opens.

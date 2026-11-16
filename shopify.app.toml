@@ -7,7 +7,8 @@ embedded = true
 
 [access_scopes]
 # read_products: choose products for an offer. write_discounts: create the discount that applies it.
-scopes = "read_products,write_discounts"
+# read_themes: check whether the Bundle offer block is on the product page, to show setup progress.
+scopes = "read_products,read_themes,write_discounts"
 
 [webhooks]
 api_version = "2027-01"

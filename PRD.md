@@ -86,7 +86,11 @@ OffersConfig = { v: 1, offers: Offer[] }
       roughly what shoppers will see before publishing.
 - [x] `/app` (Home), `/app/offers` (+ `/templates`, `/new`, `/:id`), `/app/bundles` (+
       `/templates`, `/new`, `/:id`), `/app/guide` (theme setup).
-- [x] Scopes: `read_products`, `write_discounts` only. No database table beyond the session table.
+- [x] Live Home page: setup checklist with progress bar, per-theme "block added / off / missing" status
+      (read from each theme's `templates/product.json`), live discount status and "times applied to
+      orders" (Shopify's own `asyncUsageCount` on the discount — no order access needed), error banner
+      when Shopify records the Function failing. Re-checks every 15s while the tab is visible.
+- [x] Scopes: `read_products`, `read_themes`, `write_discounts`. No database table beyond the session table.
 - [x] Uninstall/compliance webhooks that work for a store that has already left (the bug found and
       fixed in Sizeify and Pricify — see §9).
 - [x] Tests: `offers.ts`/`offer-math.ts`/`offer-draft.ts`/`bundle-group-draft.ts`/
@@ -107,7 +111,7 @@ OffersConfig = { v: 1, offers: Offer[] }
   an `orders/paid` (or `orders/create`) webhook to tally savings per offer. Deliberately **not**
   added without asking first, since it changes what the merchant is asked to approve on install. →
   Phase 2, on request.
-- **No "already added" detection for the bundle block.** Sizeify had this exact bug (opening the
+- **(Resolved in v2 — kept for history.) "Already added" detection for the bundle block.** Sizeify had this exact bug (opening the
   "add to theme" deep link twice added two copies of the block) and fixed it by adding
   `read_themes` and checking the live theme. BundleBee doesn't have that scope yet, so the guide
   instead warns the merchant in words. → add `read_themes` + the same detection, Phase 2.
@@ -162,8 +166,7 @@ would be its own project:
   `app/services/lifecycle-webhook.server.ts` checks the HMAC signature itself and skips the token
   refresh. Already in place here from the start.
 - **Scopes stay minimal on purpose.** `read_products` (pick products, read price/image/variant) and
-  `write_discounts` (create/update the one automatic discount). No `read_orders`, no
-  `read_themes`, no `write_products`. Every scope add is a re-consent event for every installed
+  `write_discounts` (create/update the one automatic discount). No `read_orders`, no `write_products`; `read_themes` was added in v2 for theme status. Every scope add is a re-consent event for every installed
   store — each one in §6/§8 is flagged for that reason, not added speculatively.
 - **The offer JSON is the single source of truth**, read by the admin pages, the Function, and the
   theme block alike, through the shared `app/lib/offers.ts` / `offer-math.ts` / `offer-products.ts`
