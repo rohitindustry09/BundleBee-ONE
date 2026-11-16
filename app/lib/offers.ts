@@ -22,6 +22,10 @@ export interface QuantityOffer {
   /** Shopify product ids (gid://shopify/Product/...). The quantity counts across all of them together. */
   productIds: string[];
   tiers: Tier[];
+  /** A short label on the best tier on the product page, such as "Most popular". Empty for none. */
+  badge: string;
+  /** Minutes on the product page's "offer expires" countdown. 0 for no countdown. Display only. */
+  timerMinutes: number;
 }
 
 export interface BundleItem {
@@ -57,6 +61,8 @@ export const LIMITS = {
   bundleItems: 6,
   itemQuantity: 10,
   title: 60,
+  badge: 30,
+  timerMinutes: 1440,
   maxQuantity: 1000,
   maxAmount: 100000,
 } as const;
@@ -141,7 +147,9 @@ export function cleanOffer(input: unknown): Offer | null {
     const productIds = cleanProductIds(input.productIds);
     const tiers = cleanTiers(input.tiers);
     if (productIds.length === 0 || tiers.length === 0) return null;
-    return { id, type: "quantity", title, enabled, productIds, tiers };
+    const badge = typeof input.badge === "string" ? input.badge.trim().slice(0, LIMITS.badge) : "";
+    const timerMinutes = whole(input.timerMinutes, 0, LIMITS.timerMinutes) ?? 0;
+    return { id, type: "quantity", title, enabled, productIds, tiers, badge, timerMinutes };
   }
 
   if (input.type === "bundle") {

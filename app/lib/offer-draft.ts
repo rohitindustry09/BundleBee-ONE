@@ -29,6 +29,9 @@ export interface OfferDraft {
   items: ItemDraft[];
   kind: DiscountKind;
   value: string;
+  /** Quantity offers only: the label on the best tier, and the countdown minutes (text while typing). */
+  badge: string;
+  timerMinutes: string;
 }
 
 export const emptyDraft = (id: string, type: OfferDraft["type"] = "quantity"): OfferDraft => ({
@@ -41,6 +44,8 @@ export const emptyDraft = (id: string, type: OfferDraft["type"] = "quantity"): O
   items: [],
   kind: "percent",
   value: "15",
+  badge: "Most popular",
+  timerMinutes: "0",
 });
 
 /** The saved offer as a draft, with the names of its products where they are known. */
@@ -54,6 +59,8 @@ export function draftFromOffer(offer: Offer, titles: Record<string, string>): Of
       enabled: offer.enabled,
       products: offer.productIds.map(named),
       tiers: offer.tiers.map((tier) => ({ quantity: String(tier.quantity), kind: tier.kind, value: String(tier.value) })),
+      badge: offer.badge,
+      timerMinutes: String(offer.timerMinutes),
     };
   }
   return {
@@ -74,6 +81,8 @@ export function draftToInput(draft: OfferDraft): Record<string, unknown> {
       ...common,
       productIds: draft.products.map((product) => product.id),
       tiers: draft.tiers.map((tier) => ({ quantity: tier.quantity, kind: tier.kind, value: tier.value })),
+      badge: draft.badge,
+      timerMinutes: draft.timerMinutes,
     };
   }
   return {

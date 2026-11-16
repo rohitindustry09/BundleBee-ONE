@@ -182,8 +182,35 @@ export function OfferEditor({ initial, isNew, saving, serverProblems, onSave }: 
             </s-stack>
           </s-section>
 
+          <s-section heading="Product page options">
+            <s-stack gap="base">
+              <s-paragraph>
+                Shown by the Quantity offer block on these products&apos; pages. Add the block once in the theme
+                editor (see the setup guide).
+              </s-paragraph>
+              <s-grid gridTemplateColumns="1fr 1fr" gap="base">
+                <s-text-field
+                  label="Badge on the best tier"
+                  details="For example: Most popular. Leave empty for none."
+                  value={draft.badge}
+                  maxLength={LIMITS.badge}
+                  onInput={(event) => change({ badge: event.currentTarget.value })}
+                />
+                <s-number-field
+                  label="Countdown (minutes)"
+                  details="0 for none. Display only: the discount does not actually end."
+                  min={0}
+                  max={LIMITS.timerMinutes}
+                  step={1}
+                  value={draft.timerMinutes}
+                  onInput={(event) => change({ timerMinutes: event.currentTarget.value })}
+                />
+              </s-grid>
+            </s-stack>
+          </s-section>
+
           <s-section heading="Preview">
-            <QuantityOfferPreview tiers={draft.tiers} />
+            <QuantityOfferPreview tiers={draft.tiers} badge={draft.badge} />
           </s-section>
         </>
       ) : (

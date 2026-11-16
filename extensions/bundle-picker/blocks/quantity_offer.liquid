@@ -1,0 +1,136 @@
+{%- comment -%}
+  Quantity-break picker for a product page: "1 pack / 2 pack / 3 pack" rows with the savings, the
+  best tier highlighted. Shows only on products that a quantity break from the BundleBee app covers.
+  There is no button of its own: choosing a row sets the theme's own quantity field, and the shopper
+  uses the theme's own "Add to cart" button. The discount itself is applied by the checkout Function.
+  On a product with several variants, the chosen row also lets the shopper pick a variant per unit.
+{%- endcomment -%}
+{%- liquid
+  assign offer = null
+  assign offers = app.metafields.bundlebee.offers.value
+  assign anchor_id = 'gid://shopify/Product/' | append: product.id
+
+  if offers.offers
+    for candidate in offers.offers
+      if candidate.type == 'quantity' and candidate.enabled != false and candidate.productIds contains anchor_id
+        assign offer = candidate
+        break
+      endif
+    endfor
+  endif
+-%}
+
+{%- if offer -%}
+  {%- liquid
+    assign unit_cents = product.selected_or_first_available_variant.price
+    assign selected_variant_id = product.selected_or_first_available_variant.id
+    assign has_variants = false
+    if product.variants.size > 1
+      assign has_variants = true
+    endif
+  -%}
+  <div class="bundlebee-offer" data-bundlebee-quantity-offer {{ block.shopify_attributes }}>
+    <p class="bundlebee-offer__divider"><span>{{ offer.title | escape }}</span></p>
+    {%- if offer.timerMinutes > 0 -%}
+      <p
+        class="bundlebee-offer__timer"
+        data-bundlebee-timer="{{ offer.timerMinutes }}"
+        data-label="{{ 'bundlebee.timer' | t | escape }}"
+        hidden
+      ></p>
+    {%- endif -%}
+    <div class="bundlebee-offer__choices" role="radiogroup" aria-label="{{ offer.title | escape }}">
+      <label class="bundlebee-offer__option">
+        <input
+          type="radio"
+          class="bundlebee-offer__radio"
+          name="bundlebee-qty-{{ block.id }}"
+          data-bundlebee-quantity="1"
+        >
+        <span class="bundlebee-offer__option-main">
+          <span class="bundlebee-offer__option-title">1 {{ 'bundlebee.pack' | t }}</span>
+          <span class="bundlebee-offer__option-sub">{{ 'bundlebee.standard_price' | t }}</span>
+        </span>
+        <span class="bundlebee-offer__option-price">{{ unit_cents | money }}</span>
+      </label>
+      {%- for tier in offer.tiers -%}
+        {%- liquid
+          assign gross_cents = unit_cents | times: tier.quantity
+          if tier.kind == 'percent'
+            assign off_cents = gross_cents | times: tier.value | divided_by: 100.0 | round
+          else
+            assign each_off_cents = tier.value | times: 100 | round
+            if each_off_cents > unit_cents
+              assign each_off_cents = unit_cents
+            endif
+            assign off_cents = each_off_cents | times: tier.quantity
+          endif
+          assign total_cents = gross_cents | minus: off_cents
+        -%}
+        <label class="bundlebee-offer__option{% if forloop.last %} bundlebee-offer__option--highlight is-selected{% endif %}">
+          {%- if forloop.last and offer.badge != blank -%}
+            <span class="bundlebee-offer__ribbon">{{ offer.badge | escape }}</span>
+          {%- endif -%}
+          <input
+            type="radio"
+            class="bundlebee-offer__radio"
+            name="bundlebee-qty-{{ block.id }}"
+            data-bundlebee-quantity="{{ tier.quantity }}"
+            {% if forloop.last %}checked{% endif %}
+          >
+          <span class="bundlebee-offer__option-main">
+            <span class="bundlebee-offer__option-title">
+              {{ tier.quantity }} {{ 'bundlebee.pack' | t }}
+              {%- if off_cents > 0 -%}
+                <span class="bundlebee-offer__pill">
+                  {{ 'bundlebee.save' | t }}
+                  {% if tier.kind == 'percent' %}{{ tier.value }}%{% else %}{{ off_cents | money }}{% endif %}
+                </span>
+              {%- endif -%}
+            </span>
+            {%- if has_variants -%}
+              <span class="bundlebee-offer__units" data-bundlebee-units>
+                {%- for unit in (1..tier.quantity) -%}
+                  <span class="bundlebee-offer__unit">
+                    <span class="bundlebee-offer__unit-number">#{{ unit }}</span>
+                    <select class="bundlebee-offer__unit-select" data-bundlebee-unit aria-label="#{{ unit }}">
+                      {%- for variant in product.variants -%}
+                        <option
+                          value="{{ variant.id }}"
+                          {% if variant.id == selected_variant_id %}selected{% endif %}
+                          {% unless variant.available %}disabled{% endunless %}
+                        >{{ variant.title | escape }}</option>
+                      {%- endfor -%}
+                    </select>
+                  </span>
+                {%- endfor -%}
+              </span>
+            {%- endif -%}
+          </span>
+          <span class="bundlebee-offer__option-price">
+            {{ total_cents | money }}
+            {%- if off_cents > 0 -%}
+              <s class="bundlebee-offer__option-was">{{ gross_cents | money }}</s>
+            {%- endif -%}
+          </span>
+        </label>
+      {%- endfor -%}
+    </div>
+  </div>
+{%- elsif request.design_mode -%}
+  <p class="bundlebee-offer__hint" {{ block.shopify_attributes }}>
+    {{ 'bundlebee.quantity_editor_hint' | t }}
+  </p>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Quantity offer",
+  "target": "section",
+  "stylesheet": "bundle-picker.css",
+  "javascript": "bundle-picker.js",
+  "enabled_on": {
+    "templates": ["product"]
+  }
+}
+{% endschema %}

@@ -182,3 +182,26 @@ would be its own project:
    checked yet — do this before any review submission, the same way Sizeify's name was checked).
 3. **Which Phase 2 item first?** Recommend the variant picker (highest real-world blocker: most
    apparel/accessory stores have per-product variants) unless told otherwise.
+
+## 11. Feature map from Kaching's demo store (read 2026-11-16)
+
+Source: Kaching's own demo store product pages. Each is a *block on the product page* using the
+theme's own Add to cart button. Status is honest: ✅ built, 🟡 partly, ⬜ planned, ⛔ needs a different
+Shopify surface (not feasible as a plain theme block + discount Function).
+
+| Demo page | What it does | Status |
+| --- | --- | --- |
+| Quantity breaks | "Single / Duo / Trio" rows, SAVE pill, floating "Most popular" tag, countdown bar, variant picker per unit in the chosen row | ✅ `quantity_offer` block (badge, countdown, per-unit variants). Display countdown is cosmetic: the discount does not expire. |
+| Volume discount | Same rows, across products/collections; "choose 2nd item" picker | 🟡 tiers across several products work (counted together); collections and the "choose 2nd item" picker are ⬜ |
+| Complete the Bundle | Main product + partners, one price, details list, partner variants | 🟡 two-option picker + round images; partner variant choice ⬜ |
+| Buy One Get One / BOGO ladders | "Buy 1 Get 1", "Buy 2 Get 3" with product images per row | 🟡 discount tiers ✅ (templates); image-per-row layout ⬜ |
+| Mix and Match | Pre-selected set, buyer swaps variants, trending ribbon | ⬜ |
+| Free gift / Progressive gifts | Free product (or shipping) unlocked at a tier; gift tiles, locked state | ⬜ gift line needs a 100%-off line added by the block + Function support |
+| Upsell checkbox | "Add X free/at a price" tick that adds a second product | ⬜ |
+| Personalisation | Engraving/custom text as a line-item property plus an add-on product | ⬜ |
+| Subscribe & Save | One-time vs subscription toggle with a % discount | ⛔ needs Selling Plans (a different Shopify surface; not a discount Function) |
+| Scratch-off offers | Game-like reveal | ⬜ low priority |
+| Analytics, A/B tests | Performance tracking, test variants | ⛔ needs `read_orders` and a stats table (ask first) |
+
+Build order, highest conversion value first: (1) quantity block ✅, (2) BOGO image rows and gifts,
+(3) upsell checkbox, (4) partner variant pickers in bundles, (5) personalisation, (6) mix and match.

@@ -1,7 +1,7 @@
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useLoaderData, useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
-import { blockEditorLink } from "../lib/theme-links";
+import { blockEditorLink, QUANTITY_BLOCK_HANDLE } from "../lib/theme-links";
 import { authenticate } from "../shopify.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -9,19 +9,29 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   return {
     // eslint-disable-next-line no-undef
     blockLink: blockEditorLink(session.shop, process.env.SHOPIFY_API_KEY || ""),
+    // eslint-disable-next-line no-undef
+    quantityLink: blockEditorLink(session.shop, process.env.SHOPIFY_API_KEY || "", "current", QUANTITY_BLOCK_HANDLE),
   };
 };
 
 export default function Guide() {
-  const { blockLink } = useLoaderData<typeof loader>();
+  const { blockLink, quantityLink } = useLoaderData<typeof loader>();
 
   return (
     <s-page heading="Add BundleBee to your theme">
       <s-section heading="Quantity breaks">
-        <s-paragraph>
-          Nothing to add. Once a quantity break is on, the discount applies automatically in the cart and at
-          checkout for the products it covers.
-        </s-paragraph>
+        <s-stack gap="base">
+          <s-paragraph>
+            The discount applies automatically in the cart and at checkout. To also show shoppers the &quot;1 pack /
+            2 pack / 3 pack&quot; choice on the product page, add the Quantity offer block once, the same way as the
+            bundle block below. It uses your theme&apos;s own quantity field and Add to cart button.
+          </s-paragraph>
+          <s-stack direction="inline">
+            <s-button variant="primary" href={quantityLink} target="_blank">
+              Open the theme editor
+            </s-button>
+          </s-stack>
+        </s-stack>
       </s-section>
 
       <s-section heading="Bundle groups">

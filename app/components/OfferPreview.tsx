@@ -54,13 +54,14 @@ interface OptionRowProps {
   sub?: string;
   save?: string;
   image?: string;
+  badge?: string;
   chips?: Chip[];
   priceCents: number;
   wasCents?: number;
   selected?: boolean;
 }
 
-function OptionRow({ title, sub, save, image, chips, priceCents, wasCents, selected }: OptionRowProps) {
+function OptionRow({ title, sub, save, image, badge, chips, priceCents, wasCents, selected }: OptionRowProps) {
   return (
     <div
       style={{
@@ -89,7 +90,14 @@ function OptionRow({ title, sub, save, image, chips, priceCents, wasCents, selec
       </span>
       <Avatar src={image} size={36} />
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ fontWeight: 600, display: "block" }}>{title}</span>
+        <span style={{ fontWeight: 600, display: "block" }}>
+          {title}
+          {badge && (
+            <span style={{ marginLeft: 8, padding: "1px 8px", borderRadius: 999, background: "#111", color: "#fff", fontSize: 11 }}>
+              {badge}
+            </span>
+          )}
+        </span>
         {sub && <span style={{ fontSize: 12, color: "#6d7175" }}>{sub}</span>}
         {save && <span style={{ fontSize: 12, color: "#1a7f37", fontWeight: 600, display: "block" }}>{save}</span>}
         {chips && chips.length > 0 && (
@@ -133,7 +141,15 @@ function tierTotal(unitCents: number, quantity: number, kind: DiscountKind, valu
 }
 
 /** How the quantity-break tiers look as a ladder of choices, cheapest-per-unit last. */
-export function QuantityOfferPreview({ tiers, compact = false }: { tiers: TierDraft[]; compact?: boolean }) {
+export function QuantityOfferPreview({
+  tiers,
+  compact = false,
+  badge = "",
+}: {
+  tiers: TierDraft[];
+  compact?: boolean;
+  badge?: string;
+}) {
   const [unitCents, setUnitCents] = useState(2000);
   const clean = cleanTiers(tiers.map((tier) => ({ quantity: tier.quantity, kind: tier.kind, value: tier.value })));
 
@@ -159,6 +175,7 @@ export function QuantityOfferPreview({ tiers, compact = false }: { tiers: TierDr
                 priceCents={total}
                 wasCents={wasCents}
                 selected={index === clean.length - 1}
+                badge={index === clean.length - 1 ? badge : undefined}
               />
             );
           })}
