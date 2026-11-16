@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useAppBridge } from "@shopify/app-bridge-react";
+import { QuantityOfferPreview } from "./OfferPreview";
 import { checkDraft } from "../lib/offer-draft";
 import type { ItemDraft, OfferDraft, PickedProduct, TierDraft } from "../lib/offer-draft";
-import { LIMITS, tierLabel } from "../lib/offers";
+import { LIMITS } from "../lib/offers";
 import type { DiscountKind } from "../lib/offers";
 
 interface OfferEditorProps {
@@ -178,10 +179,11 @@ export function OfferEditor({ initial, isNew, saving, serverProblems, onSave }: 
                 </s-button>
                 {draft.tiers.length >= LIMITS.tiers && <s-text color="subdued">The most is {LIMITS.tiers} tiers.</s-text>}
               </s-stack>
-              <s-text color="subdued">
-                {previewTiers(draft.tiers).join("  ·  ") || "Shoppers will see your tiers here."}
-              </s-text>
             </s-stack>
+          </s-section>
+
+          <s-section heading="Preview">
+            <QuantityOfferPreview tiers={draft.tiers} />
           </s-section>
         </>
       ) : (
@@ -233,14 +235,4 @@ export function OfferEditor({ initial, isNew, saving, serverProblems, onSave }: 
       )}
     </s-page>
   );
-}
-
-/** The tiers as shoppers will read them. */
-function previewTiers(tiers: TierDraft[]): string[] {
-  return tiers.flatMap((tier) => {
-    const quantity = Number(tier.quantity);
-    const value = Number(tier.value);
-    if (!Number.isInteger(quantity) || quantity < 2 || !Number.isFinite(value) || value <= 0) return [];
-    return [tierLabel({ quantity, kind: tier.kind, value })];
-  });
 }

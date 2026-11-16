@@ -46,7 +46,7 @@ export default function Offers() {
 
   return (
     <s-page heading="Quantity breaks">
-      <s-button slot="primary-action" variant="primary" href="/app/offers/new">
+      <s-button slot="primary-action" variant="primary" href="/app/offers/templates">
         Create quantity break
       </s-button>
 
@@ -62,7 +62,7 @@ export default function Offers() {
               <s-link href="/app/bundles">Bundle groups</s-link>.
             </s-paragraph>
             <s-stack direction="inline">
-              <s-button variant="primary" href="/app/offers/new">Create your first quantity break</s-button>
+              <s-button variant="primary" href="/app/offers/templates">Create your first quantity break</s-button>
             </s-stack>
           </s-stack>
         </s-section>

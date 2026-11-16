@@ -52,7 +52,7 @@ export default function BundleGroups() {
 
   return (
     <s-page heading="Bundle groups">
-      <s-button slot="primary-action" variant="primary" href="/app/bundles/new">
+      <s-button slot="primary-action" variant="primary" href="/app/bundles/templates">
         Create bundle group
       </s-button>
 
@@ -69,7 +69,7 @@ export default function BundleGroups() {
               <s-link href="/app/offers">Quantity breaks</s-link>.
             </s-paragraph>
             <s-stack direction="inline">
-              <s-button variant="primary" href="/app/bundles/new">Create your first bundle group</s-button>
+              <s-button variant="primary" href="/app/bundles/templates">Create your first bundle group</s-button>
             </s-stack>
           </s-stack>
         </s-section>

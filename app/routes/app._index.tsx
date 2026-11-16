@@ -63,8 +63,8 @@ export default function Home() {
           <s-stack gap="base">
             <s-ordered-list>
               <s-list-item>
-                Create a <s-link href="/app/offers/new">quantity break</s-link> or a{" "}
-                <s-link href="/app/bundles/new">bundle group</s-link>.
+                Create a <s-link href="/app/offers/templates">quantity break</s-link> or a{" "}
+                <s-link href="/app/bundles/templates">bundle group</s-link>.
               </s-list-item>
               <s-list-item>
                 Make sure the <s-link href="/app/guide">Bundle offer block</s-link> is on your product page template

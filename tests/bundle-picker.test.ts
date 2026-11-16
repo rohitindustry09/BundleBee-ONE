@@ -33,23 +33,46 @@ async function render(product: { id: number }, offers: unknown, products: Record
     product,
     request: { design_mode: designMode },
     app: { metafields: { bundlebee: { offers: { value: offers }, products: { value: products } } } },
-    block: { shopify_attributes: "" },
+    block: { id: "blk1", shopify_attributes: "" },
   });
 }
 
+/** Pulls out the parsed `items` payload of each radio in the rendered card, in document order. */
+function radioPayloads(html: string): { id: string; quantity: number }[][] {
+  const matches = [...html.matchAll(/data-bundlebee-items="([^"]*)"/g)];
+  return matches.map((match) =>
+    JSON.parse(match[1]!.replace(/&(quot|#34);/g, '"').replace(/&amp;/g, "&")),
+  );
+}
+
 describe("the bundle offer block", () => {
-  test("shows the bundle when this product is the anchor", async () => {
+  test("shows a choice: the anchor alone at its own price, or the bundle at the discounted price", async () => {
     const html = await render(
       { id: 1 },
       { offers: [{ id: "b1", type: "bundle", title: "Shake + Bar", enabled: true, anchorProductId: P1, kind: "percent", value: 10, items: [{ productId: P1, quantity: 1 }, { productId: P2, quantity: 1 }] }] },
-      { [P1]: productInfo({ title: "Shake", priceCents: 2000 }), [P2]: productInfo() },
+      { [P1]: productInfo({ title: "Shake", priceCents: 2000, variantId: "55" }), [P2]: productInfo() },
     );
     expect(html).toContain("Shake + Bar");
     expect(html).toContain("Nutrition bar");
+    expect(html).toContain("Shake"); // the alone option's own title
+    expect(html).toContain("$20.00"); // Shake alone
     // 3000 cents total, 10% off = 2700
     expect(html).toContain("$27.00");
     expect(html).toContain("$30.00");
-    expect(html).toContain("data-bundlebee-variant=\"77\"");
+
+    const [alone, bundle] = radioPayloads(html);
+    expect(alone).toEqual([{ id: "55", quantity: 1 }]);
+    expect(bundle).toEqual([{ id: "55", quantity: 1 }, { id: "77", quantity: 1 }]);
+  });
+
+  test("the bundle option is the one checked and highlighted by default", async () => {
+    const offers = { offers: [{ id: "b1", type: "bundle", title: "B", enabled: true, anchorProductId: P1, kind: "percent", value: 10, items: [{ productId: P1, quantity: 1 }, { productId: P2, quantity: 1 }] }] };
+    const html = await render({ id: 1 }, offers, { [P1]: productInfo(), [P2]: productInfo() });
+    const checkedIndex = html.indexOf("checked");
+    const highlightIndex = html.indexOf("bundlebee-offer__option--highlight");
+    const aloneIndex = html.indexOf("data-bundlebee-items=");
+    expect(checkedIndex).toBeGreaterThan(highlightIndex);
+    expect(highlightIndex).toBeGreaterThan(aloneIndex);
   });
 
   test("shows nothing on a product that is a partner, not the anchor", async () => {
@@ -72,11 +95,13 @@ describe("the bundle offer block", () => {
     expect(html).not.toContain("$-");
   });
 
-  test("a multi-quantity partner counts its quantity in the total", async () => {
+  test("a multi-quantity partner counts its quantity in the total and in its cart payload", async () => {
     const offers = { offers: [{ id: "b1", type: "bundle", title: "B", enabled: true, anchorProductId: P1, kind: "percent", value: 0, items: [{ productId: P1, quantity: 1 }, { productId: P2, quantity: 3 }] }] };
-    const html = await render({ id: 1 }, offers, { [P1]: productInfo({ priceCents: 1000 }), [P2]: productInfo({ priceCents: 500 }) });
+    const html = await render({ id: 1 }, offers, { [P1]: productInfo({ priceCents: 1000, variantId: "55" }), [P2]: productInfo({ priceCents: 500, variantId: "77" }) });
     // 1000 + 3*500 = 2500, no discount.
     expect(html).toContain("$25.00");
+    const [, bundle] = radioPayloads(html);
+    expect(bundle).toEqual([{ id: "55", quantity: 1 }, { id: "77", quantity: 3 }]);
   });
 
   test("gives a placeholder in the theme editor, and nothing on the live store, when no bundle is set up", async () => {

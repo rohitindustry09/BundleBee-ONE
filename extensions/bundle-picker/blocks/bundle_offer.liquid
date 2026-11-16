@@ -1,8 +1,9 @@
 {%- comment -%}
   "Complete the bundle" picker for a product page. Shows only when the current product is the main
-  product (the "anchor") of a bundle group set up in the BundleBee app: lists the products it's
-  bundled with, the price with the discount applied, and a button that adds the whole bundle to the
-  cart in one go.
+  product (the "anchor") of a bundle group set up in the BundleBee app. Gives the shopper a choice,
+  like Shopify's own quantity-break pickers: buy this product alone at its standard price, or
+  complete the bundle at the discounted price. Whichever is checked when "Add to cart" is pressed
+  is what gets added.
 {%- endcomment -%}
 {%- liquid
   assign bundle = null
@@ -22,6 +23,16 @@
 
 {%- if bundle -%}
   {%- liquid
+    assign anchor_info = products[bundle.anchorProductId]
+    assign anchor_item = null
+    for item in bundle.items
+      if item.productId == bundle.anchorProductId
+        assign anchor_item = item
+        break
+      endif
+    endfor
+    assign anchor_price_cents = anchor_info.priceCents | times: anchor_item.quantity
+
     assign original_cents = 0
     for item in bundle.items
       assign info = products[item.productId]
@@ -42,30 +53,74 @@
     if offer_title == blank
       assign offer_title = 'bundlebee.default_title' | t
     endif
+
+    # Each radio carries its own cart payload as a small, hand-built JSON array: ids and quantities
+    # are always plain digits by construction (Shopify's own variant ids and the app's validated
+    # quantities), so no escaping is needed for them.
+    assign alone_items_json = '[{"id":"' | append: anchor_info.variantId | append: '","quantity":' | append: anchor_item.quantity | append: '}]'
+
+    assign bundle_items_json = ''
+    assign is_first = true
+    for item in bundle.items
+      assign info = products[item.productId]
+      unless is_first
+        assign bundle_items_json = bundle_items_json | append: ','
+      endunless
+      assign is_first = false
+      assign bundle_items_json = bundle_items_json | append: '{"id":"' | append: info.variantId | append: '","quantity":' | append: item.quantity | append: '}'
+    endfor
+    assign bundle_items_json = '[' | append: bundle_items_json | append: ']'
   -%}
   <div class="bundlebee-offer" {{ block.shopify_attributes }}>
     <p class="bundlebee-offer__title">{{ offer_title | escape }}</p>
-    <ul class="bundlebee-offer__items">
-      {%- for item in bundle.items -%}
-        {%- assign info = products[item.productId] -%}
-        {%- if info -%}
-          <li class="bundlebee-offer__item" data-bundlebee-variant="{{ info.variantId }}" data-bundlebee-quantity="{{ item.quantity }}">
-            {%- if info.image != blank -%}
-              <img class="bundlebee-offer__item-image" src="{{ info.image }}" width="48" height="48" alt="" loading="lazy">
-            {%- endif -%}
-            <span class="bundlebee-offer__item-title">
-              {%- if item.quantity > 1 -%}{{ item.quantity }} &times; {%- endif -%}{{ info.title | escape }}
+    <div class="bundlebee-offer__choices" role="radiogroup" aria-label="{{ offer_title | escape }}">
+      <label class="bundlebee-offer__option">
+        <input
+          type="radio"
+          class="bundlebee-offer__radio"
+          name="bundlebee-choice-{{ block.id }}"
+          data-bundlebee-items="{{ alone_items_json | escape }}"
+        >
+        <span class="bundlebee-offer__option-main">
+          <span class="bundlebee-offer__option-title">{{ anchor_info.title | escape }}</span>
+          <span class="bundlebee-offer__option-sub">{{ 'bundlebee.standard_price' | t }}</span>
+        </span>
+        <span class="bundlebee-offer__option-price">{{ anchor_price_cents | money }}</span>
+      </label>
+      <label class="bundlebee-offer__option bundlebee-offer__option--highlight is-selected">
+        <input
+          type="radio"
+          class="bundlebee-offer__radio"
+          name="bundlebee-choice-{{ block.id }}"
+          data-bundlebee-items="{{ bundle_items_json | escape }}"
+          checked
+        >
+        <span class="bundlebee-offer__option-main">
+          <span class="bundlebee-offer__option-title">{{ offer_title | escape }}</span>
+          {%- if off_cents > 0 -%}
+            <span class="bundlebee-offer__option-sub bundlebee-offer__option-save">
+              {{ 'bundlebee.save' | t }} {{ off_cents | money }}
             </span>
-          </li>
-        {%- endif -%}
-      {%- endfor -%}
-    </ul>
-    <p class="bundlebee-offer__price">
-      <span class="bundlebee-offer__price-now">{{ bundle_price_cents | money }}</span>
-      {%- if off_cents > 0 -%}
-        <span class="bundlebee-offer__price-was">{{ original_cents | money }}</span>
-      {%- endif -%}
-    </p>
+          {%- endif -%}
+          <span class="bundlebee-offer__items">
+            {%- for item in bundle.items -%}
+              {%- assign info = products[item.productId] -%}
+              {%- if info != blank and item.productId != bundle.anchorProductId -%}
+                <span class="bundlebee-offer__item-chip">
+                  {%- if item.quantity > 1 -%}{{ item.quantity }} &times; {%- endif -%}{{ info.title | escape }}
+                </span>
+              {%- endif -%}
+            {%- endfor -%}
+          </span>
+        </span>
+        <span class="bundlebee-offer__option-price">
+          {{ bundle_price_cents | money }}
+          {%- if off_cents > 0 -%}
+            <s class="bundlebee-offer__option-was">{{ original_cents | money }}</s>
+          {%- endif -%}
+        </span>
+      </label>
+    </div>
     <button type="button" class="bundlebee-offer__add" data-bundlebee-add>
       {{ 'bundlebee.add_to_cart' | t }}
     </button>

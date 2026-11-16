@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useAppBridge } from "@shopify/app-bridge-react";
+import { BundleOfferPreview } from "./OfferPreview";
 import { checkBundleGroup } from "../lib/bundle-group-draft";
 import type { BundleGroupDraft, PickedProduct } from "../lib/bundle-group-draft";
 import { LIMITS } from "../lib/offers";
@@ -163,6 +164,10 @@ export function BundleGroupEditor({ initial, isNew, saving, serverProblems, onSa
           </s-grid>
           <s-checkbox label="Bundle is on" checked={draft.enabled} onChange={(event) => change({ enabled: event.currentTarget.checked })} />
         </s-stack>
+      </s-section>
+
+      <s-section heading="Preview">
+        <BundleOfferPreview title={draft.title} main={draft.main} partners={draft.partners} kind={draft.kind} value={draft.value} />
       </s-section>
     </s-page>
   );

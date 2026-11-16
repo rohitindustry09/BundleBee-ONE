@@ -1,6 +1,6 @@
 # BundleBee — Product Requirements Document
 
-Status: living document. Last updated 2026-11-16.
+Status: living document. Last updated 2026-11-16 (v2: storefront bundle choice, template galleries, live previews).
 
 ## 1. What this app is
 
@@ -69,10 +69,19 @@ OffersConfig = { v: 1, offers: Offer[] }
       counted together.
 - [x] Bundle groups: one main product + 1–5 partners, percent-off-bundle or amount-off-bundle.
 - [x] One real Shopify discount, kept across saves; applies at checkout, not just in the cart.
-- [x] "Complete the bundle" theme block: shows only on the anchor's page, adds everything to the
-      cart in one click, shows the discounted price vs. the original.
-- [x] `/app` (Home), `/app/offers` (+ `/new`, `/:id`), `/app/bundles` (+ `/new`, `/:id`),
-      `/app/guide` (theme setup).
+- [x] "Complete the bundle" theme block: shows only on the anchor's page, as a real choice between
+      two radio options (the anchor product alone at its own price, or the whole bundle at the
+      discounted price — the same pattern Kaching uses), adds exactly what's checked to the cart
+      in one click.
+- [x] Template galleries (`/app/offers/templates`, `/app/bundles/templates`): starting points
+      instead of a blank form — "Buy 1 get 1 free", "Buy 2 get 3 free", plain quantity breaks for
+      quantity offers; "Complete the bundle" for bundles, with Build-a-box/Subscription/Progressive
+      gifts shown as "Coming soon" so the roadmap is visible rather than hidden.
+- [x] A live preview in both editors (`OfferPreview.tsx`) that renders the same radio-row look as
+      the real storefront, with a merchant-adjustable preview price (never saved) so they can see
+      roughly what shoppers will see before publishing.
+- [x] `/app` (Home), `/app/offers` (+ `/templates`, `/new`, `/:id`), `/app/bundles` (+
+      `/templates`, `/new`, `/:id`), `/app/guide` (theme setup).
 - [x] Scopes: `read_products`, `write_discounts` only. No database table beyond the session table.
 - [x] Uninstall/compliance webhooks that work for a store that has already left (the bug found and
       fixed in Sizeify and Pricify — see §9).

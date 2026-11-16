@@ -7,6 +7,7 @@ import { BundleGroupEditor } from "../components/BundleGroupEditor";
 import { bundleGroupFromOffer, checkBundleGroup, emptyBundleGroup } from "../lib/bundle-group-draft";
 import type { BundleGroupDraft } from "../lib/bundle-group-draft";
 import { newOfferId } from "../lib/offer-draft";
+import { findBundleTemplate } from "../lib/offer-templates";
 import { LIMITS } from "../lib/offers";
 import type { BundleOffer } from "../lib/offers";
 import { productIdsOf } from "../lib/offer-products";
@@ -16,7 +17,11 @@ import { authenticate } from "../shopify.server";
 export const loader = async ({ request, params }: LoaderFunctionArgs) => {
   const { admin } = await authenticate.admin(request);
   const id = params.id ?? "new";
-  if (id === "new") return { draft: emptyBundleGroup(newOfferId()), isNew: true as const };
+  if (id === "new") {
+    const template = findBundleTemplate(new URL(request.url).searchParams.get("template"));
+    const draft = emptyBundleGroup(newOfferId());
+    return { draft: template ? { ...draft, kind: template.kind, value: template.value } : draft, isNew: true as const };
+  }
 
   const config = await getOffers(admin);
   const offer = config.offers.find(

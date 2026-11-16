@@ -1,21 +1,38 @@
-/* BundleBee's "Complete the bundle" card: one click adds every product in the bundle to the cart. */
+/* BundleBee's "Complete the bundle" card: a shopper picks one radio (this product alone, or the
+   whole bundle), then one click adds exactly that choice to the cart. */
 (function () {
   "use strict";
+
+  function selectedItems(card) {
+    var checked = card.querySelector("[data-bundlebee-items]:checked");
+    if (!checked) return null;
+    try {
+      var items = JSON.parse(checked.getAttribute("data-bundlebee-items"));
+      return Array.isArray(items) && items.length ? items : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  // Keep the highlighted border on whichever option is actually checked.
+  document.addEventListener("change", function (event) {
+    var input = event.target.closest(".bundlebee-offer__radio");
+    if (!input) return;
+    var card = input.closest(".bundlebee-offer");
+    if (!card) return;
+    var options = card.querySelectorAll(".bundlebee-offer__option");
+    for (var i = 0; i < options.length; i += 1) {
+      options[i].classList.toggle("is-selected", options[i].contains(input));
+    }
+  });
 
   document.addEventListener("click", function (event) {
     var button = event.target.closest("[data-bundlebee-add]");
     if (!button) return;
     var card = button.closest(".bundlebee-offer");
     if (!card) return;
-
-    var nodes = card.querySelectorAll("[data-bundlebee-variant]");
-    var items = [];
-    for (var i = 0; i < nodes.length; i += 1) {
-      var id = nodes[i].getAttribute("data-bundlebee-variant");
-      var quantity = parseInt(nodes[i].getAttribute("data-bundlebee-quantity"), 10) || 1;
-      if (id) items.push({ id: id, quantity: quantity });
-    }
-    if (!items.length) return;
+    var items = selectedItems(card);
+    if (!items) return;
 
     var error = card.querySelector("[data-bundlebee-error]");
     if (error) error.hidden = true;

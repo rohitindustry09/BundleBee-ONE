@@ -7,6 +7,7 @@ import { OfferEditor } from "../components/OfferEditor";
 import { checkDraft, draftFromOffer, emptyDraft, newOfferId } from "../lib/offer-draft";
 import type { OfferDraft } from "../lib/offer-draft";
 import { LIMITS } from "../lib/offers";
+import { findQuantityTemplate } from "../lib/offer-templates";
 import { productIdsOf } from "../lib/offer-products";
 import { fetchProductInfo, getOffers, saveOffers } from "../services/offers.server";
 import { authenticate } from "../shopify.server";
@@ -14,7 +15,11 @@ import { authenticate } from "../shopify.server";
 export const loader = async ({ request, params }: LoaderFunctionArgs) => {
   const { admin } = await authenticate.admin(request);
   const id = params.id ?? "new";
-  if (id === "new") return { draft: emptyDraft(newOfferId()), isNew: true as const };
+  if (id === "new") {
+    const template = findQuantityTemplate(new URL(request.url).searchParams.get("template"));
+    const draft = emptyDraft(newOfferId());
+    return { draft: template ? { ...draft, tiers: template.tiers } : draft, isNew: true as const };
+  }
 
   const config = await getOffers(admin);
   const offer = config.offers.find((candidate) => candidate.id === id);
