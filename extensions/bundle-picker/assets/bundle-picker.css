@@ -78,10 +78,25 @@
 }
 
 .bundlebee-offer__item-chip {
-  padding: 3px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 4px;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.06);
   font-size: 0.8em;
+}
+
+.bundlebee-offer__item-chip:has(> :first-child:not(img)) {
+  padding-left: 10px;
+}
+
+.bundlebee-offer__item-avatar {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .bundlebee-offer__option-price {
@@ -99,28 +114,6 @@
   font-weight: 400;
   font-size: 0.85em;
   text-decoration: line-through;
-}
-
-.bundlebee-offer__add {
-  padding: 12px 16px;
-  border: 0;
-  border-radius: 6px;
-  background: #111;
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.bundlebee-offer__add:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.bundlebee-offer__error {
-  margin: 0;
-  color: #c0392b;
-  font-size: 0.85em;
 }
 
 .bundlebee-offer__hint {

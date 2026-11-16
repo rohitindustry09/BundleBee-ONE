@@ -39,8 +39,12 @@ Three parts, same shape as the Pricify/Sizeify apps in this account:
 3. **Theme app extension** (`extensions/bundle-picker`, a theme app block). Reads
    `app.metafields.bundlebee.offers` and `app.metafields.bundlebee.products` (product names,
    images, price, a default variant id — refreshed on every save) to render the "Complete the
-   bundle" picker on the correct product's page, and adds every bundle item to the cart in one
-   `/cart/add.js` call.
+   bundle" picker on the correct product's page: a radio choice between buying the anchor alone or
+   completing the bundle. It has no "Add to cart" button of its own — it listens for the theme's
+   own product-add-to-cart form being submitted (any theme: matched by `action` containing
+   `/cart/add`) and, only if "Complete the bundle" is checked, fires one extra background
+   `/cart/add.js` call for the partner products alongside it. The anchor itself is added by the
+   theme's own form, so the shopper's own variant/quantity choice for it is respected.
 
 The admin app and the Function **must stay in lock-step on the offer shape** (`app/lib/offers.ts`,
 `app/lib/offer-math.ts` — imported directly by the Function via a relative path, not duplicated),
@@ -92,8 +96,12 @@ OffersConfig = { v: 1, offers: Offer[] }
 
 ## 6. Known limitations in v1 (fix before calling this "done")
 
-- **Bundle partners always add their default variant.** No size/color picker in the bundle card.
-  Fine for single-variant products; wrong for apparel with many variants. → Phase 2.
+- **Bundle partners always add their default (first available) variant.** No size/color picker in
+  the bundle card. The *anchor* product no longer has this problem — the picker now rides on the
+  theme's own "Add to cart" form (no button of its own), so the anchor is added with whatever
+  variant the shopper actually selected on the page; only the partner products still use their
+  stored default variant. Fine for single-variant partners; wrong for apparel partners with many
+  variants. → Phase 2.
 - **No analytics.** No "offers used X times", no revenue number, no funnel. Building this
   correctly needs the `read_orders` scope (a reinstall-triggering change) plus a database table and
   an `orders/paid` (or `orders/create`) webhook to tally savings per offer. Deliberately **not**

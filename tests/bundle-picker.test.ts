@@ -37,12 +37,11 @@ async function render(product: { id: number }, offers: unknown, products: Record
   });
 }
 
-/** Pulls out the parsed `items` payload of each radio in the rendered card, in document order. */
-function radioPayloads(html: string): { id: string; quantity: number }[][] {
-  const matches = [...html.matchAll(/data-bundlebee-items="([^"]*)"/g)];
-  return matches.map((match) =>
-    JSON.parse(match[1]!.replace(/&(quot|#34);/g, '"').replace(/&amp;/g, "&")),
-  );
+/** Pulls out the parsed cart-add payload of the bundle option (the only radio that carries one). */
+function bundleAddItems(html: string): { id: string; quantity: number }[] {
+  const match = html.match(/data-bundlebee-add-items="([^"]*)"/);
+  if (!match) return [];
+  return JSON.parse(match[1]!.replace(/&(quot|#34);/g, '"').replace(/&amp;/g, "&"));
 }
 
 describe("the bundle offer block", () => {
@@ -60,9 +59,33 @@ describe("the bundle offer block", () => {
     expect(html).toContain("$27.00");
     expect(html).toContain("$30.00");
 
-    const [alone, bundle] = radioPayloads(html);
-    expect(alone).toEqual([{ id: "55", quantity: 1 }]);
-    expect(bundle).toEqual([{ id: "55", quantity: 1 }, { id: "77", quantity: 1 }]);
+    // Only the partner (not the anchor, which the theme's own form adds).
+    expect(bundleAddItems(html)).toEqual([{ id: "77", quantity: 1 }]);
+  });
+
+  test("has no add-to-cart button or error message of its own — it rides on the theme's form", async () => {
+    const offers = { offers: [{ id: "b1", type: "bundle", title: "B", enabled: true, anchorProductId: P1, kind: "percent", value: 10, items: [{ productId: P1, quantity: 1 }, { productId: P2, quantity: 1 }] }] };
+    const html = await render({ id: 1 }, offers, { [P1]: productInfo(), [P2]: productInfo() });
+    expect(html).not.toContain("<button");
+  });
+
+  test("the anchor option carries no cart-add payload of its own", async () => {
+    const offers = { offers: [{ id: "b1", type: "bundle", title: "B", enabled: true, anchorProductId: P1, kind: "percent", value: 10, items: [{ productId: P1, quantity: 1 }, { productId: P2, quantity: 1 }] }] };
+    const html = await render({ id: 1 }, offers, { [P1]: productInfo(), [P2]: productInfo() });
+    const payloads = [...html.matchAll(/data-bundlebee-add-items/g)];
+    expect(payloads).toHaveLength(1);
+  });
+
+  test("a partner's picture shows as a round image in its chip; one with no picture shows text only", async () => {
+    const offers = { offers: [{ id: "b1", type: "bundle", title: "B", enabled: true, anchorProductId: P1, kind: "percent", value: 10, items: [{ productId: P1, quantity: 1 }, { productId: P2, quantity: 1 }, { productId: P3, quantity: 1 }] }] };
+    const html = await render({ id: 1 }, offers, {
+      [P1]: productInfo(),
+      [P2]: productInfo({ title: "Earrings", image: "https://cdn.example/earrings.png" }),
+      [P3]: productInfo({ title: "Necklace", image: "" }),
+    });
+    expect(html).toContain('<img class="bundlebee-offer__item-avatar" src="https://cdn.example/earrings.png"');
+    expect(html).toContain("Necklace");
+    expect(html).not.toMatch(/<img[^>]*>\s*Necklace/);
   });
 
   test("the bundle option is the one checked and highlighted by default", async () => {
@@ -70,9 +93,9 @@ describe("the bundle offer block", () => {
     const html = await render({ id: 1 }, offers, { [P1]: productInfo(), [P2]: productInfo() });
     const checkedIndex = html.indexOf("checked");
     const highlightIndex = html.indexOf("bundlebee-offer__option--highlight");
-    const aloneIndex = html.indexOf("data-bundlebee-items=");
+    const anchorRadioIndex = html.indexOf('class="bundlebee-offer__radio"');
     expect(checkedIndex).toBeGreaterThan(highlightIndex);
-    expect(highlightIndex).toBeGreaterThan(aloneIndex);
+    expect(highlightIndex).toBeGreaterThan(anchorRadioIndex);
   });
 
   test("shows nothing on a product that is a partner, not the anchor", async () => {
@@ -95,13 +118,12 @@ describe("the bundle offer block", () => {
     expect(html).not.toContain("$-");
   });
 
-  test("a multi-quantity partner counts its quantity in the total and in its cart payload", async () => {
+  test("a multi-quantity partner counts its quantity in the total and in its cart-add payload", async () => {
     const offers = { offers: [{ id: "b1", type: "bundle", title: "B", enabled: true, anchorProductId: P1, kind: "percent", value: 0, items: [{ productId: P1, quantity: 1 }, { productId: P2, quantity: 3 }] }] };
     const html = await render({ id: 1 }, offers, { [P1]: productInfo({ priceCents: 1000, variantId: "55" }), [P2]: productInfo({ priceCents: 500, variantId: "77" }) });
     // 1000 + 3*500 = 2500, no discount.
     expect(html).toContain("$25.00");
-    const [, bundle] = radioPayloads(html);
-    expect(bundle).toEqual([{ id: "55", quantity: 1 }, { id: "77", quantity: 3 }]);
+    expect(bundleAddItems(html)).toEqual([{ id: "77", quantity: 3 }]);
   });
 
   test("gives a placeholder in the theme editor, and nothing on the live store, when no bundle is set up", async () => {

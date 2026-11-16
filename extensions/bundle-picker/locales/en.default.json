@@ -3,8 +3,6 @@
     "default_title": "Complete the bundle",
     "standard_price": "Standard price",
     "save": "Save",
-    "add_to_cart": "Add to cart",
-    "add_error": "Could not add to cart. Please try again.",
     "editor_hint": "No bundle is set up for this product yet. Create one in the BundleBee app, under Bundle groups, with this product chosen as the main product."
   }
 }
