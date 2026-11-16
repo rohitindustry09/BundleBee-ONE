@@ -60,31 +60,21 @@ function Card({ template }: { template: OfferTemplate }) {
   );
 }
 
-type Filter = "all" | OfferType;
-
-/** Every starting point in one gallery, with a filter by offer type. */
+/** The common starting points first; everything else is one click away. */
 export function TemplateGallery() {
-  const [filter, setFilter] = useState<Filter>("all");
-  const types = [...new Set(TEMPLATES.map((template) => template.type))];
-  const shown = TEMPLATES.filter((template) => filter === "all" || template.type === filter);
+  const [showAll, setShowAll] = useState(false);
+  const shown = TEMPLATES.filter((template) => showAll || template.featured);
 
   return (
     <s-stack gap="base">
-      <s-button-group>
-        <s-button slot="secondary-actions" variant={filter === "all" ? "primary" : "secondary"} onClick={() => setFilter("all")}>
-          All templates
-        </s-button>
-        {types.map((type) => (
-          <s-button key={type} slot="secondary-actions" variant={filter === type ? "primary" : "secondary"} onClick={() => setFilter(type)}>
-            {TYPE_LABEL[type]}
-          </s-button>
-        ))}
-      </s-button-group>
       <s-grid gridTemplateColumns="repeat(auto-fill, minmax(300px, 1fr))" gap="base">
         {shown.map((template) => (
           <Card key={template.id} template={template} />
         ))}
       </s-grid>
+      <s-stack direction="inline">
+        <s-button onClick={() => setShowAll(!showAll)}>{showAll ? "Show fewer templates" : "Show more templates"}</s-button>
+      </s-stack>
     </s-stack>
   );
 }

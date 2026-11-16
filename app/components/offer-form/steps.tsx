@@ -71,7 +71,7 @@ export function ConditionsStep({ api }: { api: FormApi }) {
   );
 }
 
-const conditions = (api: FormApi): WizardStep => ({ key: "conditions", label: "Conditions", content: <ConditionsStep api={api} /> });
+const conditions = (api: FormApi): WizardStep => ({ key: "conditions", label: "Advanced (optional)", content: <ConditionsStep api={api} /> });
 
 // ---- quantity breaks --------------------------------------------------------------------------
 
@@ -121,17 +121,22 @@ function quantitySteps(api: FormApi): WizardStep[] {
         </s-stack>
       ),
     },
-    conditions(api),
     {
-      key: "design",
-      label: "Design",
+      key: "conditions",
+      label: "Advanced (optional)",
       content: (
         <s-stack gap="base">
+          <s-stack gap="small-200">
+            <s-text type="strong">Product page look</s-text>
+            <s-text color="subdued">Optional. The defaults work well.</s-text>
+          </s-stack>
           <s-grid gridTemplateColumns="1fr 1fr" gap="base">
             <s-text-field label="Badge on the best tier" details="For example: Most popular. Leave empty for none." value={asText(api.input.badge)} maxLength={LIMITS.badge} onInput={(event) => api.set({ badge: event.currentTarget.value })} />
-            <s-number-field label="Countdown (minutes)" details="0 for none. Display only: the discount does not actually end. Use a schedule for a real end." min={0} max={LIMITS.timerMinutes} step={1} value={asText(api.input.timerMinutes)} onInput={(event) => api.set({ timerMinutes: event.currentTarget.value })} />
+            <s-number-field label="Countdown (minutes)" details="0 for none. Display only: the discount does not actually end." min={0} max={LIMITS.timerMinutes} step={1} value={asText(api.input.timerMinutes)} onInput={(event) => api.set({ timerMinutes: event.currentTarget.value })} />
           </s-grid>
           <OnSwitch api={api} block="Add the Quantity offer block once in your theme to show this on the product page (see Help)." />
+          <s-divider />
+          <ConditionsStep api={api} />
         </s-stack>
       ),
     },

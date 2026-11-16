@@ -119,13 +119,8 @@ export function OfferWizard({
       <s-button slot="secondary-actions" disabled={saving} onClick={onSaveDraft}>
         Save as draft
       </s-button>
-      <s-button
-        slot="primary-action"
-        variant="primary"
-        loading={saving}
-        onClick={() => (last ? onSave() : setIndex(index + 1))}
-      >
-        {last ? "Save offer" : "Continue"}
+      <s-button slot="primary-action" variant="primary" loading={saving} onClick={onSave}>
+        Save offer
       </s-button>
 
       <s-section>
@@ -156,7 +151,18 @@ export function OfferWizard({
       )}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 380px), 1fr))", gap: 16, alignItems: "start" }}>
-        <s-section heading={step.label}>{step.content}</s-section>
+        <s-section heading={step.label}>
+          <s-stack gap="base">
+            {step.content}
+            {!last && (
+              <s-stack direction="inline">
+                <s-button variant="tertiary" onClick={() => setIndex(index + 1)}>
+                  Next: {steps[index + 1]!.label}
+                </s-button>
+              </s-stack>
+            )}
+          </s-stack>
+        </s-section>
         <s-section heading="Live preview">
           <s-stack gap="base">
             <DeviceToggle device={device} onChange={setDevice} />

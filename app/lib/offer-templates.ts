@@ -10,6 +10,8 @@ export interface OfferTemplate {
   input: OfferInput;
   /** Templates that are shown but cannot be started yet. */
   available: boolean;
+  /** Shown first; the rest are behind "Show more templates" so the page is not overwhelming. */
+  featured: boolean;
 }
 
 export const TYPE_LABEL: Record<OfferType, string> = {
@@ -33,6 +35,7 @@ export const TEMPLATES: readonly OfferTemplate[] = [
     description: "A better price the more a shopper buys: 2+ saves 10%, 4+ saves 20%.",
     input: { tiers: [tier(2, "percent", 10), tier(4, "percent", 20)] },
     available: true,
+    featured: true,
   },
   {
     id: "bogo1",
@@ -41,6 +44,7 @@ export const TEMPLATES: readonly OfferTemplate[] = [
     description: "Every second item is free.",
     input: { title: "Buy 1, get 1 free", buyQuantity: 1, getQuantity: 1, reward: { kind: "free", value: 0 } },
     available: true,
+    featured: true,
   },
   {
     id: "bogo23",
@@ -49,6 +53,7 @@ export const TEMPLATES: readonly OfferTemplate[] = [
     description: "Five for the price of two.",
     input: { title: "Buy 2, get 3 free", buyQuantity: 2, getQuantity: 3, reward: { kind: "free", value: 0 } },
     available: true,
+    featured: false,
   },
   {
     id: "bogo-half",
@@ -57,6 +62,7 @@ export const TEMPLATES: readonly OfferTemplate[] = [
     description: "The second item is 50% off.",
     input: { title: "Buy 1, get 1 half off", buyQuantity: 1, getQuantity: 1, reward: { kind: "percent", value: 50 } },
     available: true,
+    featured: false,
   },
   {
     id: "fixed-price-tiers",
@@ -65,6 +71,7 @@ export const TEMPLATES: readonly OfferTemplate[] = [
     description: "A set price for a group: 3 for a fixed amount.",
     input: { tiers: [tier(3, "fixed_price", 50)] },
     available: true,
+    featured: false,
   },
   {
     id: "complete",
@@ -73,6 +80,7 @@ export const TEMPLATES: readonly OfferTemplate[] = [
     description: "One main product, plus the products it's sold with, at one bundle price.",
     input: { title: "Complete the bundle", kind: "percent", value: 15 },
     available: true,
+    featured: true,
   },
   {
     id: "mix-3",
@@ -81,6 +89,7 @@ export const TEMPLATES: readonly OfferTemplate[] = [
     description: "Shoppers choose any 3 from a set and save.",
     input: { title: "Mix any 3 and save", choose: 3, kind: "percent", value: 15 },
     available: true,
+    featured: false,
   },
   {
     id: "fbt",
@@ -89,6 +98,7 @@ export const TEMPLATES: readonly OfferTemplate[] = [
     description: "Suggest products with the one on the page, with a discount when all are bought.",
     input: { title: "Frequently bought together", kind: "percent", value: 10 },
     available: true,
+    featured: true,
   },
   {
     id: "free-gift",
@@ -97,6 +107,7 @@ export const TEMPLATES: readonly OfferTemplate[] = [
     description: "A free product is added when the cart reaches an amount.",
     input: { title: "Free gift", trigger: { kind: "subtotal", value: 75 } },
     available: true,
+    featured: true,
   },
   {
     id: "checkbox",
@@ -105,6 +116,7 @@ export const TEMPLATES: readonly OfferTemplate[] = [
     description: "One tick adds a second product at a special price.",
     input: { title: "Add-on", label: "Add this to your order", reward: { kind: "percent", value: 20 } },
     available: true,
+    featured: true,
   },
   {
     id: "build-a-box",
@@ -113,6 +125,7 @@ export const TEMPLATES: readonly OfferTemplate[] = [
     description: "Let shoppers fill a box from a set of products themselves.",
     input: {},
     available: false,
+    featured: false,
   },
   {
     id: "subscription",
@@ -121,6 +134,7 @@ export const TEMPLATES: readonly OfferTemplate[] = [
     description: "A bundle that renews on a schedule.",
     input: {},
     available: false,
+    featured: false,
   },
   {
     id: "progressive-gifts",
@@ -129,6 +143,7 @@ export const TEMPLATES: readonly OfferTemplate[] = [
     description: "Unlock more gifts the more a shopper spends.",
     input: {},
     available: false,
+    featured: false,
   },
 ];
 

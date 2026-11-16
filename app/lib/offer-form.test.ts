@@ -96,3 +96,11 @@ describe("inputFromOffer and productIdsOfInput", () => {
     expect(pickedFromPicker({ id: P(2), title: "B" })).toEqual({ id: P(2), title: "B", image: "" });
   });
 });
+
+describe("a simple first screen", () => {
+  test("only a handful of templates are shown first, and all of them can be started", () => {
+    const featured = TEMPLATES.filter((template) => template.featured);
+    expect(featured.length).toBeLessThanOrEqual(6);
+    expect(featured.every((template) => template.available)).toBe(true);
+  });
+});

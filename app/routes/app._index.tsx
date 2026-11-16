@@ -308,29 +308,14 @@ export default function Dashboard() {
         </s-stack>
       </s-section>
 
-      <s-section heading="Your offers">
-        <s-grid gridTemplateColumns="repeat(auto-fit, minmax(190px, 1fr))" gap="base">
-          {(Object.keys(data.counts) as OfferType[]).map((type) => (
-            <s-box key={type} padding="base" borderWidth="base" borderRadius="base">
-              <s-stack gap="small-300">
-                <s-text color="subdued">{TYPE_LABEL[type]}</s-text>
-                <s-heading>
-                  {data.counts[type].on} <s-text color="subdued">of {data.counts[type].total} on</s-text>
-                </s-heading>
-                <s-link href={`/app/offers?type=${type}`}>Manage</s-link>
-              </s-stack>
-            </s-box>
-          ))}
-        </s-grid>
-        {data.plan && (
-          <s-box paddingBlockStart="base">
-            <s-text color="subdued">
-              {data.plan.name} plan: {data.plan.used}
-              {data.plan.limit === null ? " offers on" : ` of ${data.plan.limit} offers on`} · <s-link href="/app/plans">Plans</s-link>
-            </s-text>
-          </s-box>
-        )}
-      </s-section>
+      {data.plan && (
+        <s-section>
+          <s-text color="subdued">
+            {data.plan.name} plan: {data.plan.used}
+            {data.plan.limit === null ? " offers on" : ` of ${data.plan.limit} offers on`} · <s-link href="/app/plans">Plans</s-link>
+          </s-text>
+        </s-section>
+      )}
     </s-page>
   );
 }
