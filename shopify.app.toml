@@ -6,12 +6,13 @@ application_url = "https://example.com"
 embedded = true
 
 [access_scopes]
-# read_products: choose products for an offer. write_discounts: create the discount that applies it.
-# read_themes: check whether the Bundle offer block is on the product page, to show setup progress.
-scopes = "read_products,read_themes,write_discounts"
+# read_products: pick products, read prices and images. write_discounts: create the discounts that apply offers.
+# read_themes: check the app blocks are on the product page. read_orders: credit orders to offers (analytics).
+# read_customers: customer tag and segment targeting. read_markets: market targeting. read_inventory: margin warning.
+scopes = "read_customers,read_inventory,read_markets,read_orders,read_products,read_themes,write_discounts"
 
 [webhooks]
-api_version = "2027-01"
+api_version = "2026-10"
 
   [[webhooks.subscriptions]]
   uri = "/webhooks/app/uninstalled"
