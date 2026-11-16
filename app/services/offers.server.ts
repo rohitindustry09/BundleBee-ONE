@@ -1,4 +1,6 @@
 import { compileOffers, MAX_SHARDS } from "../lib/offer-compact";
+import { pruneProduct } from "../lib/offer-prune";
+import type { PruneResult } from "../lib/offer-prune";
 import { productIdsOfOffer } from "../lib/offer-products";
 import type { ProductInfo } from "../lib/offer-products";
 import { cleanOffers } from "../lib/offers";
@@ -34,6 +36,7 @@ const PRESET_TITLE: Record<string, string> = {
 interface Installation {
   id: string;
   offers: { value: string } | null;
+  products: { value: string } | null;
   discounts: { value: string } | null;
   legacyDiscount: { value: string } | null;
 }
@@ -46,6 +49,7 @@ async function readInstallation(admin: AdminGraphql): Promise<Installation> {
       currentAppInstallation {
         id
         offers: metafield(namespace: $namespace, key: "offers") { value }
+        products: metafield(namespace: $namespace, key: "products") { value }
         discounts: metafield(namespace: $namespace, key: "discounts") { value }
         legacyDiscount: metafield(namespace: $namespace, key: "discount_id") { value }
       }
@@ -245,4 +249,46 @@ export async function saveOffers(admin: AdminGraphql, input: unknown): Promise<O
     "metafieldsSet",
   );
   return config;
+}
+
+/**
+ * A product was deleted in the store: take it out of the offers that name it, pausing (never
+ * deleting) the offers that cannot work without it. Returns what changed, or null when no offer
+ * named the product.
+ */
+export async function handleProductDeleted(admin: AdminGraphql, productId: string): Promise<PruneResult | null> {
+  const config = await getOffers(admin);
+  if (!config.offers.some((offer) => productIdsOfOffer(offer).includes(productId))) return null;
+  const pruned = pruneProduct(config, productId);
+  await saveOffers(admin, pruned.config);
+  return pruned;
+}
+
+/**
+ * A product changed (price, picture, name, stock): refresh what the theme blocks have stored about
+ * it, so the price on the product page keeps matching the price at checkout. Returns whether it
+ * was one of the products the blocks use.
+ */
+export async function refreshProductInfo(admin: AdminGraphql, productId: string): Promise<boolean> {
+  const installation = await readInstallation(admin);
+  let stored: Record<string, ProductInfo> = {};
+  try {
+    stored = installation.products?.value ? (JSON.parse(installation.products.value) as Record<string, ProductInfo>) : {};
+  } catch {
+    return false;
+  }
+  if (!stored[productId]) return false;
+  const fresh = await fetchProductInfo(admin, [productId]);
+  if (!fresh[productId]) return false;
+  await gql(
+    admin,
+    SET_METAFIELDS,
+    {
+      metafields: [
+        { ownerId: installation.id, namespace: NAMESPACE, key: PRODUCTS_KEY, type: "json", value: JSON.stringify({ ...stored, [productId]: fresh[productId] }) },
+      ],
+    },
+    "metafieldsSet",
+  );
+  return true;
 }

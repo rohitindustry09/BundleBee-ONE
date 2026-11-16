@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Generate the database client and route types
+        run: npx prisma generate && npx react-router typegen
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Lint
+        run: npx eslint app
+      - name: Check the storefront scripts are built from their sources
+        run: node scripts/build-storefront.mjs && git diff --exit-code extensions/bundle-picker/assets
+      - name: Tests (offer rules, Function, services, blocks, storefront scripts)
+        run: npx vitest run
+      - name: Build
+        run: npm run build

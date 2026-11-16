@@ -3,7 +3,7 @@ import type { BlockStatus } from "./theme-status";
 export type StepStatus = "done" | "todo" | "unknown";
 
 export interface SetupStep {
-  id: "offer" | "enabled" | "discount" | "theme";
+  id: "offer" | "enabled" | "discount" | "theme" | "embed";
   title: string;
   detail: string;
   status: StepStatus;
@@ -12,51 +12,62 @@ export interface SetupStep {
   action: string;
 }
 
+/** A product-page block an offer needs, and whether it is on the live theme's product page. */
+export interface NeededBlock {
+  handle: string;
+  name: string;
+  /** null when the theme could not be read. */
+  status: BlockStatus | null;
+}
+
 export interface SetupInput {
   offerCount: number;
   enabledCount: number;
-  bundleCount: number;
   discountState: "ACTIVE" | "EXPIRED" | "SCHEDULED" | "MISSING";
-  /** The Bundle offer block's state on the live theme; null when themes could not be read. */
-  liveBlock: BlockStatus | null;
+  /** Whether the store's themes could be read at all (the read_themes permission). */
+  themeReadable: boolean;
+  /** The blocks the offer types in use are shown with. Empty when none needs a block. */
+  neededBlocks: NeededBlock[];
+  /** How many free-gift offers there are; they need the app embed. */
+  giftCount: number;
+  /** The BundleBee core embed on the live theme; null when it cannot be told. */
+  embed: BlockStatus | null;
 }
 
-const BLOCK_DETAIL: Record<BlockStatus, string> = {
-  added: "The Bundle offer block is on your live theme's product page.",
-  disabled: "The block is on your product page but switched off in the theme editor. Switch it on.",
-  missing: "Add the Bundle offer block to your product page so shoppers can see bundle groups.",
-  unreadable: "Your live theme does not use a JSON product template, so the block cannot be added from the editor.",
-};
-
 function themeStep(input: SetupInput): SetupStep {
-  const base = { id: "theme" as const, title: "Show bundles on your product page", href: "/app/guide" };
-  if (input.liveBlock === null) {
-    return {
-      ...base,
-      status: "unknown",
-      detail: "Approve the new theme permission (or reopen the app) so BundleBee can check this for you.",
-      action: "Open the setup guide",
-    };
+  const base = { id: "theme" as const, title: "Show offers on your product page", href: "/app/guide", action: "Add the blocks" };
+  if (!input.themeReadable) {
+    return { ...base, status: "unknown", detail: "Approve the theme permission (or reopen the app) so BundleBee can check this for you.", action: "Open Help" };
   }
-  const done = input.liveBlock === "added";
-  return {
-    ...base,
-    status: done ? "done" : "todo",
-    detail: BLOCK_DETAIL[input.liveBlock],
-    action: done ? "View setup guide" : "Add the block",
-  };
+  const missing = input.neededBlocks.filter((block) => block.status !== "added");
+  if (missing.length === 0) {
+    return { ...base, status: "done", detail: "Every block your offers need is on your live theme's product page.", action: "View Help" };
+  }
+  const names = missing.map((block) => (block.status === "disabled" ? `${block.name} (switched off)` : block.name)).join(", ");
+  return { ...base, status: "todo", detail: `Add to your product page: ${names}.` };
+}
+
+function embedStep(input: SetupInput): SetupStep {
+  const base = { id: "embed" as const, title: "Turn on the BundleBee app embed", href: "/app/guide", action: "Turn it on" };
+  if (!input.themeReadable || input.embed === null) {
+    return { ...base, status: "unknown", detail: "Free gifts need the app embed on. BundleBee cannot check it yet.", action: "Open Help" };
+  }
+  if (input.embed === "added") {
+    return { ...base, status: "done", detail: "Free gifts are added to carts automatically.", action: "View Help" };
+  }
+  return { ...base, status: "todo", detail: "Free gifts need the app embed switched on in your theme." };
 }
 
 /**
- * The setup checklist for the Home page. The theme step only counts when there is a bundle group,
- * since quantity breaks need nothing in the theme.
+ * The setup checklist for the Dashboard. Theme steps appear only for what the offers in use need:
+ * a quantity break alone needs a product-page block, and a free gift needs the app embed.
  */
 export function setupSteps(input: SetupInput): SetupStep[] {
   const steps: SetupStep[] = [
     {
       id: "offer",
       title: "Create your first offer",
-      detail: "Pick a template: a quantity break or a bundle group.",
+      detail: "Pick a template to start from.",
       status: input.offerCount > 0 ? "done" : "todo",
       href: "/app/templates",
       action: "Choose a template",
@@ -81,7 +92,8 @@ export function setupSteps(input: SetupInput): SetupStep[] {
       action: "Go to offers",
     },
   ];
-  if (input.bundleCount > 0) steps.push(themeStep(input));
+  if (input.neededBlocks.length > 0) steps.push(themeStep(input));
+  if (input.giftCount > 0) steps.push(embedStep(input));
   return steps;
 }
 

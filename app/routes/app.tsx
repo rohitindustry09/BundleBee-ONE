@@ -21,6 +21,7 @@ export default function App() {
         <s-link href="/app">Dashboard</s-link>
         <s-link href="/app/offers">Offers</s-link>
         <s-link href="/app/templates">Templates</s-link>
+        <s-link href="/app/plans">Plans</s-link>
         <s-link href="/app/guide">Help</s-link>
       </s-app-nav>
       <Outlet />

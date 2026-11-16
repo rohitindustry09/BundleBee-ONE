@@ -1,4 +1,4 @@
-import { BLOCK_HANDLE, themeNumber } from "../lib/theme-links";
+import { EMBED_HANDLE, PRODUCT_BLOCKS, themeNumber } from "../lib/theme-links";
 import { detectBlock } from "../lib/theme-status";
 import type { BlockStatus } from "../lib/theme-status";
 import { gql } from "./admin.server";
@@ -12,8 +12,10 @@ export interface ThemeChoice {
   live: boolean;
   /** Whether the theme uses JSON templates (Online Store 2.0), which app blocks need. */
   supportsBlocks: boolean;
-  /** Whether the Bundle offer block is on the product page already, or null when it cannot be told. */
-  block: BlockStatus | null;
+  /** For each block handle: whether it is on the product page already, or null when it cannot be told. */
+  blocks: Record<string, BlockStatus | null>;
+  /** Whether the BundleBee core app embed is switched on, or null when it cannot be told. */
+  embed: BlockStatus | null;
 }
 
 interface ThemeNode {
@@ -26,6 +28,8 @@ interface ThemeNode {
 }
 
 const ROLES = new Set(["MAIN", "UNPUBLISHED", "DEVELOPMENT", "DEMO"]);
+const PRODUCT_TEMPLATE = "templates/product.json";
+const SETTINGS_DATA = "config/settings_data.json";
 
 /** The themes a merchant can set up: the live one first, then the others, as plain choices. */
 export function toThemeChoices(nodes: readonly ThemeNode[]): ThemeChoice[] {
@@ -33,14 +37,16 @@ export function toThemeChoices(nodes: readonly ThemeNode[]): ThemeChoice[] {
   for (const node of nodes) {
     const id = themeNumber(node.id);
     if (!id || !ROLES.has(node.role)) continue;
-    const template = node.files.nodes.find((file) => file.filename === "templates/product.json");
-    const content = template?.body?.content;
+    const content = (filename: string) => node.files.nodes.find((file) => file.filename === filename)?.body?.content;
+    const template = content(PRODUCT_TEMPLATE);
+    const settings = content(SETTINGS_DATA);
     choices.push({
       id,
       name: node.name,
       live: node.role === "MAIN",
-      supportsBlocks: template !== undefined,
-      block: content ? detectBlock(content, BLOCK_HANDLE) : null,
+      supportsBlocks: node.files.nodes.some((file) => file.filename === PRODUCT_TEMPLATE),
+      blocks: Object.fromEntries(PRODUCT_BLOCKS.map((block) => [block.handle, template ? detectBlock(template, block.handle) : null])),
+      embed: settings ? detectBlock(settings, EMBED_HANDLE) : null,
     });
   }
   return choices.sort((a, b) => Number(b.live) - Number(a.live));
@@ -61,7 +67,7 @@ export async function listThemes(admin: AdminGraphql): Promise<ThemeChoice[] | n
             id
             name
             role
-            files(filenames: ["templates/product.json"], first: 1) {
+            files(filenames: ["${PRODUCT_TEMPLATE}", "${SETTINGS_DATA}"], first: 2) {
               nodes {
                 filename
                 body {

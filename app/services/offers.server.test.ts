@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { parseShards } from "../lib/offer-compact";
-import { getDiscountIds, getOffers, presetOf, saveOffers, storefrontProductIds } from "./offers.server";
+import { getDiscountIds, getOffers, handleProductDeleted, presetOf, refreshProductInfo, saveOffers, storefrontProductIds } from "./offers.server";
 import type { AdminGraphql } from "./admin.server";
 import { cleanOffers } from "../lib/offers";
 
@@ -57,6 +57,7 @@ function pretendStore(options: PretendOptions = {}) {
               currentAppInstallation: {
                 id: "gid://shopify/AppInstallation/1",
                 offers: state.offers === null ? null : { value: state.offers },
+                products: state.products === null ? null : { value: state.products },
                 discounts: state.discounts === null ? null : { value: state.discounts },
                 legacyDiscount: options.legacyDiscount ? { value: options.legacyDiscount } : null,
               },
@@ -249,5 +250,52 @@ describe("getOffers, getDiscountIds, presetOf, storefrontProductIds", () => {
   test("storefront products leave out quantity breaks and repeat nothing", () => {
     const { offers } = cleanOffers({ offers: [quantity, bundle] });
     expect(storefrontProductIds(offers)).toEqual([P(1), P(2)]);
+  });
+});
+
+describe("handleProductDeleted", () => {
+  test("trims the product out of the offers that name it and saves them everywhere", async () => {
+    const wide = { ...quantity, productIds: [P(1), P(2)] };
+    await saveOffers(store.admin, { v: 2, offers: [wide] });
+    const result = await handleProductDeleted(store.admin, P(1));
+    expect(result?.trimmed).toEqual(["Buy more"]);
+    expect((await getOffers(store.admin)).offers[0]).toMatchObject({ productIds: [P(2)], enabled: true });
+  });
+
+  test("pauses an offer that cannot work without the product, and stops sending it to checkout", async () => {
+    await saveOffers(store.admin, { v: 2, offers: [bundle] });
+    const result = await handleProductDeleted(store.admin, P(2));
+    expect(result?.paused).toEqual(["Pair"]);
+    expect((await getOffers(store.admin)).offers[0]!.enabled).toBe(false);
+    const id = savedDiscounts()["11"]!;
+    expect(parseShards(store.state.shardsByOwner[id]!).offers).toHaveLength(0);
+  });
+
+  test("does nothing, and writes nothing, when no offer names the product", async () => {
+    await saveOffers(store.admin, { v: 2, offers: [quantity] });
+    const before = store.calls.length;
+    expect(await handleProductDeleted(store.admin, P(99))).toBeNull();
+    expect(store.calls.slice(before).some((call) => call.query.includes("BundleBeeSetMetafields"))).toBe(false);
+  });
+});
+
+describe("refreshProductInfo", () => {
+  test("refreshes the stored price and picture of a product the blocks use", async () => {
+    await saveOffers(store.admin, { v: 2, offers: [bundle] });
+    const stored = JSON.parse(store.state.products!);
+    stored[P(1)].priceCents = 1;
+    store.state.products = JSON.stringify(stored);
+    expect(await refreshProductInfo(store.admin, P(1))).toBe(true);
+    expect(JSON.parse(store.state.products!)[P(1)].priceCents).toBe(1999);
+  });
+
+  test("ignores a product the blocks do not use", async () => {
+    await saveOffers(store.admin, { v: 2, offers: [bundle] });
+    expect(await refreshProductInfo(store.admin, P(77))).toBe(false);
+  });
+
+  test("ignores a damaged stored setting instead of throwing", async () => {
+    store.state.products = "not json";
+    expect(await refreshProductInfo(store.admin, P(1))).toBe(false);
   });
 });
