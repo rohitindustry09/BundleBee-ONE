@@ -1,0 +1,379 @@
+import { DiscountFields, NameField, OnSwitch, ProductsField } from "./fields";
+import type { FormApi } from "./fields";
+import type { WizardStep } from "../wizard/OfferWizard";
+import { asList, asRecord, asText } from "../../lib/offer-form";
+import { LIMITS } from "../../lib/offers";
+import type { OfferType } from "../../lib/offers";
+
+/** Merges values into one nested part of the offer, such as its reward or its schedule. */
+const nested = (api: FormApi, key: string, patch: Record<string, unknown>) => api.set({ [key]: { ...asRecord(api.input[key]), ...patch } });
+
+const SET_KINDS = ["percent", "amount", "fixed_price", "none"];
+const REWARD_KINDS = ["free", "percent", "amount", "fixed_price"];
+
+// ---- the common "Conditions" step: schedule, who and what qualifies, priority, combining ------
+
+export function ConditionsStep({ api }: { api: FormApi }) {
+  const schedule = asRecord(api.input.schedule);
+  const conditions = asRecord(api.input.conditions);
+  const combine = asRecord(api.input.combine);
+  const countries = asList(conditions.countries).join(", ");
+
+  return (
+    <s-stack gap="base">
+      <s-stack gap="small-200">
+        <s-text type="strong">Schedule</s-text>
+        <s-text color="subdued">Leave both empty to run all the time. Dates use your store&apos;s timezone.</s-text>
+      </s-stack>
+      <s-grid gridTemplateColumns="1fr 1fr" gap="base">
+        <s-date-field label="Start date" value={asText(schedule.start)} onChange={(event) => nested(api, "schedule", { start: event.currentTarget.value || null })} />
+        <s-date-field label="End date" value={asText(schedule.end)} onChange={(event) => nested(api, "schedule", { end: event.currentTarget.value || null })} />
+      </s-grid>
+
+      <s-divider />
+      <s-stack gap="small-200">
+        <s-text type="strong">Cart conditions</s-text>
+        <s-text color="subdued">The offer applies only when the cart meets these. Leave empty or 0 for none.</s-text>
+      </s-stack>
+      <s-grid gridTemplateColumns="1fr 1fr" gap="base">
+        <s-number-field label="Minimum cart total" min={0} value={asText(conditions.minSubtotal)} onInput={(event) => nested(api, "conditions", { minSubtotal: event.currentTarget.value })} />
+        <s-number-field label="Minimum items in cart" min={0} step={1} value={asText(conditions.minQuantity)} onInput={(event) => nested(api, "conditions", { minQuantity: event.currentTarget.value })} />
+      </s-grid>
+      <s-checkbox
+        label="First order only"
+        details="Customers who have ordered before are excluded. Shoppers who are not signed in are allowed."
+        checked={conditions.firstOrderOnly === true}
+        onChange={(event) => nested(api, "conditions", { firstOrderOnly: event.currentTarget.checked })}
+      />
+      <s-text-field
+        label="Countries"
+        details="Two-letter codes separated by commas, such as US, CA. Leave empty for everywhere."
+        value={countries}
+        onInput={(event) =>
+          nested(api, "conditions", {
+            countries: event.currentTarget.value
+              .split(/[\s,]+/)
+              .map((code) => code.trim().toUpperCase())
+              .filter(Boolean),
+          })
+        }
+      />
+
+      <s-divider />
+      <s-stack gap="small-200">
+        <s-text type="strong">Priority and combining</s-text>
+        <s-text color="subdued">When several offers want the same items, the lower number goes first.</s-text>
+      </s-stack>
+      <s-number-field label="Priority" min={1} max={LIMITS.priority} step={1} value={asText(api.input.priority)} onInput={(event) => api.set({ priority: event.currentTarget.value || undefined })} />
+      <s-checkbox label="Can combine with other discounts and discount codes" checked={combine.discounts !== false} onChange={(event) => nested(api, "combine", { discounts: event.currentTarget.checked })} />
+      <s-checkbox label="Can combine with shipping discounts" checked={combine.shipping !== false} onChange={(event) => nested(api, "combine", { shipping: event.currentTarget.checked })} />
+    </s-stack>
+  );
+}
+
+const conditions = (api: FormApi): WizardStep => ({ key: "conditions", label: "Conditions", content: <ConditionsStep api={api} /> });
+
+// ---- quantity breaks --------------------------------------------------------------------------
+
+function quantitySteps(api: FormApi): WizardStep[] {
+  const tiers = (Array.isArray(api.input.tiers) ? api.input.tiers : []) as Record<string, unknown>[];
+  const setTier = (index: number, patch: Record<string, unknown>) => api.set({ tiers: tiers.map((tier, at) => (at === index ? { ...tier, ...patch } : tier)) });
+
+  return [
+    {
+      key: "products",
+      label: "Products",
+      content: (
+        <s-stack gap="base">
+          <NameField api={api} />
+          <ProductsField api={api} heading="Products" help="The quantity counts across all of these products together." ids={asList(api.input.productIds)} onIds={(ids) => api.set({ productIds: ids })} />
+        </s-stack>
+      ),
+    },
+    {
+      key: "discount",
+      label: "Discount",
+      content: (
+        <s-stack gap="base">
+          <s-text color="subdued">The bigger the quantity, the better the price. A shopper gets the highest tier they reach.</s-text>
+          {tiers.map((tier, index) => (
+            <s-box key={index} padding="base" borderWidth="base" borderRadius="base">
+              <s-stack gap="base">
+                <s-grid gridTemplateColumns="1fr 2fr" gap="base">
+                  <s-number-field label="Buy at least" min={2} step={1} value={asText(tier.quantity)} onInput={(event) => setTier(index, { quantity: event.currentTarget.value })} />
+                  <s-text-field label="Row label (optional)" details="For example: Duo" value={asText(tier.label)} maxLength={LIMITS.label} onInput={(event) => setTier(index, { label: event.currentTarget.value })} />
+                </s-grid>
+                <DiscountFields kind={asText(tier.kind)} value={tier.value} kinds={SET_KINDS} unit="group of this size" onKind={(kind) => setTier(index, { kind, value: kind === "none" ? 0 : tier.value })} onValue={(value) => setTier(index, { value })} />
+                <s-stack direction="inline">
+                  <s-button variant="tertiary" tone="critical" disabled={tiers.length <= 1} onClick={() => api.set({ tiers: tiers.filter((_, at) => at !== index) })}>
+                    Remove tier
+                  </s-button>
+                </s-stack>
+              </s-stack>
+            </s-box>
+          ))}
+          <s-stack direction="inline" gap="base" alignItems="center">
+            <s-button disabled={tiers.length >= LIMITS.tiers} onClick={() => api.set({ tiers: [...tiers, { quantity: 2 + tiers.length * 2, kind: "percent", value: 10, label: "" }] })}>
+              Add a tier
+            </s-button>
+            {tiers.length >= LIMITS.tiers && <s-text color="subdued">The most is {LIMITS.tiers} tiers.</s-text>}
+          </s-stack>
+        </s-stack>
+      ),
+    },
+    conditions(api),
+    {
+      key: "design",
+      label: "Design",
+      content: (
+        <s-stack gap="base">
+          <s-grid gridTemplateColumns="1fr 1fr" gap="base">
+            <s-text-field label="Badge on the best tier" details="For example: Most popular. Leave empty for none." value={asText(api.input.badge)} maxLength={LIMITS.badge} onInput={(event) => api.set({ badge: event.currentTarget.value })} />
+            <s-number-field label="Countdown (minutes)" details="0 for none. Display only: the discount does not actually end. Use a schedule for a real end." min={0} max={LIMITS.timerMinutes} step={1} value={asText(api.input.timerMinutes)} onInput={(event) => api.set({ timerMinutes: event.currentTarget.value })} />
+          </s-grid>
+          <OnSwitch api={api} block="Add the Quantity offer block once in your theme to show this on the product page (see Help)." />
+        </s-stack>
+      ),
+    },
+  ];
+}
+
+// ---- fixed bundle -----------------------------------------------------------------------------
+
+function bundleSteps(api: FormApi): WizardStep[] {
+  const items = (Array.isArray(api.input.items) ? api.input.items : []) as { productId: string; quantity: unknown }[];
+  const main = asText(api.input.anchorProductId);
+  const partners = items.filter((item) => item.productId !== main);
+  const quantityOf = (id: string) => items.find((item) => item.productId === id)?.quantity ?? 1;
+  const write = (mainId: string, partnerIds: string[], quantities: Record<string, unknown> = {}) =>
+    api.set({
+      anchorProductId: mainId,
+      items: [
+        ...(mainId ? [{ productId: mainId, quantity: 1 }] : []),
+        ...partnerIds.filter((id) => id !== mainId).map((id) => ({ productId: id, quantity: quantities[id] ?? quantityOf(id) })),
+      ],
+    });
+  const ids = partners.map((item) => item.productId);
+
+  return [
+    {
+      key: "products",
+      label: "Products",
+      content: (
+        <s-stack gap="base">
+          <NameField api={api} />
+          <ProductsField api={api} heading="Main product" help="The bundle shows on this product's page." multiple={false} ids={main ? [main] : []} onIds={(picked) => write(picked[0] ?? "", ids)} note={() => "Main product"} />
+          <s-divider />
+          <ProductsField
+            api={api}
+            heading="Bundled with"
+            help="Shoppers get the discount when they add these with the main product."
+            max={LIMITS.bundleItems - 1}
+            ids={ids}
+            onIds={(picked) => write(main, picked)}
+            disabled={!main}
+            disabledText="Choose the main product first."
+            extra={(id) => (
+              <div style={{ width: 96 }}>
+                <s-number-field label="Quantity" labelAccessibilityVisibility="exclusive" min={1} max={LIMITS.itemQuantity} step={1} value={asText(quantityOf(id))} onInput={(event) => write(main, ids, { [id]: event.currentTarget.value })} />
+              </div>
+            )}
+          />
+        </s-stack>
+      ),
+    },
+    {
+      key: "discount",
+      label: "Discount",
+      content: (
+        <s-stack gap="base">
+          <DiscountFields kind={asText(api.input.kind)} value={api.input.value} kinds={SET_KINDS} unit="bundle" onKind={(kind) => api.set({ kind, value: kind === "none" ? 0 : api.input.value })} onValue={(value) => api.set({ value })} />
+          <OnSwitch api={api} block="Add the Bundle offer block once in your theme to show this on the main product's page (see Help)." />
+        </s-stack>
+      ),
+    },
+    conditions(api),
+  ];
+}
+
+// ---- buy X get Y ------------------------------------------------------------------------------
+
+function bogoSteps(api: FormApi): WizardStep[] {
+  const getIds = asList(api.input.getProductIds);
+  const reward = asRecord(api.input.reward);
+  const different = getIds.length > 0;
+  return [
+    {
+      key: "products",
+      label: "Products",
+      content: (
+        <s-stack gap="base">
+          <NameField api={api} />
+          <ProductsField api={api} heading="Products shoppers buy" ids={asList(api.input.buyProductIds)} onIds={(ids) => api.set({ buyProductIds: ids })} />
+          <s-grid gridTemplateColumns="1fr 1fr" gap="base">
+            <s-number-field label="Buy quantity (X)" min={1} max={LIMITS.itemQuantity} step={1} value={asText(api.input.buyQuantity)} onInput={(event) => api.set({ buyQuantity: event.currentTarget.value })} />
+            <s-number-field label="Get quantity (Y)" min={1} max={LIMITS.itemQuantity} step={1} value={asText(api.input.getQuantity)} onInput={(event) => api.set({ getQuantity: event.currentTarget.value })} />
+          </s-grid>
+          <s-select label="The reward comes from" value={different ? "different" : "same"} onChange={(event) => api.set({ getProductIds: event.currentTarget.value === "same" ? [] : getIds })}>
+            <s-option value="same">The same products (the cheapest are the reward)</s-option>
+            <s-option value="different">A different product</s-option>
+          </s-select>
+          {different && <ProductsField api={api} heading="Reward products" ids={getIds} onIds={(ids) => api.set({ getProductIds: ids })} />}
+          {!different && getIds.length === 0 && null}
+        </s-stack>
+      ),
+    },
+    {
+      key: "discount",
+      label: "Discount",
+      content: (
+        <s-stack gap="base">
+          <DiscountFields kind={asText(reward.kind)} value={reward.value} kinds={REWARD_KINDS} unit="reward item" onKind={(kind) => nested(api, "reward", { kind, value: kind === "free" ? 0 : reward.value })} onValue={(value) => nested(api, "reward", { value })} />
+          <s-number-field label="Limit per order" details="The most times the deal applies in one order. 0 for no limit." min={0} step={1} value={asText(api.input.limit)} onInput={(event) => api.set({ limit: event.currentTarget.value })} />
+          <OnSwitch api={api} block="Add the Buy X get Y block once in your theme to show this on the product page (see Help)." />
+        </s-stack>
+      ),
+    },
+    conditions(api),
+  ];
+}
+
+// ---- mix and match ----------------------------------------------------------------------------
+
+function mixSteps(api: FormApi): WizardStep[] {
+  return [
+    {
+      key: "products",
+      label: "Products",
+      content: (
+        <s-stack gap="base">
+          <NameField api={api} />
+          <ProductsField api={api} heading="Products to mix from" help="Shoppers can mix any of these." ids={asList(api.input.productIds)} onIds={(ids) => api.set({ productIds: ids })} />
+          <s-number-field label="Items in one group" min={2} max={LIMITS.mixChoose} step={1} value={asText(api.input.choose)} onInput={(event) => api.set({ choose: event.currentTarget.value })} />
+        </s-stack>
+      ),
+    },
+    {
+      key: "discount",
+      label: "Discount",
+      content: (
+        <s-stack gap="base">
+          <DiscountFields kind={asText(api.input.kind)} value={api.input.value} kinds={SET_KINDS} unit="group" onKind={(kind) => api.set({ kind, value: kind === "none" ? 0 : api.input.value })} onValue={(value) => api.set({ value })} />
+          <OnSwitch api={api} block="Add the Mix and match block once in your theme to show this on the product page (see Help)." />
+        </s-stack>
+      ),
+    },
+    conditions(api),
+  ];
+}
+
+// ---- frequently bought together ---------------------------------------------------------------
+
+function fbtSteps(api: FormApi): WizardStep[] {
+  const main = asText(api.input.mainProductId);
+  return [
+    {
+      key: "products",
+      label: "Products",
+      content: (
+        <s-stack gap="base">
+          <NameField api={api} />
+          <ProductsField api={api} heading="Main product" help="The suggestions show on this product's page." multiple={false} ids={main ? [main] : []} onIds={(ids) => api.set({ mainProductId: ids[0] ?? "" })} />
+          <s-divider />
+          <ProductsField api={api} heading="Suggested products" help="Up to five. Out-of-stock products are hidden automatically." max={LIMITS.fbtItems} ids={asList(api.input.productIds)} onIds={(ids) => api.set({ productIds: ids.filter((id) => id !== main) })} disabled={!main} disabledText="Choose the main product first." />
+        </s-stack>
+      ),
+    },
+    {
+      key: "discount",
+      label: "Discount",
+      content: (
+        <s-stack gap="base">
+          <s-text color="subdued">The discount applies when the main product and every suggestion are bought together.</s-text>
+          <DiscountFields kind={asText(api.input.kind)} value={api.input.value} kinds={SET_KINDS} unit="set" onKind={(kind) => api.set({ kind, value: kind === "none" ? 0 : api.input.value })} onValue={(value) => api.set({ value })} />
+          <OnSwitch api={api} block="Add the Frequently bought together block once in your theme; its layout is chosen there (see Help)." />
+        </s-stack>
+      ),
+    },
+    conditions(api),
+  ];
+}
+
+// ---- free gift --------------------------------------------------------------------------------
+
+function giftSteps(api: FormApi): WizardStep[] {
+  const gift = asText(api.input.giftProductId);
+  const trigger = asRecord(api.input.trigger);
+  return [
+    {
+      key: "gift",
+      label: "Gift",
+      content: (
+        <s-stack gap="base">
+          <NameField api={api} />
+          <ProductsField api={api} heading="Gift product" multiple={false} ids={gift ? [gift] : []} onIds={(ids) => api.set({ giftProductId: ids[0] ?? "" })} />
+          <s-number-field label="How many are free" min={1} max={LIMITS.giftQuantity} step={1} value={asText(api.input.quantity)} onInput={(event) => api.set({ quantity: event.currentTarget.value })} />
+          <s-grid gridTemplateColumns="1fr 1fr" gap="base">
+            <s-select label="The gift is unlocked when the cart reaches" value={asText(trigger.kind) || "subtotal"} onChange={(event) => nested(api, "trigger", { kind: event.currentTarget.value })}>
+              <s-option value="subtotal">A cart total</s-option>
+              <s-option value="quantity">A number of items</s-option>
+            </s-select>
+            <s-number-field label={trigger.kind === "quantity" ? "Items" : "Cart total"} min={1} value={asText(trigger.value)} onInput={(event) => nested(api, "trigger", { value: event.currentTarget.value })} />
+          </s-grid>
+          <s-text color="subdued">
+            The gift is added to the cart automatically when the cart reaches this, and removed if it drops below. Turn on the
+            &quot;BundleBee core&quot; app embed in your theme for this (see Help).
+          </s-text>
+          <OnSwitch api={api} block="The gift product itself is not affected: only the gift line in the cart is free." />
+        </s-stack>
+      ),
+    },
+    conditions(api),
+  ];
+}
+
+// ---- checkbox upsell --------------------------------------------------------------------------
+
+function upsellSteps(api: FormApi): WizardStep[] {
+  const product = asText(api.input.productId);
+  const reward = asRecord(api.input.reward);
+  return [
+    {
+      key: "products",
+      label: "Products",
+      content: (
+        <s-stack gap="base">
+          <NameField api={api} />
+          <ProductsField api={api} heading="Show the checkbox on these products" ids={asList(api.input.hostProductIds)} onIds={(ids) => api.set({ hostProductIds: ids })} />
+          <s-divider />
+          <ProductsField api={api} heading="Product offered" multiple={false} ids={product ? [product] : []} onIds={(ids) => api.set({ productId: ids[0] ?? "" })} />
+          <s-text-field label="Checkbox text" details="For example: Add a gift box" value={asText(api.input.label)} maxLength={80} onInput={(event) => api.set({ label: event.currentTarget.value })} />
+        </s-stack>
+      ),
+    },
+    {
+      key: "discount",
+      label: "Price",
+      content: (
+        <s-stack gap="base">
+          <DiscountFields kind={asText(reward.kind)} value={reward.value} kinds={REWARD_KINDS} unit="item" onKind={(kind) => nested(api, "reward", { kind, value: kind === "free" ? 0 : reward.value })} onValue={(value) => nested(api, "reward", { value })} />
+          <OnSwitch api={api} block="Add the Checkbox upsell block once in your theme to show this on the product page (see Help)." />
+        </s-stack>
+      ),
+    },
+    conditions(api),
+  ];
+}
+
+const BUILDERS: Record<OfferType, (api: FormApi) => WizardStep[]> = {
+  quantity: quantitySteps,
+  bundle: bundleSteps,
+  bogo: bogoSteps,
+  mix_match: mixSteps,
+  fbt: fbtSteps,
+  gift: giftSteps,
+  checkbox_upsell: upsellSteps,
+};
+
+/** The steps of the form for an offer type. */
+export const stepsFor = (type: OfferType, api: FormApi): WizardStep[] => BUILDERS[type](api);

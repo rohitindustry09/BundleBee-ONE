@@ -1,0 +1,83 @@
+{%- comment -%}
+  Checkbox upsell: one tick adds a second product, at the price the merchant set, when the shopper
+  uses the theme's own Add to cart button. The added line carries the offer's reference, which is
+  how checkout knows the special price is meant for it (adding the product by hand never gets it).
+{%- endcomment -%}
+{%- liquid
+  assign offer = null
+  assign offers = app.metafields.bundlebee.offers.value
+  assign products = app.metafields.bundlebee.products.value
+  assign anchor_id = 'gid://shopify/Product/' | append: product.id
+
+  if offers.offers
+    for candidate in offers.offers
+      if candidate.type == 'checkbox_upsell' and candidate.enabled != false and candidate.hostProductIds contains anchor_id
+        assign offer = candidate
+        break
+      endif
+    endfor
+  endif
+-%}
+
+{%- if offer -%}
+  {%- liquid
+    assign info = products[offer.productId]
+    assign price = info.priceCents
+    assign reward = offer.reward
+    assign now_cents = price
+    if reward.kind == 'free'
+      assign now_cents = 0
+    elsif reward.kind == 'percent'
+      assign now_cents = 100 | minus: reward.value | times: price | divided_by: 100.0 | round
+    elsif reward.kind == 'amount'
+      assign off = reward.value | times: 100 | round
+      if off > price
+        assign off = price
+      endif
+      assign now_cents = price | minus: off
+    else
+      assign now_cents = reward.value | times: 100 | round
+      if now_cents > price
+        assign now_cents = price
+      endif
+    endif
+  -%}
+  {%- if info.variantId != blank and info.available -%}
+    <label class="bundlebee-offer bundlebee-upsell" {{ block.shopify_attributes }}>
+      <input
+        type="checkbox"
+        class="bundlebee-upsell__check"
+        data-bundlebee-add-items='[{"id":"{{ info.variantId }}","quantity":1,"properties":{"_bb":"{{ offer.id }}"}}]'
+      >
+      {%- if info.image != blank -%}
+        <img class="bundlebee-fbt__image" src="{{ info.image }}" width="56" height="56" alt="" loading="lazy">
+      {%- endif -%}
+      <span class="bundlebee-upsell__text">
+        <span class="bundlebee-upsell__label">{{ offer.label | escape }}</span>
+        <span class="bundlebee-upsell__product">{{ info.title | escape }}</span>
+      </span>
+      <span class="bundlebee-offer__option-price">
+        {{ now_cents | money }}
+        {%- if price > now_cents -%}
+          <s class="bundlebee-offer__option-was">{{ price | money }}</s>
+        {%- endif -%}
+      </span>
+    </label>
+  {%- endif -%}
+{%- elsif request.design_mode -%}
+  <p class="bundlebee-offer__hint" {{ block.shopify_attributes }}>
+    {{ 'bundlebee.upsell_editor_hint' | t }}
+  </p>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Checkbox upsell",
+  "target": "section",
+  "stylesheet": "bundle-picker.css",
+  "javascript": "bundlebee-core.js",
+  "enabled_on": {
+    "templates": ["product"]
+  }
+}
+{% endschema %}

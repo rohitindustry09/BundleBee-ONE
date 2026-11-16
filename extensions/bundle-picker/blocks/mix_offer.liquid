@@ -1,0 +1,98 @@
+{%- comment -%}
+  Mix and match: "any N of these, save X". Lists the products the shopper can mix and shows how many
+  they have in the cart. The discount itself is applied at checkout by whole groups of N.
+{%- endcomment -%}
+{%- liquid
+  assign offer = null
+  assign offers = app.metafields.bundlebee.offers.value
+  assign products = app.metafields.bundlebee.products.value
+  assign anchor_id = 'gid://shopify/Product/' | append: product.id
+
+  if offers.offers
+    for candidate in offers.offers
+      if candidate.type == 'mix_match' and candidate.enabled != false and candidate.productIds contains anchor_id
+        assign offer = candidate
+        break
+      endif
+    endfor
+  endif
+-%}
+
+{%- if offer -%}
+  {%- liquid
+    assign deal = ''
+    if offer.kind == 'percent'
+      assign deal = 'bundlebee.save' | t | append: ' ' | append: offer.value | append: '%'
+    endif
+    assign pool_ids = ''
+    for pool_id in offer.productIds
+      assign number = pool_id | split: '/' | last
+      assign pool_ids = pool_ids | append: number | append: ','
+    endfor
+  -%}
+  <div
+    class="bundlebee-offer bundlebee-mix"
+    data-bundlebee-mix
+    data-choose="{{ offer.choose }}"
+    data-pool="{{ pool_ids }}"
+    data-message-more="{{ 'bundlebee.mix_more' | t | escape }}"
+    data-message-done="{{ 'bundlebee.mix_done' | t | escape }}"
+    {{ block.shopify_attributes }}
+  >
+    <p class="bundlebee-offer__divider"><span>{{ offer.title | escape }}</span></p>
+    <p class="bundlebee-mix__lead">
+      {{ 'bundlebee.mix_lead' | t: count: offer.choose }}
+      {%- if deal != blank %} <span class="bundlebee-offer__pill">{{ deal }}</span>{% endif -%}
+    </p>
+    <p class="bundlebee-mix__progress" data-bundlebee-mix-progress role="status"></p>
+    <ul class="bundlebee-mix__items">
+      {%- for pool_id in offer.productIds -%}
+        {%- liquid
+          assign info = products[pool_id]
+          assign pool_product = null
+          if info.handle
+            assign pool_product = all_products[info.handle]
+          endif
+        -%}
+        {%- if pool_product and pool_product.available -%}
+          {%- assign first = pool_product.selected_or_first_available_variant -%}
+          <li class="bundlebee-fbt__item">
+            {%- if pool_product.featured_image -%}
+              <img class="bundlebee-fbt__image" src="{{ pool_product.featured_image | image_url: width: 160 }}" width="56" height="56" alt="" loading="lazy">
+            {%- endif -%}
+            <span class="bundlebee-fbt__info">
+              <a class="bundlebee-fbt__title" href="{{ pool_product.url }}">{{ pool_product.title | escape }}</a>
+              {%- if pool_product.variants.size > 1 -%}
+                <select class="bundlebee-fbt__variant" data-bundlebee-mix-variant aria-label="{{ 'bundlebee.variant' | t }}">
+                  {%- for variant in pool_product.variants -%}
+                    <option value="{{ variant.id }}" {% if variant.id == first.id %}selected{% endif %} {% unless variant.available %}disabled{% endunless %}>{{ variant.title | escape }}</option>
+                  {%- endfor -%}
+                </select>
+              {%- else -%}
+                <input type="hidden" data-bundlebee-mix-variant value="{{ first.id }}">
+              {%- endif -%}
+            </span>
+            <span class="bundlebee-fbt__price">{{ first.price | money }}</span>
+            <button type="button" class="bundlebee-fbt__add-one" data-bundlebee-mix-add>{{ 'bundlebee.add' | t }}</button>
+          </li>
+        {%- endif -%}
+      {%- endfor -%}
+    </ul>
+  </div>
+{%- elsif request.design_mode -%}
+  <p class="bundlebee-offer__hint" {{ block.shopify_attributes }}>
+    {{ 'bundlebee.mix_editor_hint' | t }}
+  </p>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Mix and match",
+  "target": "section",
+  "stylesheet": "bundle-picker.css",
+  "javascript": "bundlebee-mix.js",
+  "enabled_on": {
+    "templates": ["product"]
+  }
+}
+{% endschema %}

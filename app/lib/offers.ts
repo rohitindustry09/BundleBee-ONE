@@ -1,31 +1,92 @@
 /**
- * What a merchant sets up: offers that give a better price for buying more (quantity breaks) or
- * for buying products together (bundles). This file has no imports so the discount Function, the
- * admin pages and the storefront can all use the same rules.
+ * What a merchant sets up. Seven offer types share one set of common settings (priority, schedule,
+ * conditions, combining) and keep their own settings per type. This file has no imports so the
+ * discount Function, the admin pages and the storefront can all use the same rules.
+ *
+ * Saved offers from version 1 (only quantity breaks and bundles, without the common settings) load
+ * unchanged: anything missing gets its default here, so nothing needs a one-off migration.
  */
 
-export type DiscountKind = "percent" | "amount";
+/** How a quantity tier, bundle, mix and match or frequently-bought-together set is priced. */
+export type DiscountKind = "percent" | "amount" | "fixed_price" | "none";
+
+/** How the reward in a BOGO, free gift or checkbox upsell is priced. */
+export type RewardKind = "free" | "percent" | "amount" | "fixed_price";
 
 export interface Tier {
   /** The quantity a shopper must buy to get this tier. At least 2. */
   quantity: number;
   kind: DiscountKind;
-  /** A percentage (1 to 100), or an amount off each item in the store's currency. */
+  /**
+   * percent: 1 to 100. amount: taken off each item. fixed_price: the price for one group of
+   * `quantity` items. none: 0 (the tier is shown but nothing is taken off).
+   */
+  value: number;
+  /** An optional name for the row on the product page, such as "Duo". */
+  label: string;
+}
+
+export interface Reward {
+  kind: RewardKind;
+  /** percent: 1 to 100. amount: off each reward item. fixed_price: the price of each reward item. free: 0. */
   value: number;
 }
 
-export interface QuantityOffer {
+/** Dates are YYYY-MM-DD in the store's own timezone (the only clock a discount Function can read). */
+export interface Schedule {
+  start: string | null;
+  end: string | null;
+}
+
+export interface Conditions {
+  /** The cart's subtotal must be at least this. 0 for no minimum. */
+  minSubtotal: number;
+  /** The cart must hold at least this many items. 0 for no minimum. */
+  minQuantity: number;
+  /** Only for a customer with no earlier orders. A shopper who is not signed in is allowed. */
+  firstOrderOnly: boolean;
+  /** Two-letter country codes the offer is limited to. Empty for everywhere. */
+  countries: string[];
+}
+
+/** Whether the offer may combine with other discounts and with shipping discounts at checkout. */
+export interface Combine {
+  discounts: boolean;
+  shipping: boolean;
+}
+
+interface OfferBase {
   id: string;
-  type: "quantity";
   title: string;
   enabled: boolean;
+  /** Lower runs first when several offers want the same items. */
+  priority: number;
+  schedule: Schedule;
+  conditions: Conditions;
+  combine: Combine;
+}
+
+export interface QuantityOffer extends OfferBase {
+  type: "quantity";
   /** Shopify product ids (gid://shopify/Product/...). The quantity counts across all of them together. */
   productIds: string[];
   tiers: Tier[];
   /** A short label on the best tier on the product page, such as "Most popular". Empty for none. */
   badge: string;
-  /** Minutes on the product page's "offer expires" countdown. 0 for no countdown. Display only. */
+  /** Minutes on the product page's "offer expires" countdown. 0 for none. Display only. */
   timerMinutes: number;
+}
+
+export interface BogoOffer extends OfferBase {
+  type: "bogo";
+  buyProductIds: string[];
+  buyQuantity: number;
+  /** Empty means the reward comes from the same products the shopper buys. */
+  getProductIds: string[];
+  getQuantity: number;
+  reward: Reward;
+  /** The most times the deal can apply in one order. 0 for no limit. */
+  limit: number;
 }
 
 export interface BundleItem {
@@ -34,23 +95,61 @@ export interface BundleItem {
   quantity: number;
 }
 
-export interface BundleOffer {
-  id: string;
+export interface BundleOffer extends OfferBase {
   type: "bundle";
-  title: string;
-  enabled: boolean;
   items: BundleItem[];
   /** One of items[].productId: whose product page shows this bundle. */
   anchorProductId: string;
   kind: DiscountKind;
-  /** A percentage off the bundle's products, or an amount off each whole bundle. */
+  /** percent: off the bundle. amount: off each whole bundle. fixed_price: the price of each whole bundle. */
   value: number;
 }
 
-export type Offer = QuantityOffer | BundleOffer;
+export interface MixMatchOffer extends OfferBase {
+  type: "mix_match";
+  /** The products a shopper can mix from. */
+  productIds: string[];
+  /** How many items make one group. */
+  choose: number;
+  kind: DiscountKind;
+  /** percent: off the group. amount: off each group. fixed_price: the price of each group. */
+  value: number;
+}
+
+export interface FbtOffer extends OfferBase {
+  type: "fbt";
+  /** The product whose page shows the suggestions. */
+  mainProductId: string;
+  /** The products suggested with it. */
+  productIds: string[];
+  kind: DiscountKind;
+  /** The discount when the main product and all suggestions are bought together. */
+  value: number;
+}
+
+export interface GiftOffer extends OfferBase {
+  type: "gift";
+  giftProductId: string;
+  /** How many of the gift are free. */
+  quantity: number;
+  trigger: { kind: "subtotal" | "quantity"; value: number };
+}
+
+export interface UpsellOffer extends OfferBase {
+  type: "checkbox_upsell";
+  /** The products whose pages offer the checkbox. */
+  hostProductIds: string[];
+  productId: string;
+  reward: Reward;
+  /** The checkbox text, such as "Add a gift box". */
+  label: string;
+}
+
+export type Offer = QuantityOffer | BogoOffer | BundleOffer | MixMatchOffer | FbtOffer | GiftOffer | UpsellOffer;
+export type OfferType = Offer["type"];
 
 export interface OffersConfig {
-  v: 1;
+  v: 2;
   offers: Offer[];
 }
 
@@ -59,47 +158,79 @@ export const LIMITS = {
   productsPerOffer: 100,
   tiers: 5,
   bundleItems: 6,
+  fbtItems: 5,
   itemQuantity: 10,
+  mixChoose: 10,
+  giftQuantity: 5,
   title: 60,
+  label: 30,
   badge: 30,
   timerMinutes: 1440,
   maxQuantity: 1000,
   maxAmount: 100000,
+  priority: 1000,
 } as const;
 
-export const EMPTY_CONFIG: OffersConfig = { v: 1, offers: [] };
+export const EMPTY_CONFIG: OffersConfig = { v: 2, offers: [] };
+
+/** When two offers want the same items and no priority is set: sets first, then deals, then plain tiers. */
+export const DEFAULT_PRIORITY: Record<OfferType, number> = {
+  bundle: 10,
+  mix_match: 20,
+  fbt: 30,
+  bogo: 40,
+  gift: 60,
+  checkbox_upsell: 70,
+  quantity: 100,
+};
 
 const PRODUCT_ID = /^gid:\/\/shopify\/Product\/\d+$/;
 const OFFER_ID = /^[a-zA-Z0-9_-]{1,40}$/;
+const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const COUNTRY = /^[A-Z]{2}$/;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+const numberOf = (value: unknown): number =>
+  typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : NaN;
+
 const whole = (value: unknown, min: number, max: number): number | null => {
-  const n = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+  const n = numberOf(value);
   return Number.isInteger(n) && n >= min && n <= max ? n : null;
 };
 
-/** The discount value as the kind allows: a whole-ish percentage, or an amount with cents. */
-function cleanValue(kind: DiscountKind, value: unknown): number | null {
-  const n = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+const text = (value: unknown, max: number): string => (typeof value === "string" ? value.trim().slice(0, max) : "");
+
+/**
+ * The discount value for a kind: a percentage, an amount with cents, or 0 for "none".
+ * null when it is not usable.
+ */
+function cleanValue(kind: DiscountKind | RewardKind, value: unknown): number | null {
+  if (kind === "none" || kind === "free") return 0;
+  const n = numberOf(value);
   if (!Number.isFinite(n)) return null;
   if (kind === "percent") return n >= 1 && n <= 100 ? Math.round(n * 100) / 100 : null;
   return n > 0 && n <= LIMITS.maxAmount ? Math.round(n * 100) / 100 : null;
 }
 
-const kindOf = (value: unknown): DiscountKind | null =>
-  value === "percent" || value === "amount" ? value : null;
+const KINDS: readonly DiscountKind[] = ["percent", "amount", "fixed_price", "none"];
+const REWARDS: readonly RewardKind[] = ["free", "percent", "amount", "fixed_price"];
 
-function cleanProductIds(value: unknown): string[] {
+const kindOf = (value: unknown): DiscountKind | null => KINDS.find((kind) => kind === value) ?? null;
+const rewardKindOf = (value: unknown): RewardKind | null => REWARDS.find((kind) => kind === value) ?? null;
+
+function cleanProductIds(value: unknown, max: number = LIMITS.productsPerOffer): string[] {
   if (!Array.isArray(value)) return [];
   const seen = new Set<string>();
   for (const item of value) {
     if (typeof item === "string" && PRODUCT_ID.test(item)) seen.add(item);
-    if (seen.size >= LIMITS.productsPerOffer) break;
+    if (seen.size >= max) break;
   }
   return [...seen];
 }
+
+const productIdOf = (value: unknown): string | null => (typeof value === "string" && PRODUCT_ID.test(value) ? value : null);
 
 /** The tiers a shopper can reach, lowest quantity first, one for each quantity, bad ones dropped. */
 export function cleanTiers(value: unknown): Tier[] {
@@ -112,7 +243,7 @@ export function cleanTiers(value: unknown): Tier[] {
     if (quantity === null || kind === null) continue;
     const amount = cleanValue(kind, raw.value);
     if (amount === null) continue;
-    byQuantity.set(quantity, { quantity, kind, value: amount });
+    byQuantity.set(quantity, { quantity, kind, value: amount, label: text(raw.label, LIMITS.label) });
   }
   return [...byQuantity.values()].sort((a, b) => a.quantity - b.quantity).slice(0, LIMITS.tiers);
 }
@@ -131,39 +262,151 @@ function cleanItems(value: unknown): BundleItem[] {
   return [...byProduct].map(([productId, quantity]) => ({ productId, quantity }));
 }
 
+function cleanDate(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const match = DATE.exec(value.slice(0, 10));
+  if (!match) return null;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const real = new Date(Date.UTC(year, month - 1, day));
+  const valid = real.getUTCFullYear() === year && real.getUTCMonth() === month - 1 && real.getUTCDate() === day;
+  return valid ? value.slice(0, 10) : null;
+}
+
+export function cleanSchedule(value: unknown): Schedule {
+  const raw = isRecord(value) ? value : {};
+  const start = cleanDate(raw.start);
+  const end = cleanDate(raw.end);
+  // An end before the start would never be active: keep neither rather than silently never apply.
+  return start && end && end < start ? { start: null, end: null } : { start, end };
+}
+
+export function cleanConditions(value: unknown): Conditions {
+  const raw = isRecord(value) ? value : {};
+  const minSubtotal = numberOf(raw.minSubtotal);
+  const countries = Array.isArray(raw.countries)
+    ? [...new Set(raw.countries.filter((item): item is string => typeof item === "string" && COUNTRY.test(item)))].slice(0, 50)
+    : [];
+  return {
+    minSubtotal: Number.isFinite(minSubtotal) && minSubtotal > 0 && minSubtotal <= LIMITS.maxAmount ? Math.round(minSubtotal * 100) / 100 : 0,
+    minQuantity: whole(raw.minQuantity, 1, LIMITS.maxQuantity) ?? 0,
+    firstOrderOnly: raw.firstOrderOnly === true,
+    countries,
+  };
+}
+
+export function cleanCombine(value: unknown): Combine {
+  const raw = isRecord(value) ? value : {};
+  return { discounts: raw.discounts !== false, shipping: raw.shipping !== false };
+}
+
+function cleanReward(value: unknown): Reward | null {
+  const raw = isRecord(value) ? value : {};
+  const kind = rewardKindOf(raw.kind);
+  if (!kind) return null;
+  const amount = cleanValue(kind, raw.value);
+  return amount === null ? null : { kind, value: amount };
+}
+
 /**
  * One offer from anything: what is saved, or what arrives from the page. Returns null when the
- * offer is not usable (no products, no valid tier, a bundle with fewer than two products), so one
- * damaged offer never breaks the others or the store front.
+ * offer is not usable (no products, no valid tier, a bundle with fewer than two products...), so
+ * one damaged offer never breaks the others or the store front.
  */
 export function cleanOffer(input: unknown): Offer | null {
   if (!isRecord(input)) return null;
   const id = typeof input.id === "string" && OFFER_ID.test(input.id) ? input.id : null;
-  const title = typeof input.title === "string" ? input.title.trim().slice(0, LIMITS.title) : "";
-  if (!id || !title) return null;
-  const enabled = input.enabled !== false;
+  const title = text(input.title, LIMITS.title);
+  const type = input.type;
+  if (!id || !title || typeof type !== "string" || !(type in DEFAULT_PRIORITY)) return null;
 
-  if (input.type === "quantity") {
-    const productIds = cleanProductIds(input.productIds);
-    const tiers = cleanTiers(input.tiers);
-    if (productIds.length === 0 || tiers.length === 0) return null;
-    const badge = typeof input.badge === "string" ? input.badge.trim().slice(0, LIMITS.badge) : "";
-    const timerMinutes = whole(input.timerMinutes, 0, LIMITS.timerMinutes) ?? 0;
-    return { id, type: "quantity", title, enabled, productIds, tiers, badge, timerMinutes };
-  }
+  const base = {
+    id,
+    title,
+    enabled: input.enabled !== false,
+    priority: whole(input.priority, 1, LIMITS.priority) ?? DEFAULT_PRIORITY[type as OfferType],
+    schedule: cleanSchedule(input.schedule),
+    conditions: cleanConditions(input.conditions),
+    combine: cleanCombine(input.combine),
+  };
 
-  if (input.type === "bundle") {
-    const items = cleanItems(input.items);
-    const kind = kindOf(input.kind);
-    const value = kind ? cleanValue(kind, input.value) : null;
-    if (items.length < 2 || kind === null || value === null) return null;
-    // The anchor must be one of the bundle's own products; otherwise the first product is used,
-    // so a bad or missing anchor never breaks the offer.
-    const given = typeof input.anchorProductId === "string" ? input.anchorProductId : null;
-    const anchorProductId = items.some((item) => item.productId === given) ? (given as string) : items[0]!.productId;
-    return { id, type: "bundle", title, enabled, items, anchorProductId, kind, value };
+  switch (type) {
+    case "quantity": {
+      const productIds = cleanProductIds(input.productIds);
+      const tiers = cleanTiers(input.tiers);
+      if (productIds.length === 0 || tiers.length === 0) return null;
+      return {
+        ...base,
+        type,
+        productIds,
+        tiers,
+        badge: text(input.badge, LIMITS.badge),
+        timerMinutes: whole(input.timerMinutes, 0, LIMITS.timerMinutes) ?? 0,
+      };
+    }
+    case "bundle": {
+      const items = cleanItems(input.items);
+      const kind = kindOf(input.kind);
+      const value = kind ? cleanValue(kind, input.value) : null;
+      if (items.length < 2 || kind === null || value === null) return null;
+      // The anchor must be one of the bundle's own products; otherwise the first product is used,
+      // so a bad or missing anchor never breaks the offer.
+      const given = typeof input.anchorProductId === "string" ? input.anchorProductId : null;
+      const anchorProductId = items.some((item) => item.productId === given) ? (given as string) : items[0]!.productId;
+      return { ...base, type, items, anchorProductId, kind, value };
+    }
+    case "bogo": {
+      const buyProductIds = cleanProductIds(input.buyProductIds);
+      const getProductIds = cleanProductIds(input.getProductIds);
+      const buyQuantity = whole(input.buyQuantity, 1, LIMITS.itemQuantity);
+      const getQuantity = whole(input.getQuantity, 1, LIMITS.itemQuantity);
+      const reward = cleanReward(input.reward);
+      if (buyProductIds.length === 0 || buyQuantity === null || getQuantity === null || reward === null) return null;
+      return {
+        ...base,
+        type,
+        buyProductIds,
+        buyQuantity,
+        getProductIds,
+        getQuantity,
+        reward,
+        limit: whole(input.limit, 0, LIMITS.maxQuantity) ?? 0,
+      };
+    }
+    case "mix_match": {
+      const productIds = cleanProductIds(input.productIds);
+      const choose = whole(input.choose, 2, LIMITS.mixChoose);
+      const kind = kindOf(input.kind);
+      const value = kind ? cleanValue(kind, input.value) : null;
+      if (productIds.length < 2 || choose === null || kind === null || value === null) return null;
+      return { ...base, type, productIds, choose, kind, value };
+    }
+    case "fbt": {
+      const mainProductId = productIdOf(input.mainProductId);
+      const productIds = cleanProductIds(input.productIds, LIMITS.fbtItems).filter((productId) => productId !== mainProductId);
+      const kind = kindOf(input.kind);
+      const value = kind ? cleanValue(kind, input.value) : null;
+      if (!mainProductId || productIds.length === 0 || kind === null || value === null) return null;
+      return { ...base, type, mainProductId, productIds, kind, value };
+    }
+    case "gift": {
+      const giftProductId = productIdOf(input.giftProductId);
+      const quantity = whole(input.quantity, 1, LIMITS.giftQuantity) ?? 1;
+      const trigger = isRecord(input.trigger) ? input.trigger : {};
+      const kind = trigger.kind === "quantity" ? "quantity" : trigger.kind === "subtotal" ? "subtotal" : null;
+      const amount = numberOf(trigger.value);
+      if (!giftProductId || kind === null || !Number.isFinite(amount) || amount <= 0 || amount > LIMITS.maxAmount) return null;
+      return { ...base, type, giftProductId, quantity, trigger: { kind, value: Math.round(amount * 100) / 100 } };
+    }
+    case "checkbox_upsell": {
+      const hostProductIds = cleanProductIds(input.hostProductIds);
+      const productId = productIdOf(input.productId);
+      const reward = cleanReward(input.reward);
+      if (hostProductIds.length === 0 || !productId || reward === null) return null;
+      return { ...base, type, hostProductIds, productId, reward, label: text(input.label, 80) || title };
+    }
+    default:
+      return null;
   }
-  return null;
 }
 
 /** The whole set from anything. Unusable offers and repeated ids are dropped. */
@@ -186,7 +429,7 @@ export function cleanOffers(input: unknown): OffersConfig {
     offers.push(offer);
     if (offers.length >= LIMITS.offers) break;
   }
-  return { v: 1, offers };
+  return { v: 2, offers };
 }
 
 /** What is wrong with an offer a merchant is editing, in words they can act on. Empty when fine. */
@@ -194,18 +437,60 @@ export function offerProblems(input: unknown): string[] {
   const problems: string[] = [];
   if (!isRecord(input)) return ["The offer is missing."];
   if (typeof input.title !== "string" || !input.title.trim()) problems.push("Give the offer a name.");
-  if (input.type === "quantity") {
-    if (cleanProductIds(input.productIds).length === 0) problems.push("Choose at least one product.");
-    if (cleanTiers(input.tiers).length === 0) {
-      problems.push("Add at least one tier: a quantity of 2 or more, and a discount.");
+
+  const discount = (kindValue: unknown, amount: unknown, what: string) => {
+    const kind = kindOf(kindValue);
+    if (!kind || cleanValue(kind, amount) === null) problems.push(`Enter a valid discount for ${what}.`);
+  };
+
+  switch (input.type) {
+    case "quantity":
+      if (cleanProductIds(input.productIds).length === 0) problems.push("Choose at least one product.");
+      if (cleanTiers(input.tiers).length === 0) problems.push("Add at least one tier: a quantity of 2 or more, and a discount.");
+      break;
+    case "bundle":
+      if (cleanItems(input.items).length < 2) problems.push("A bundle needs at least two different products.");
+      discount(input.kind, input.value, "the bundle");
+      break;
+    case "bogo": {
+      if (cleanProductIds(input.buyProductIds).length === 0) problems.push("Choose the product shoppers buy.");
+      if (whole(input.buyQuantity, 1, LIMITS.itemQuantity) === null) problems.push("Enter how many shoppers buy (1 to 10).");
+      if (whole(input.getQuantity, 1, LIMITS.itemQuantity) === null) problems.push("Enter how many shoppers get (1 to 10).");
+      if (cleanReward(input.reward) === null) problems.push("Enter a valid reward for the items shoppers get.");
+      break;
     }
-  } else if (input.type === "bundle") {
-    if (cleanItems(input.items).length < 2) problems.push("A bundle needs at least two different products.");
-    const kind = kindOf(input.kind);
-    if (!kind || cleanValue(kind, input.value) === null) problems.push("Enter a discount for the bundle.");
-  } else {
-    problems.push("Choose the type of offer.");
+    case "mix_match":
+      if (cleanProductIds(input.productIds).length < 2) problems.push("Choose at least two products to mix from.");
+      if (whole(input.choose, 2, LIMITS.mixChoose) === null) problems.push("Enter how many items make one group (2 to 10).");
+      discount(input.kind, input.value, "the group");
+      break;
+    case "fbt":
+      if (!productIdOf(input.mainProductId)) problems.push("Choose the product whose page shows the suggestions.");
+      if (cleanProductIds(input.productIds, LIMITS.fbtItems).length === 0) problems.push("Add at least one suggested product.");
+      discount(input.kind, input.value, "the set");
+      break;
+    case "gift": {
+      if (!productIdOf(input.giftProductId)) problems.push("Choose the gift product.");
+      const trigger = isRecord(input.trigger) ? input.trigger : {};
+      const amount = numberOf(trigger.value);
+      if (!(trigger.kind === "subtotal" || trigger.kind === "quantity") || !(amount > 0)) {
+        problems.push("Enter what the shopper must reach to get the gift.");
+      }
+      break;
+    }
+    case "checkbox_upsell":
+      if (cleanProductIds(input.hostProductIds).length === 0) problems.push("Choose the products that offer the checkbox.");
+      if (!productIdOf(input.productId)) problems.push("Choose the product to offer.");
+      if (cleanReward(input.reward) === null) problems.push("Enter a valid price for the offered product.");
+      break;
+    default:
+      problems.push("Choose the type of offer.");
   }
+
+  const schedule = isRecord(input.schedule) ? input.schedule : {};
+  const start = cleanDate(schedule.start);
+  const end = cleanDate(schedule.end);
+  if (start && end && end < start) problems.push("The end date can't be before the start date.");
   return problems;
 }
 
@@ -218,11 +503,18 @@ export function bestTier(tiers: readonly Tier[], quantity: number): Tier | null 
   return best;
 }
 
-/** The words for a tier, for the storefront and the admin: "Buy 3, save 15%" or "Buy 2, save 5.00 each". */
+/** The words for a tier, for the storefront and the admin: "Buy 3, save 15%" or "Buy 2 for 20.00". */
 export function tierLabel(tier: Tier, money: (amount: number) => string = (n) => n.toFixed(2)): string {
-  return tier.kind === "percent"
-    ? `Buy ${tier.quantity}, save ${tier.value}%`
-    : `Buy ${tier.quantity}, save ${money(tier.value)} each`;
+  switch (tier.kind) {
+    case "percent":
+      return `Buy ${tier.quantity}, save ${tier.value}%`;
+    case "amount":
+      return `Buy ${tier.quantity}, save ${money(tier.value)} each`;
+    case "fixed_price":
+      return `Buy ${tier.quantity} for ${money(tier.value)}`;
+    default:
+      return `Buy ${tier.quantity}`;
+  }
 }
 
 /** The numeric id at the end of a product's id. */

@@ -56,14 +56,21 @@
       {%- for tier in offer.tiers -%}
         {%- liquid
           assign gross_cents = unit_cents | times: tier.quantity
+          assign off_cents = 0
           if tier.kind == 'percent'
             assign off_cents = gross_cents | times: tier.value | divided_by: 100.0 | round
-          else
+          elsif tier.kind == 'amount'
             assign each_off_cents = tier.value | times: 100 | round
             if each_off_cents > unit_cents
               assign each_off_cents = unit_cents
             endif
             assign off_cents = each_off_cents | times: tier.quantity
+          elsif tier.kind == 'fixed_price'
+            assign fixed_cents = tier.value | times: 100 | round
+            assign off_cents = gross_cents | minus: fixed_cents
+            if off_cents < 0
+              assign off_cents = 0
+            endif
           endif
           assign total_cents = gross_cents | minus: off_cents
         -%}
@@ -80,7 +87,7 @@
           >
           <span class="bundlebee-offer__option-main">
             <span class="bundlebee-offer__option-title">
-              {{ tier.quantity }} {{ 'bundlebee.pack' | t }}
+              {% if tier.label != blank %}{{ tier.label | escape }}{% else %}{{ tier.quantity }} {{ 'bundlebee.pack' | t }}{% endif %}
               {%- if off_cents > 0 -%}
                 <span class="bundlebee-offer__pill">
                   {{ 'bundlebee.save' | t }}
@@ -128,7 +135,7 @@
   "name": "Quantity offer",
   "target": "section",
   "stylesheet": "bundle-picker.css",
-  "javascript": "bundle-picker.js",
+  "javascript": "bundlebee-core.js",
   "enabled_on": {
     "templates": ["product"]
   }

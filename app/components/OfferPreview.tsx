@@ -1,25 +1,41 @@
 import { useState } from "react";
-import type { PartnerDraft, PickedProduct } from "../lib/bundle-group-draft";
-import type { TierDraft } from "../lib/offer-draft";
 import type { DiscountKind } from "../lib/offers";
 import { cleanTiers } from "../lib/offers";
+
+/** A tier as the form holds it: numbers may still be text. */
+export interface TierInput {
+  quantity: unknown;
+  kind: unknown;
+  value: unknown;
+  label?: unknown;
+}
+
+export interface PreviewProduct {
+  id: string;
+  title: string;
+  image?: string;
+}
+
+export interface PreviewPartner extends PreviewProduct {
+  quantity: string;
+}
 
 /**
  * A rough look-alike of the real storefront picker, built from the same numbers the storefront
  * would use. It never affects what gets saved — the price typed here is only for this preview,
  * so a merchant can see roughly what shoppers will see without needing real product prices.
  */
-const money = (cents: number) => `$${(Math.max(0, cents) / 100).toFixed(2)}`;
+export const money = (cents: number) => `$${(Math.max(0, cents) / 100).toFixed(2)}`;
 
 /** The default storefront look (the "Default" theme in the design settings). */
-const ACCENT = "#7A3DFF";
-const ACCENT_SOFT = "#F3EEFF";
-const INK = "#111827";
+export const ACCENT = "#7A3DFF";
+export const ACCENT_SOFT = "#F3EEFF";
+export const INK = "#111827";
 
 export type PreviewDevice = "desktop" | "mobile";
 
 /** The storefront card the offer sits in; narrower on "mobile". */
-function Frame({ device, title, children }: { device: PreviewDevice; title?: string; children: React.ReactNode }) {
+export function Frame({ device, title, children }: { device: PreviewDevice; title?: string; children: React.ReactNode }) {
   return (
     <div
       style={{
@@ -54,7 +70,7 @@ function Frame({ device, title, children }: { device: PreviewDevice; title?: str
   );
 }
 
-function PriceField({ cents, onChange }: { cents: number; onChange: (cents: number) => void }) {
+export function PriceField({ cents, onChange }: { cents: number; onChange: (cents: number) => void }) {
   return (
     <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#6d7175" }}>
       Preview with each product priced at
@@ -104,7 +120,7 @@ interface OptionRowProps {
   selected?: boolean;
 }
 
-function OptionRow({ title, sub, save, image, badge, chips, priceCents, wasCents, selected }: OptionRowProps) {
+export function OptionRow({ title, sub, save, image, badge, chips, priceCents, wasCents, selected }: OptionRowProps) {
   return (
     <div
       style={{
@@ -192,10 +208,12 @@ function OptionRow({ title, sub, save, image, badge, chips, priceCents, wasCents
   );
 }
 
-function tierTotal(unitCents: number, quantity: number, kind: DiscountKind, value: number): number {
+/** The price of `quantity` items at a tier, the same way the storefront and checkout work it out. */
+export function tierTotal(unitCents: number, quantity: number, kind: DiscountKind, value: number): number {
   if (kind === "percent") return Math.round(unitCents * quantity * (1 - value / 100));
-  const offEach = Math.min(Math.round(value * 100), unitCents);
-  return (unitCents - offEach) * quantity;
+  if (kind === "amount") return (unitCents - Math.min(Math.round(value * 100), unitCents)) * quantity;
+  if (kind === "fixed_price") return Math.min(Math.round(value * 100), unitCents * quantity);
+  return unitCents * quantity;
 }
 
 /** How the quantity-break tiers look as a ladder of choices, cheapest-per-unit last. */
@@ -206,7 +224,7 @@ export function QuantityOfferPreview({
   title = "",
   device,
 }: {
-  tiers: TierDraft[];
+  tiers: TierInput[];
   compact?: boolean;
   badge?: string;
   /** The offer's name, shown as the heading when the preview is framed as a storefront card. */
@@ -228,12 +246,13 @@ export function QuantityOfferPreview({
           {clean.map((tier, index) => {
             const total = tierTotal(unitCents, tier.quantity, tier.kind, tier.value);
             const wasCents = unitCents * tier.quantity;
+            const savedCents = wasCents - total;
             const save =
-              tier.kind === "percent" ? `Save ${tier.value}%` : `Save ${money(Math.min(tier.value, unitCents / 100) * 100)} each`;
+              savedCents <= 0 ? undefined : tier.kind === "percent" ? `Save ${tier.value}%` : `Save ${money(savedCents)}`;
             return (
               <OptionRow
                 key={index}
-                title={`${tier.quantity} pack`}
+                title={tier.label || `${tier.quantity} pack`}
                 sub={`Buy ${tier.quantity} or more`}
                 save={save}
                 priceCents={total}
@@ -277,8 +296,8 @@ export function BundleOfferPreview({
   /** Set to show the preview inside a storefront-style card, at desktop or mobile width. */
   device?: PreviewDevice;
   title: string;
-  main: PickedProduct | null;
-  partners: PartnerDraft[];
+  main: PreviewProduct | null;
+  partners: PreviewPartner[];
   kind: DiscountKind;
   value: string;
 }) {
@@ -293,11 +312,14 @@ export function BundleOfferPreview({
   const partnerQuantity = partners.reduce((sum, partner) => sum + (Number(partner.quantity) || 0), 0);
   const totalUnits = 1 + partnerQuantity;
   const originalCents = unitCents * totalUnits;
-  const offCents = validAmount
-    ? kind === "percent"
-      ? Math.round((originalCents * amount) / 100)
-      : Math.min(Math.round(amount * 100), originalCents)
-    : 0;
+  const offCents =
+    kind === "none"
+      ? 0
+      : kind === "percent"
+        ? validAmount ? Math.round((originalCents * amount) / 100) : 0
+        : kind === "amount"
+          ? validAmount ? Math.min(Math.round(amount * 100), originalCents) : 0
+          : validAmount ? Math.max(0, originalCents - Math.round(amount * 100)) : 0;
   const bundlePriceCents = originalCents - offCents;
 
   const body = (

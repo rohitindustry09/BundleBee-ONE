@@ -1,0 +1,114 @@
+import { useState } from "react";
+import { BundleOfferPreview, QuantityOfferPreview } from "./OfferPreview";
+import type { PreviewDevice } from "./OfferPreview";
+import { BogoPreview, FbtPreview, GiftPreview, MixPreview, UpsellPreview } from "./OfferPreviewMore";
+import { stepsFor } from "./offer-form/steps";
+import type { FormApi } from "./offer-form/fields";
+import { OfferWizard } from "./wizard/OfferWizard";
+import { asText, checkInput } from "../lib/offer-form";
+import type { FormState, OfferInput, PickedProduct } from "../lib/offer-form";
+import { TYPE_LABEL } from "../lib/offer-templates";
+import type { OfferType } from "../lib/offers";
+
+interface OfferFormProps {
+  type: OfferType;
+  initial: FormState;
+  isNew: boolean;
+  saving: boolean;
+  /** Problems the server found when saving, shown with the ones found here. */
+  serverProblems: string[];
+  onSave: (input: OfferInput) => void;
+}
+
+const SUBTITLE: Record<OfferType, string> = {
+  quantity: "Encourage customers to buy more with tiered discounts.",
+  bundle: "Sell a group of products together at a special price.",
+  bogo: "Run a buy one get one style deal to move more units.",
+  mix_match: "Let customers mix and match products and save.",
+  fbt: "Suggest products that go well with the one on the page.",
+  gift: "Give a free product when the cart reaches an amount.",
+  checkbox_upsell: "Offer a second product with a single tick.",
+};
+
+export function renderPreview(type: OfferType, api: FormApi, device: PreviewDevice) {
+  const lookup = (id: string): PickedProduct | undefined => api.products[id];
+  const input = api.input;
+  const props = { input, lookup, device };
+
+  switch (type) {
+    case "quantity":
+      return (
+        <QuantityOfferPreview
+          tiers={(Array.isArray(input.tiers) ? input.tiers : []) as never}
+          badge={asText(input.badge)}
+          title={asText(input.title)}
+          device={device}
+        />
+      );
+    case "bundle": {
+      const main = asText(input.anchorProductId);
+      const items = (Array.isArray(input.items) ? input.items : []) as { productId: string; quantity: unknown }[];
+      return (
+        <BundleOfferPreview
+          title={asText(input.title)}
+          main={main ? { id: main, title: lookup(main)?.title ?? "Main product", image: lookup(main)?.image } : null}
+          partners={items
+            .filter((item) => item.productId !== main)
+            .map((item) => ({ id: item.productId, title: lookup(item.productId)?.title ?? "A product", image: lookup(item.productId)?.image, quantity: asText(item.quantity) }))}
+          kind={(asText(input.kind) || "percent") as never}
+          value={asText(input.value)}
+          device={device}
+        />
+      );
+    }
+    case "bogo":
+      return <BogoPreview {...props} />;
+    case "mix_match":
+      return <MixPreview {...props} />;
+    case "fbt":
+      return <FbtPreview {...props} />;
+    case "gift":
+      return <GiftPreview {...props} />;
+    case "checkbox_upsell":
+      return <UpsellPreview {...props} />;
+  }
+}
+
+/** The step-by-step form for any offer type, with the live preview beside it. */
+export function OfferForm({ type, initial, isNew, saving, serverProblems, onSave }: OfferFormProps) {
+  const [state, setState] = useState<FormState>(initial);
+  const [shownProblems, setShownProblems] = useState<string[]>([]);
+
+  const api: FormApi = {
+    input: state.input,
+    products: state.products,
+    set: (patch) => setState((current) => ({ ...current, input: { ...current.input, ...patch } })),
+    remember: (picked) =>
+      setState((current) => ({ ...current, products: { ...current.products, ...Object.fromEntries(picked.map((item) => [item.id, item])) } })),
+  };
+
+  const submit = (input: OfferInput) => {
+    const result = checkInput(input);
+    const problems = "problems" in result ? result.problems : [];
+    setShownProblems(problems);
+    if (problems.length === 0) onSave(input);
+  };
+
+  const problems = [...shownProblems, ...serverProblems.filter((text) => !shownProblems.includes(text))];
+  const title = asText(state.input.title);
+
+  return (
+    <OfferWizard
+      key={asText(state.input.id)}
+      heading={isNew ? `Create offer: ${TYPE_LABEL[type]}` : title || "Edit offer"}
+      subtitle={SUBTITLE[type]}
+      backHref="/app/offers"
+      steps={stepsFor(type, api)}
+      preview={(device) => renderPreview(type, api, device)}
+      saving={saving}
+      problems={problems}
+      onSaveDraft={() => submit({ ...state.input, enabled: false })}
+      onSave={() => submit(state.input)}
+    />
+  );
+}

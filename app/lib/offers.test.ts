@@ -49,14 +49,14 @@ describe("cleanTiers", () => {
       "nope",
     ]);
     expect(tiers).toEqual([
-      { quantity: 2, kind: "percent", value: 8 },
-      { quantity: 5, kind: "percent", value: 20 },
+      { quantity: 2, kind: "percent", value: 8, label: "" },
+      { quantity: 5, kind: "percent", value: 20, label: "" },
     ]);
   });
 
   test("an amount keeps its cents, and a number typed as text still counts", () => {
     expect(cleanTiers([{ quantity: "3", kind: "amount", value: "2.499" }])).toEqual([
-      { quantity: 3, kind: "amount", value: 2.5 },
+      { quantity: 3, kind: "amount", value: 2.5, label: "" },
     ]);
   });
 
@@ -102,9 +102,9 @@ describe("cleanOffer", () => {
 describe("cleanOffers", () => {
   test("reads saved text, and an empty set from anything unreadable", () => {
     expect(cleanOffers(JSON.stringify({ v: 1, offers: [quantity()] })).offers).toHaveLength(1);
-    expect(cleanOffers("not json")).toEqual({ v: 1, offers: [] });
-    expect(cleanOffers(null)).toEqual({ v: 1, offers: [] });
-    expect(cleanOffers({ offers: "x" })).toEqual({ v: 1, offers: [] });
+    expect(cleanOffers("not json")).toEqual({ v: 2, offers: [] });
+    expect(cleanOffers(null)).toEqual({ v: 2, offers: [] });
+    expect(cleanOffers({ offers: "x" })).toEqual({ v: 2, offers: [] });
   });
 
   test("drops repeated ids, so one id is one offer", () => {
@@ -133,7 +133,7 @@ describe("offerProblems", () => {
     ]);
     expect(offerProblems(bundle({ items: [], value: 0 }))).toEqual([
       "A bundle needs at least two different products.",
-      "Enter a discount for the bundle.",
+      "Enter a valid discount for the bundle.",
     ]);
     expect(offerProblems({ title: "T", type: "other" })).toEqual(["Choose the type of offer."]);
   });
@@ -156,8 +156,8 @@ describe("bestTier", () => {
 
 describe("tierLabel and productNumber", () => {
   test("words for a tier", () => {
-    expect(tierLabel({ quantity: 3, kind: "percent", value: 15 })).toBe("Buy 3, save 15%");
-    expect(tierLabel({ quantity: 2, kind: "amount", value: 5 }, (n) => `$${n.toFixed(2)}`)).toBe(
+    expect(tierLabel({ quantity: 3, kind: "percent", value: 15, label: "" })).toBe("Buy 3, save 15%");
+    expect(tierLabel({ quantity: 2, kind: "amount", value: 5, label: "" }, (n) => `$${n.toFixed(2)}`)).toBe(
       "Buy 2, save $5.00 each",
     );
   });

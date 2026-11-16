@@ -6,8 +6,8 @@ import { productIdsOf } from "../lib/offer-products";
 import { setupProgress, setupSteps } from "../lib/setup-steps";
 import type { StepStatus } from "../lib/setup-steps";
 import { blockEditorLink } from "../lib/theme-links";
-import { getDiscountId, getOffers } from "../services/offers.server";
-import { getDiscountStatus } from "../services/store-status.server";
+import { getDiscountIds, getOffers } from "../services/offers.server";
+import { getDiscountsStatus } from "../services/store-status.server";
 import { listThemes } from "../services/themes.server";
 import { authenticate } from "../shopify.server";
 
@@ -16,8 +16,8 @@ const REFRESH_MS = 15_000;
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
-  const [config, discountId, themes] = await Promise.all([getOffers(admin), getDiscountId(admin), listThemes(admin)]);
-  const discount = await getDiscountStatus(admin, discountId);
+  const [config, discountIds, themes] = await Promise.all([getOffers(admin), getDiscountIds(admin), listThemes(admin)]);
+  const discount = await getDiscountsStatus(admin, discountIds);
 
   const quantity = config.offers.filter((offer) => offer.type === "quantity");
   const bundles = config.offers.filter((offer) => offer.type === "bundle");

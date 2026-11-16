@@ -1,0 +1,71 @@
+{%- comment -%}
+  App embed: runs on every page of the store. It keeps free gifts in the cart in step with the cart:
+  a gift is added when the cart reaches the amount (or quantity) the merchant set, and taken out
+  again if the cart drops below it. Each gift line carries its offer's reference, which is what makes
+  checkout price it as free. An optional bar shows how close the shopper is to the gift.
+{%- endcomment -%}
+{%- liquid
+  assign offers = app.metafields.bundlebee.offers.value
+  assign products = app.metafields.bundlebee.products.value
+  assign has_gift = false
+  if offers.offers
+    for candidate in offers.offers
+      if candidate.type == 'gift' and candidate.enabled != false
+        assign has_gift = true
+      endif
+    endfor
+  endif
+-%}
+
+{%- if has_gift -%}
+  <script type="application/json" data-bundlebee-gifts data-money-format="{{ shop.money_format | escape }}" data-bar="{{ block.settings.show_bar }}" data-position="{{ block.settings.position }}" data-more="{{ 'bundlebee.gift_more' | t | escape }}" data-done="{{ 'bundlebee.gift_done' | t | escape }}">
+    [
+      {%- assign first_gift = true -%}
+      {%- for candidate in offers.offers -%}
+        {%- if candidate.type == 'gift' and candidate.enabled != false -%}
+          {%- assign info = products[candidate.giftProductId] -%}
+          {%- if info.variantId != blank and info.available -%}
+            {%- unless first_gift -%},{%- endunless -%}
+            {%- assign first_gift = false -%}
+            {
+              "id": {{ candidate.id | json }},
+              "title": {{ candidate.title | json }},
+              "variant": {{ info.variantId | json }},
+              "quantity": {{ candidate.quantity }},
+              "kind": {{ candidate.trigger.kind | json }},
+              "value": {{ candidate.trigger.value }},
+              "name": {{ info.title | json }}
+            }
+          {%- endif -%}
+        {%- endif -%}
+      {%- endfor -%}
+    ]
+  </script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "BundleBee core",
+  "target": "body",
+  "javascript": "bundlebee-gifts.js",
+  "stylesheet": "bundle-picker.css",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_bar",
+      "label": "Show the free gift progress bar",
+      "default": true
+    },
+    {
+      "type": "select",
+      "id": "position",
+      "label": "Bar position",
+      "default": "bottom",
+      "options": [
+        { "value": "top", "label": "Top of the page" },
+        { "value": "bottom", "label": "Bottom of the page" }
+      ]
+    }
+  ]
+}
+{% endschema %}

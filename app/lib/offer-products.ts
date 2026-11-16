@@ -29,12 +29,26 @@ export function bundleForAnchor(offers: readonly Offer[], productId: string): Bu
   );
 }
 
-/** Every product an offer names, once each. */
-export function productIdsOf(offers: readonly Offer[]): string[] {
-  const ids = new Set<string>();
-  for (const offer of offers) {
-    if (offer.type === "quantity") offer.productIds.forEach((id) => ids.add(id));
-    else offer.items.forEach((item) => ids.add(item.productId));
+/** Every product an offer names, in the order they are named, once each. */
+export function productIdsOfOffer(offer: Offer): string[] {
+  switch (offer.type) {
+    case "quantity":
+    case "mix_match":
+      return offer.productIds;
+    case "bundle":
+      return offer.items.map((item) => item.productId);
+    case "bogo":
+      return [...offer.buyProductIds, ...offer.getProductIds];
+    case "fbt":
+      return [offer.mainProductId, ...offer.productIds];
+    case "gift":
+      return [offer.giftProductId];
+    case "checkbox_upsell":
+      return [...offer.hostProductIds, offer.productId];
   }
-  return [...ids];
+}
+
+/** Every product any of the offers names, once each. */
+export function productIdsOf(offers: readonly Offer[]): string[] {
+  return [...new Set(offers.flatMap(productIdsOfOffer))];
 }

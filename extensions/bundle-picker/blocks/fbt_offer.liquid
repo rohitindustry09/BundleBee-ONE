@@ -1,0 +1,158 @@
+{%- comment -%}
+  Frequently bought together: the product on this page plus the products the merchant suggests with
+  it. The shopper ticks what they want and adds it all in one go. If every suggestion is ticked, the
+  discount set in the app applies at checkout (the price shown here is the same price).
+  Prices and variants come live from the products themselves, so they follow the shopper's currency.
+{%- endcomment -%}
+{%- liquid
+  assign offer = null
+  assign offers = app.metafields.bundlebee.offers.value
+  assign products = app.metafields.bundlebee.products.value
+  assign anchor_id = 'gid://shopify/Product/' | append: product.id
+
+  if offers.offers
+    for candidate in offers.offers
+      if candidate.type == 'fbt' and candidate.enabled != false and candidate.mainProductId == anchor_id
+        assign offer = candidate
+        break
+      endif
+    endfor
+  endif
+-%}
+
+{%- if offer -%}
+  {%- liquid
+    assign main_variant = product.selected_or_first_available_variant
+    assign layout = block.settings.layout | default: 'classic'
+    assign heading = block.settings.heading
+    if heading == blank
+      assign heading = 'bundlebee.fbt_heading' | t
+    endif
+  -%}
+  <div
+    class="bundlebee-fbt bundlebee-fbt--{{ layout }}"
+    data-bundlebee-fbt
+    data-offer="{{ offer.id }}"
+    data-kind="{{ offer.kind }}"
+    data-value="{{ offer.value }}"
+    data-set-size="{{ offer.productIds.size | plus: 1 }}"
+    data-save-label="{{ 'bundlebee.save' | t | escape }}"
+    data-added="{{ 'bundlebee.added' | t | escape }}"
+    data-failed="{{ 'bundlebee.add_failed' | t | escape }}"
+    data-money-format="{{ shop.money_format | escape }}"
+    data-redirect="{{ block.settings.go_to_cart }}"
+    {{ block.shopify_attributes }}
+  >
+    <p class="bundlebee-offer__divider"><span>{{ heading | escape }}</span></p>
+    <ul class="bundlebee-fbt__items">
+      <li class="bundlebee-fbt__item is-main" data-bundlebee-fbt-item data-main>
+        <label class="bundlebee-fbt__check">
+          <input type="checkbox" checked disabled aria-label="{{ product.title | escape }}">
+        </label>
+        {%- if product.featured_image -%}
+          <img class="bundlebee-fbt__image" src="{{ product.featured_image | image_url: width: 160 }}" width="72" height="72" alt="" loading="lazy">
+        {%- endif -%}
+        <span class="bundlebee-fbt__info">
+          <span class="bundlebee-fbt__title"><strong>{{ 'bundlebee.this_item' | t }}</strong> {{ product.title | escape }}</span>
+          {%- if product.variants.size > 1 -%}
+            <select class="bundlebee-fbt__variant" data-bundlebee-fbt-variant aria-label="{{ 'bundlebee.variant' | t }}">
+              {%- for variant in product.variants -%}
+                <option value="{{ variant.id }}" data-price="{{ variant.price }}" {% if variant.id == main_variant.id %}selected{% endif %} {% unless variant.available %}disabled{% endunless %}>{{ variant.title | escape }}</option>
+              {%- endfor -%}
+            </select>
+          {%- else -%}
+            <input type="hidden" data-bundlebee-fbt-variant value="{{ main_variant.id }}" data-price="{{ main_variant.price }}">
+          {%- endif -%}
+        </span>
+        <span class="bundlebee-fbt__price" data-bundlebee-fbt-price>{{ main_variant.price | money }}</span>
+      </li>
+      {%- for related_id in offer.productIds -%}
+        {%- liquid
+          assign info = products[related_id]
+          assign related = null
+          if info.handle
+            assign related = all_products[info.handle]
+          endif
+        -%}
+        {%- if related and related.available -%}
+          {%- assign first = related.selected_or_first_available_variant -%}
+          <li class="bundlebee-fbt__item" data-bundlebee-fbt-item>
+            <label class="bundlebee-fbt__check">
+              <input type="checkbox" checked data-bundlebee-fbt-toggle aria-label="{{ related.title | escape }}">
+            </label>
+            {%- if related.featured_image -%}
+              <img class="bundlebee-fbt__image" src="{{ related.featured_image | image_url: width: 160 }}" width="72" height="72" alt="" loading="lazy">
+            {%- endif -%}
+            <span class="bundlebee-fbt__info">
+              <a class="bundlebee-fbt__title" href="{{ related.url }}">{{ related.title | escape }}</a>
+              {%- if related.variants.size > 1 -%}
+                <select class="bundlebee-fbt__variant" data-bundlebee-fbt-variant aria-label="{{ 'bundlebee.variant' | t }}">
+                  {%- for variant in related.variants -%}
+                    <option value="{{ variant.id }}" data-price="{{ variant.price }}" {% if variant.id == first.id %}selected{% endif %} {% unless variant.available %}disabled{% endunless %}>{{ variant.title | escape }}</option>
+                  {%- endfor -%}
+                </select>
+              {%- else -%}
+                <input type="hidden" data-bundlebee-fbt-variant value="{{ first.id }}" data-price="{{ first.price }}">
+              {%- endif -%}
+            </span>
+            <span class="bundlebee-fbt__price" data-bundlebee-fbt-price>{{ first.price | money }}</span>
+            <button type="button" class="bundlebee-fbt__add-one" data-bundlebee-fbt-add-one>{{ 'bundlebee.add' | t }}</button>
+          </li>
+        {%- endif -%}
+      {%- endfor -%}
+    </ul>
+    <div class="bundlebee-fbt__summary">
+      <span class="bundlebee-fbt__total">
+        <span class="bundlebee-fbt__total-label">{{ 'bundlebee.total' | t }}</span>
+        <strong data-bundlebee-fbt-total></strong>
+        <s class="bundlebee-offer__option-was" data-bundlebee-fbt-was hidden></s>
+      </span>
+      <span class="bundlebee-offer__pill" data-bundlebee-fbt-save hidden></span>
+    </div>
+    <button type="button" class="bundlebee-fbt__add" data-bundlebee-fbt-add>{{ 'bundlebee.add_selected' | t }}</button>
+    <p class="bundlebee-fbt__status" data-bundlebee-fbt-status role="status" hidden></p>
+  </div>
+{%- elsif request.design_mode -%}
+  <p class="bundlebee-offer__hint" {{ block.shopify_attributes }}>
+    {{ 'bundlebee.fbt_editor_hint' | t }}
+  </p>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Frequently bought together",
+  "target": "section",
+  "stylesheet": "bundle-picker.css",
+  "javascript": "bundlebee-fbt.js",
+  "enabled_on": {
+    "templates": ["product"]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "info": "Leave empty for the default."
+    },
+    {
+      "type": "select",
+      "id": "layout",
+      "label": "Layout",
+      "default": "classic",
+      "options": [
+        { "value": "classic", "label": "Classic row" },
+        { "value": "stacked", "label": "Stacked list" },
+        { "value": "compact", "label": "Compact" },
+        { "value": "grid", "label": "Grid cards" },
+        { "value": "carousel", "label": "Carousel" }
+      ]
+    },
+    {
+      "type": "checkbox",
+      "id": "go_to_cart",
+      "label": "Go to the cart page after adding",
+      "default": false
+    }
+  ]
+}
+{% endschema %}

@@ -1,5 +1,17 @@
 import { bestTier, tierLabel } from "./offers";
-import type { BundleOffer, Offer, OffersConfig, QuantityOffer } from "./offers";
+import type {
+  BogoOffer,
+  BundleOffer,
+  DiscountKind,
+  FbtOffer,
+  GiftOffer,
+  MixMatchOffer,
+  Offer,
+  OffersConfig,
+  QuantityOffer,
+  Reward,
+  UpsellOffer,
+} from "./offers";
 
 /** One line of a cart, as the discount Function sees it. */
 export interface CartLine {
@@ -9,6 +21,23 @@ export interface CartLine {
   quantity: number;
   /** The price of one item in the cart's currency. */
   unit: number;
+  /**
+   * The offer this line was added for (the `_bb` line property): a gift or an upsell product only
+   * gets its price when it carries its own offer's id, so adding the product by hand never does.
+   */
+  ref?: string;
+}
+
+/** What the cart as a whole looks like, for the conditions on an offer. */
+export interface CartInfo {
+  subtotal: number;
+  totalQuantity: number;
+  /** Today in the store's timezone, YYYY-MM-DD; null when unknown (then dated offers do not run). */
+  date: string | null;
+  /** The shopper's country code, when known. */
+  country: string | null;
+  /** How many orders the signed-in customer has made; null when not signed in. */
+  ordersCount: number | null;
 }
 
 /** A discount on some of a line's items. */
@@ -25,108 +54,328 @@ export interface Candidate {
   offerId: string;
 }
 
+interface Part {
+  line: CartLine;
+  units: number;
+}
+
 const cents = (n: number) => Math.round(n * 100) / 100;
 
-/**
- * The discounts for a cart. A line's item gets at most one discount: bundles are applied first
- * (the one that saves the most per bundle goes first), then quantity breaks on the items that are
- * left. The Function turns these into Shopify's cart operations.
- */
-export function calcDiscounts(lines: readonly CartLine[], config: OffersConfig): Candidate[] {
-  const remaining = new Map<string, number>(lines.map((line) => [line.id, line.quantity]));
-  const linesOf = (productId: string) => lines.filter((line) => line.productId === productId);
-  const left = (productId: string) =>
-    linesOf(productId).reduce((sum, line) => sum + (remaining.get(line.id) ?? 0), 0);
-  const candidates: Candidate[] = [];
-
-  const enabled = config.offers.filter((offer) => offer.enabled);
-  const bundles = enabled.filter((offer): offer is BundleOffer => offer.type === "bundle");
-  const quantities = enabled.filter((offer): offer is QuantityOffer => offer.type === "quantity");
-
-  // ---- bundles: the one that saves the most per bundle first ----
-  const perBundle = (offer: BundleOffer): number => {
-    const set = offer.items.reduce((sum, item) => {
-      const unit = linesOf(item.productId)[0]?.unit ?? 0;
-      return sum + unit * item.quantity;
-    }, 0);
-    return offer.kind === "percent" ? (set * offer.value) / 100 : Math.min(offer.value, set);
+/** The cart's totals, leaving out lines that are gifts or upsells (they must not unlock themselves). */
+export function cartInfoOf(lines: readonly CartLine[], extra: Partial<CartInfo> = {}): CartInfo {
+  const paid = lines.filter((line) => !line.ref);
+  return {
+    subtotal: cents(paid.reduce((sum, line) => sum + line.unit * line.quantity, 0)),
+    totalQuantity: paid.reduce((sum, line) => sum + line.quantity, 0),
+    date: null,
+    country: null,
+    ordersCount: null,
+    ...extra,
   };
-  const ranked = bundles
-    .map((offer, order) => ({ offer, order, saves: perBundle(offer) }))
-    .sort((a, b) => b.saves - a.saves || a.order - b.order);
+}
 
-  for (const { offer } of ranked) {
-    const sets = Math.min(...offer.items.map((item) => Math.floor(left(item.productId) / item.quantity)));
-    if (!Number.isFinite(sets) || sets < 1) continue;
+/** Whether an offer is switched on, inside its dates, and its conditions hold for this cart. */
+export function isActive(offer: Offer, cart: CartInfo): boolean {
+  if (!offer.enabled) return false;
+  const { start, end } = offer.schedule;
+  if (start || end) {
+    if (cart.date === null) return false;
+    if (start && cart.date < start) return false;
+    if (end && cart.date > end) return false;
+  }
+  const { minSubtotal, minQuantity, firstOrderOnly, countries } = offer.conditions;
+  if (minSubtotal > 0 && cart.subtotal < minSubtotal) return false;
+  if (minQuantity > 0 && cart.totalQuantity < minQuantity) return false;
+  if (firstOrderOnly && cart.ordersCount !== null && cart.ordersCount > 0) return false;
+  if (countries.length > 0 && (cart.country === null || !countries.includes(cart.country))) return false;
+  return true;
+}
 
-    // Take the bundle's items from the cart, line by line.
-    const taken: { line: CartLine; units: number }[] = [];
-    for (const item of offer.items) {
-      let need = sets * item.quantity;
-      for (const line of linesOf(item.productId)) {
-        const have = remaining.get(line.id) ?? 0;
-        const units = Math.min(have, need);
-        if (units <= 0) continue;
-        taken.push({ line, units });
-        remaining.set(line.id, have - units);
-        need -= units;
-        if (need === 0) break;
-      }
+/** The discount a set of items gets: the price the merchant set, or nothing. */
+interface SetPricing {
+  kind: DiscountKind;
+  value: number;
+}
+
+/** The engine for one cart: what is left of each line, and the discounts given so far. */
+class Cart {
+  readonly remaining: Map<string, number>;
+  readonly candidates: Candidate[] = [];
+
+  constructor(readonly lines: readonly CartLine[]) {
+    this.remaining = new Map(lines.map((line) => [line.id, line.quantity]));
+  }
+
+  /** Lines of these products, in cart order, that have items left (gift and upsell lines excluded). */
+  of(productIds: readonly string[]): CartLine[] {
+    const wanted = new Set(productIds);
+    return this.lines.filter((line) => wanted.has(line.productId) && !line.ref && (this.remaining.get(line.id) ?? 0) > 0);
+  }
+
+  left(productIds: readonly string[]): number {
+    return this.of(productIds).reduce((sum, line) => sum + (this.remaining.get(line.id) ?? 0), 0);
+  }
+
+  /** Takes `need` items from the lines, in the order given, and says what was taken. */
+  take(lines: readonly CartLine[], need: number): Part[] {
+    const parts: Part[] = [];
+    let still = need;
+    for (const line of lines) {
+      const have = this.remaining.get(line.id) ?? 0;
+      const units = Math.min(have, still);
+      if (units <= 0) continue;
+      parts.push({ line, units });
+      this.remaining.set(line.id, have - units);
+      still -= units;
+      if (still === 0) break;
     }
+    return parts;
+  }
 
-    if (offer.kind === "percent") {
-      for (const { line, units } of taken) {
-        candidates.push({ lineId: line.id, quantity: units, kind: "percent", value: offer.value, each: false, message: offer.title, offerId: offer.id });
+  /** Gives the items back (used when a deal turns out not to fit). */
+  give(parts: readonly Part[]): void {
+    for (const { line, units } of parts) this.remaining.set(line.id, (this.remaining.get(line.id) ?? 0) + units);
+  }
+
+  add(candidate: Candidate): void {
+    if (candidate.value > 0 && candidate.quantity > 0) this.candidates.push(candidate);
+  }
+
+  /**
+   * Prices a group of taken items: a percentage off each part, or a total amount shared out in
+   * proportion to what each part is worth (so the lines add up to exactly the amount).
+   */
+  priceSet(parts: readonly Part[], sets: number, pricing: SetPricing, message: string, offerId: string): void {
+    const worth = cents(parts.reduce((sum, part) => sum + part.line.unit * part.units, 0));
+    if (worth <= 0) return;
+    if (pricing.kind === "percent") {
+      for (const { line, units } of parts) {
+        this.add({ lineId: line.id, quantity: units, kind: "percent", value: pricing.value, each: false, message, offerId });
       }
-      continue;
+      return;
     }
-
-    // An amount off each bundle, shared out in proportion to what each part is worth.
-    const worth = taken.reduce((sum, part) => sum + part.line.unit * part.units, 0);
-    const total = Math.min(cents(offer.value * sets), cents(worth));
+    const total =
+      pricing.kind === "amount"
+        ? Math.min(cents(pricing.value * sets), worth)
+        : Math.max(0, cents(worth - pricing.value * sets));
     let given = 0;
-    taken.forEach((part, index) => {
+    parts.forEach((part, index) => {
       const share =
-        index === taken.length - 1 ? cents(total - given) : cents((total * part.line.unit * part.units) / worth);
+        index === parts.length - 1 ? cents(total - given) : cents((total * part.line.unit * part.units) / worth);
       given = cents(given + share);
-      if (share > 0) {
-        candidates.push({ lineId: part.line.id, quantity: part.units, kind: "amount", value: share, each: false, message: offer.title, offerId: offer.id });
-      }
+      this.add({ lineId: part.line.id, quantity: part.units, kind: "amount", value: share, each: false, message, offerId });
     });
   }
 
-  // ---- quantity breaks on what is left ----
-  for (const offer of quantities) {
-    const mine = offer.productIds.flatMap((productId) => linesOf(productId));
-    const count = mine.reduce((sum, line) => sum + (remaining.get(line.id) ?? 0), 0);
-    const tier = bestTier(offer.tiers, count);
-    if (!tier) continue;
-    for (const line of mine) {
-      const units = remaining.get(line.id) ?? 0;
-      if (units <= 0) continue;
-      remaining.set(line.id, 0);
-      candidates.push({
-        lineId: line.id,
-        quantity: units,
-        kind: tier.kind,
-        value: tier.kind === "amount" ? cents(Math.min(tier.value, line.unit)) : tier.value,
-        each: true,
-        message: tierLabel(tier),
-        offerId: offer.id,
-      });
+  /** Prices reward items one by one: free, a percentage, an amount off each, or a price for each. */
+  priceReward(parts: readonly Part[], reward: Reward, message: string, offerId: string): void {
+    for (const { line, units } of parts) {
+      if (reward.kind === "free") {
+        this.add({ lineId: line.id, quantity: units, kind: "percent", value: 100, each: false, message, offerId });
+      } else if (reward.kind === "percent") {
+        this.add({ lineId: line.id, quantity: units, kind: "percent", value: reward.value, each: false, message, offerId });
+      } else {
+        const off = reward.kind === "amount" ? Math.min(reward.value, line.unit) : Math.max(0, line.unit - reward.value);
+        this.add({ lineId: line.id, quantity: units, kind: "amount", value: cents(off), each: true, message, offerId });
+      }
     }
   }
-
-  return candidates.filter((candidate) => candidate.value > 0 && candidate.quantity > 0);
 }
 
-/** For the storefront: the offers that apply to a product, with its tiers or bundles. */
+// ---- one handler per offer type ------------------------------------------------------------
+
+/** A fixed set of products (a bundle, or a frequently-bought-together set): how many full sets are in the cart. */
+function applySet(
+  cart: Cart,
+  items: readonly { productId: string; quantity: number }[],
+  pricing: SetPricing,
+  message: string,
+  offerId: string,
+): void {
+  if (pricing.kind === "none") return;
+  const sets = Math.min(...items.map((item) => Math.floor(cart.left([item.productId]) / item.quantity)));
+  if (!Number.isFinite(sets) || sets < 1) return;
+  const taken: Part[] = [];
+  for (const item of items) taken.push(...cart.take(cart.of([item.productId]), sets * item.quantity));
+  cart.priceSet(taken, sets, pricing, message, offerId);
+}
+
+function applyBundle(cart: Cart, offer: BundleOffer): void {
+  applySet(cart, offer.items, offer, offer.title, offer.id);
+}
+
+function applyFbt(cart: Cart, offer: FbtOffer): void {
+  const items = [offer.mainProductId, ...offer.productIds].map((productId) => ({ productId, quantity: 1 }));
+  applySet(cart, items, offer, offer.title, offer.id);
+}
+
+function applyMixMatch(cart: Cart, offer: MixMatchOffer): void {
+  if (offer.kind === "none") return;
+  const sets = Math.floor(cart.left(offer.productIds) / offer.choose);
+  if (sets < 1) return;
+  const taken = cart.take(cart.of(offer.productIds), sets * offer.choose);
+  cart.priceSet(taken, sets, offer, offer.title, offer.id);
+}
+
+function applyQuantity(cart: Cart, offer: QuantityOffer): void {
+  const mine = cart.of(offer.productIds);
+  const count = mine.reduce((sum, line) => sum + (cart.remaining.get(line.id) ?? 0), 0);
+  const tier = bestTier(offer.tiers, count);
+  if (!tier || tier.kind === "none") return;
+  const message = tierLabel(tier);
+
+  if (tier.kind === "fixed_price") {
+    // A price for each full group of `quantity` items; the few left over keep their normal price.
+    const groups = Math.floor(count / tier.quantity);
+    cart.priceSet(cart.take(mine, groups * tier.quantity), groups, tier, message, offer.id);
+    return;
+  }
+  for (const line of mine) {
+    const units = cart.remaining.get(line.id) ?? 0;
+    cart.remaining.set(line.id, 0);
+    cart.add({
+      lineId: line.id,
+      quantity: units,
+      kind: tier.kind,
+      value: tier.kind === "amount" ? cents(Math.min(tier.value, line.unit)) : tier.value,
+      each: true,
+      message,
+      offerId: offer.id,
+    });
+  }
+}
+
+/** Buy X, get Y: the cheapest items are the reward, the dearest are what was bought. */
+function applyBogo(cart: Cart, offer: BogoOffer): void {
+  const same = offer.getProductIds.length === 0;
+  const cheapestFirst = (ids: readonly string[]) => [...cart.of(ids)].sort((a, b) => a.unit - b.unit);
+  const dearestFirst = (ids: readonly string[]) => [...cart.of(ids)].sort((a, b) => b.unit - a.unit);
+
+  const setSize = same ? offer.buyQuantity + offer.getQuantity : 0;
+  let sets = same
+    ? Math.floor(cart.left(offer.buyProductIds) / setSize)
+    : Math.min(Math.floor(cart.left(offer.buyProductIds) / offer.buyQuantity), Math.floor(cart.left(offer.getProductIds) / offer.getQuantity));
+  if (offer.limit > 0) sets = Math.min(sets, offer.limit);
+
+  // The two pools can share a product, so try the deal and back off one set at a time if it does not fit.
+  for (; sets >= 1; sets -= 1) {
+    const rewards = cart.take(cheapestFirst(same ? offer.buyProductIds : offer.getProductIds), sets * offer.getQuantity);
+    const bought = cart.take(dearestFirst(offer.buyProductIds), sets * offer.buyQuantity);
+    const rewardCount = rewards.reduce((sum, part) => sum + part.units, 0);
+    const boughtCount = bought.reduce((sum, part) => sum + part.units, 0);
+    if (rewardCount === sets * offer.getQuantity && boughtCount === sets * offer.buyQuantity) {
+      cart.priceReward(rewards, offer.reward, offer.title, offer.id);
+      return;
+    }
+    cart.give(rewards);
+    cart.give(bought);
+  }
+}
+
+/** The lines added for this offer (a gift or an upsell), as far as the offer allows. */
+function offerLines(cart: Cart, productId: string, offerId: string): CartLine[] {
+  return cart.lines.filter((line) => line.ref === offerId && line.productId === productId && (cart.remaining.get(line.id) ?? 0) > 0);
+}
+
+function applyGift(cart: Cart, offer: GiftOffer, info: CartInfo): void {
+  const reached = offer.trigger.kind === "subtotal" ? info.subtotal >= offer.trigger.value : info.totalQuantity >= offer.trigger.value;
+  if (!reached) return;
+  const parts = cart.take(offerLines(cart, offer.giftProductId, offer.id), offer.quantity);
+  cart.priceReward(parts, { kind: "free", value: 0 }, offer.title, offer.id);
+}
+
+function applyUpsell(cart: Cart, offer: UpsellOffer): void {
+  const hosts = cart.left(offer.hostProductIds);
+  if (hosts < 1) return;
+  // One upsell item for each product it was offered on.
+  const parts = cart.take(offerLines(cart, offer.productId, offer.id), hosts);
+  cart.priceReward(parts, offer.reward, offer.title, offer.id);
+}
+
+/** How much one full set of a set-type offer saves; used to let the bigger saving go first on a tie. */
+function perSetSaving(offer: Offer, lines: readonly CartLine[]): number {
+  const priceOf = (productId: string) => lines.find((line) => line.productId === productId)?.unit ?? 0;
+  let worth = 0;
+  let kind: DiscountKind;
+  let value: number;
+  if (offer.type === "bundle") {
+    worth = offer.items.reduce((sum, item) => sum + priceOf(item.productId) * item.quantity, 0);
+    ({ kind, value } = offer);
+  } else if (offer.type === "fbt") {
+    worth = [offer.mainProductId, ...offer.productIds].reduce((sum, productId) => sum + priceOf(productId), 0);
+    ({ kind, value } = offer);
+  } else if (offer.type === "mix_match") {
+    worth = offer.productIds.map(priceOf).sort((a, b) => b - a).slice(0, offer.choose).reduce((sum, price) => sum + price, 0);
+    ({ kind, value } = offer);
+  } else {
+    return 0;
+  }
+  if (kind === "percent") return (worth * value) / 100;
+  if (kind === "amount") return Math.min(value, worth);
+  if (kind === "fixed_price") return Math.max(0, worth - value);
+  return 0;
+}
+
+/**
+ * The discounts for a cart. A line's item gets at most one discount: offers run by priority (lower
+ * first; on a tie the set that saves more goes first), each taking the items it uses so no item is
+ * discounted twice. The Function turns these into Shopify's cart operations.
+ */
+export function calcDiscounts(lines: readonly CartLine[], config: OffersConfig, extra: Partial<CartInfo> = {}): Candidate[] {
+  const info = cartInfoOf(lines, extra);
+  const cart = new Cart(lines);
+
+  const active = config.offers
+    .filter((offer) => isActive(offer, info))
+    .map((offer, order) => ({ offer, order, saves: perSetSaving(offer, lines) }))
+    .sort((a, b) => a.offer.priority - b.offer.priority || b.saves - a.saves || a.order - b.order);
+
+  for (const { offer } of active) {
+    switch (offer.type) {
+      case "bundle":
+        applyBundle(cart, offer);
+        break;
+      case "fbt":
+        applyFbt(cart, offer);
+        break;
+      case "mix_match":
+        applyMixMatch(cart, offer);
+        break;
+      case "bogo":
+        applyBogo(cart, offer);
+        break;
+      case "quantity":
+        applyQuantity(cart, offer);
+        break;
+      case "gift":
+        applyGift(cart, offer, info);
+        break;
+      case "checkbox_upsell":
+        applyUpsell(cart, offer);
+        break;
+    }
+  }
+  return cart.candidates;
+}
+
+/** For the storefront: the offers that show on a product's page, enabled ones only. */
 export function offersForProduct(config: OffersConfig, productId: string): Offer[] {
-  return config.offers.filter(
-    (offer) =>
-      offer.enabled &&
-      (offer.type === "quantity"
-        ? offer.productIds.includes(productId)
-        : offer.items.some((item) => item.productId === productId)),
-  );
+  return config.offers.filter((offer) => {
+    if (!offer.enabled) return false;
+    switch (offer.type) {
+      case "quantity":
+      case "mix_match":
+        return offer.productIds.includes(productId);
+      case "bundle":
+        return offer.items.some((item) => item.productId === productId);
+      case "bogo":
+        return offer.buyProductIds.includes(productId) || offer.getProductIds.includes(productId);
+      case "fbt":
+        return offer.mainProductId === productId;
+      case "gift":
+        return false;
+      case "checkbox_upsell":
+        return offer.hostProductIds.includes(productId);
+    }
+  });
 }

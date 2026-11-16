@@ -1,14 +1,27 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { getOffers, saveOffers } from "./offers.server";
+import { parseShards } from "../lib/offer-compact";
+import { getDiscountIds, getOffers, presetOf, saveOffers, storefrontProductIds } from "./offers.server";
 import type { AdminGraphql } from "./admin.server";
+import { cleanOffers } from "../lib/offers";
 
-const P1 = "gid://shopify/Product/1";
-const offer = {
+const P = (n: number) => `gid://shopify/Product/${n}`;
+const quantity = {
   id: "q1",
   type: "quantity",
   title: "Buy more",
-  productIds: [P1],
+  productIds: [P(1)],
   tiers: [{ quantity: 2, kind: "percent", value: 10 }],
+};
+const bundle = {
+  id: "b1",
+  type: "bundle",
+  title: "Pair",
+  items: [
+    { productId: P(1), quantity: 1 },
+    { productId: P(2), quantity: 1 },
+  ],
+  kind: "percent",
+  value: 15,
 };
 
 interface Call {
@@ -16,10 +29,24 @@ interface Call {
   variables?: Record<string, unknown>;
 }
 
+interface PretendOptions {
+  discounts?: Record<string, string>;
+  legacyDiscount?: string;
+  /** Metafield writes to this discount fail, as if it had been deleted in the store's admin. */
+  deleted?: string;
+}
+
 /** A pretend store: remembers what was saved and answers like Shopify would. */
-function pretendStore(options: { discountId?: string; setFailsOnDiscount?: boolean } = {}) {
+function pretendStore(options: PretendOptions = {}) {
   const calls: Call[] = [];
-  const state = { offers: null as string | null, discountId: options.discountId ?? null };
+  let created = 0;
+  const state = {
+    offers: null as string | null,
+    discounts: options.discounts ? JSON.stringify(options.discounts) : (null as string | null),
+    products: null as string | null,
+    shardsByOwner: {} as Record<string, string[]>,
+    createdWith: [] as Record<string, unknown>[],
+  };
   const admin: AdminGraphql = {
     graphql: async (query, opts) => {
       calls.push({ query, variables: opts?.variables });
@@ -30,22 +57,21 @@ function pretendStore(options: { discountId?: string; setFailsOnDiscount?: boole
               currentAppInstallation: {
                 id: "gid://shopify/AppInstallation/1",
                 offers: state.offers === null ? null : { value: state.offers },
-                discount: state.discountId === null ? null : { value: state.discountId },
+                discounts: state.discounts === null ? null : { value: state.discounts },
+                legacyDiscount: options.legacyDiscount ? { value: options.legacyDiscount } : null,
               },
             },
           }),
         );
       }
       if (query.includes("BundleBeeCreateDiscount")) {
+        const discount = opts?.variables?.discount as Record<string, unknown>;
+        state.createdWith.push(discount);
+        created += 1;
+        const id = `gid://shopify/DiscountAutomaticNode/${100 + created}`;
+        state.shardsByOwner[id] = (discount.metafields as { value: string }[]).map((item) => item.value);
         return new Response(
-          JSON.stringify({
-            data: {
-              discountAutomaticAppCreate: {
-                automaticAppDiscount: { discountId: "gid://shopify/DiscountAutomaticNode/9" },
-                userErrors: [],
-              },
-            },
-          }),
+          JSON.stringify({ data: { discountAutomaticAppCreate: { automaticAppDiscount: { discountId: id }, userErrors: [] } } }),
         );
       }
       if (query.includes("BundleBeeProducts")) {
@@ -65,12 +91,20 @@ function pretendStore(options: { discountId?: string; setFailsOnDiscount?: boole
         );
       }
       const metafields = (opts?.variables?.metafields ?? []) as { ownerId: string; key: string; value: string }[];
-      if (options.setFailsOnDiscount && metafields[0]?.ownerId.includes("DiscountAutomaticNode/5")) {
+      if (options.deleted && metafields[0]?.ownerId === options.deleted) {
         return new Response(JSON.stringify({ data: { metafieldsSet: { userErrors: [{ message: "Discount not found" }] } } }));
       }
       for (const item of metafields) {
-        if (item.key === "offers" && item.ownerId.includes("AppInstallation")) state.offers = item.value;
-        if (item.key === "discount_id") state.discountId = item.value;
+        if (item.ownerId.includes("AppInstallation")) {
+          if (item.key === "offers") state.offers = item.value;
+          if (item.key === "discounts") state.discounts = item.value;
+          if (item.key === "products") state.products = item.value;
+        } else {
+          const index = Number(item.key.split("_")[1]);
+          const list = state.shardsByOwner[item.ownerId] ?? [];
+          list[index] = item.value;
+          state.shardsByOwner[item.ownerId] = list;
+        }
       }
       return new Response(JSON.stringify({ data: { metafieldsSet: { userErrors: [] } } }));
     },
@@ -83,46 +117,98 @@ beforeEach(() => {
   store = pretendStore();
 });
 
+const savedDiscounts = () => JSON.parse(store.state.discounts!) as Record<string, string>;
+
 describe("saveOffers", () => {
-  test("makes the discount the first time, with the offers on it for the Function", async () => {
-    await saveOffers(store.admin, { v: 1, offers: [offer] });
-    const create = store.calls.find((call) => call.query.includes("BundleBeeCreateDiscount"))!;
-    const discount = create.variables!.discount as Record<string, unknown>;
+  test("makes the discount the first time, with the offers in compact shards for the Function", async () => {
+    await saveOffers(store.admin, { v: 2, offers: [quantity] });
+    expect(store.state.createdWith).toHaveLength(1);
+    const discount = store.state.createdWith[0]!;
     expect(discount.functionHandle).toBe("bundle-discount");
     expect(discount.discountClasses).toEqual(["PRODUCT"]);
-    const [meta] = discount.metafields as { namespace: string; key: string; value: string }[];
-    expect(meta).toMatchObject({ namespace: "$app", key: "offers" });
-    expect(JSON.parse(meta!.value).offers).toHaveLength(1);
+    const shards = discount.metafields as { namespace: string; key: string; value: string }[];
+    expect(shards.map((shard) => shard.key)).toEqual(["offers_0", "offers_1", "offers_2", "offers_3"]);
+    expect(shards.every((shard) => shard.namespace === "$app")).toBe(true);
+    expect(parseShards(shards.map((shard) => shard.value)).offers.map((offer) => offer.id)).toEqual(["q1"]);
   });
 
-  test("keeps the offers for the theme block and remembers the discount's id", async () => {
-    await saveOffers(store.admin, { v: 1, offers: [offer] });
+  test("keeps the full offers for the theme blocks and remembers each discount's id", async () => {
+    await saveOffers(store.admin, { v: 2, offers: [quantity] });
     expect(JSON.parse(store.state.offers!).offers[0].id).toBe("q1");
-    expect(store.state.discountId).toBe("gid://shopify/DiscountAutomaticNode/9");
+    expect(savedDiscounts()).toEqual({ "11": "gid://shopify/DiscountAutomaticNode/101" });
   });
 
-  test("the next save updates that discount and does not make another", async () => {
-    store = pretendStore({ discountId: "gid://shopify/DiscountAutomaticNode/5" });
-    await saveOffers(store.admin, { v: 1, offers: [offer] });
-    expect(store.calls.some((call) => call.query.includes("BundleBeeCreateDiscount"))).toBe(false);
-    const update = store.calls.find(
-      (call) => (call.variables?.metafields as { ownerId: string }[] | undefined)?.[0]?.ownerId === "gid://shopify/DiscountAutomaticNode/5",
-    );
-    expect(update).toBeDefined();
+  test("the next save updates the same discount and does not make another", async () => {
+    store = pretendStore({ discounts: { "11": "gid://shopify/DiscountAutomaticNode/5" } });
+    await saveOffers(store.admin, { v: 2, offers: [quantity] });
+    expect(store.state.createdWith).toHaveLength(0);
+    const shards = store.state.shardsByOwner["gid://shopify/DiscountAutomaticNode/5"]!;
+    expect(parseShards(shards).offers).toHaveLength(1);
+  });
+
+  test("an older single discount id is carried over instead of making a second discount", async () => {
+    store = pretendStore({ legacyDiscount: "gid://shopify/DiscountAutomaticNode/5" });
+    await saveOffers(store.admin, { v: 1, offers: [quantity] });
+    expect(store.state.createdWith).toHaveLength(0);
+    expect(savedDiscounts()).toEqual({ "11": "gid://shopify/DiscountAutomaticNode/5" });
   });
 
   test("makes the discount again if it was deleted in the store's admin", async () => {
-    store = pretendStore({ discountId: "gid://shopify/DiscountAutomaticNode/5", setFailsOnDiscount: true });
-    await saveOffers(store.admin, { v: 1, offers: [offer] });
-    expect(store.calls.some((call) => call.query.includes("BundleBeeCreateDiscount"))).toBe(true);
-    expect(store.state.discountId).toBe("gid://shopify/DiscountAutomaticNode/9");
+    store = pretendStore({
+      discounts: { "11": "gid://shopify/DiscountAutomaticNode/5" },
+      deleted: "gid://shopify/DiscountAutomaticNode/5",
+    });
+    await saveOffers(store.admin, { v: 2, offers: [quantity] });
+    expect(store.state.createdWith).toHaveLength(1);
+    expect(savedDiscounts()["11"]).toBe("gid://shopify/DiscountAutomaticNode/101");
   });
 
-  test("keeps what the theme block needs to draw the products, with a variant to add", async () => {
-    await saveOffers(store.admin, { v: 1, offers: [offer] });
-    const call = store.calls.filter((entry) => entry.query.includes("BundleBeeSetMetafields")).at(-1)!;
-    const products = (call.variables!.metafields as { key: string; value: string }[]).find((item) => item.key === "products")!;
-    expect(JSON.parse(products.value)["gid://shopify/Product/1"]).toMatchObject({
+  test("offers that must not combine get their own discount with the matching settings", async () => {
+    await saveOffers(store.admin, {
+      v: 2,
+      offers: [quantity, { ...bundle, combine: { discounts: false, shipping: true } }],
+    });
+    expect(Object.keys(savedDiscounts()).sort()).toEqual(["01", "11"]);
+    const alone = store.state.createdWith.find((discount) => (discount.title as string).includes("no other discounts"))!;
+    expect(alone.combinesWith).toEqual({ productDiscounts: false, orderDiscounts: false, shippingDiscounts: true });
+    const normal = store.state.createdWith.find((discount) => discount.title === "BundleBee offers")!;
+    expect(normal.combinesWith).toEqual({ productDiscounts: true, orderDiscounts: true, shippingDiscounts: true });
+    // Each discount carries only its own offers.
+    const idOf = (preset: string) => savedDiscounts()[preset]!;
+    expect(parseShards(store.state.shardsByOwner[idOf("11")]!).offers.map((offer) => offer.id)).toEqual(["q1"]);
+    expect(parseShards(store.state.shardsByOwner[idOf("01")]!).offers.map((offer) => offer.id)).toEqual(["b1"]);
+  });
+
+  test("a preset that is no longer used is emptied, so its old offers stop applying", async () => {
+    await saveOffers(store.admin, { v: 2, offers: [{ ...bundle, combine: { discounts: false, shipping: true } }] });
+    const id = savedDiscounts()["01"]!;
+    expect(parseShards(store.state.shardsByOwner[id]!).offers).toHaveLength(1);
+    await saveOffers(store.admin, { v: 2, offers: [{ ...bundle, enabled: false }] });
+    expect(parseShards(store.state.shardsByOwner[id]!).offers).toHaveLength(0);
+  });
+
+  test("paused offers are saved for the merchant but not sent to the Function", async () => {
+    await saveOffers(store.admin, { v: 2, offers: [quantity, { ...bundle, enabled: false }] });
+    expect(JSON.parse(store.state.offers!).offers).toHaveLength(2);
+    const id = savedDiscounts()["11"]!;
+    expect(parseShards(store.state.shardsByOwner[id]!).offers.map((offer) => offer.id)).toEqual(["q1"]);
+  });
+
+  test("offers that cannot fit are refused before anything is written", async () => {
+    const huge = Array.from({ length: 50 }, (_, i) => ({
+      id: `h${i}`,
+      type: "quantity",
+      title: `Big ${i}`,
+      productIds: Array.from({ length: 100 }, (_, k) => P(8000000000000 + i * 1000 + k)),
+      tiers: [{ quantity: 2, kind: "percent", value: 10 }],
+    }));
+    await expect(saveOffers(store.admin, { v: 2, offers: huge })).rejects.toThrow(/too many active offers/);
+    expect(store.calls.some((call) => call.query.includes("BundleBeeSetMetafields") || call.query.includes("BundleBeeCreateDiscount"))).toBe(false);
+  });
+
+  test("keeps what the theme blocks need to draw the products, with a variant to add", async () => {
+    await saveOffers(store.admin, { v: 2, offers: [bundle] });
+    expect(JSON.parse(store.state.products!)[P(1)]).toMatchObject({
       title: "Product 1",
       handle: "product-1",
       variantId: "77",
@@ -131,16 +217,37 @@ describe("saveOffers", () => {
     });
   });
 
+  test("a quantity break's products are not copied into the theme setting (the block reads live prices)", async () => {
+    await saveOffers(store.admin, { v: 2, offers: [quantity] });
+    expect(JSON.parse(store.state.products!)).toEqual({});
+  });
+
   test("saves only what is usable, and returns it", async () => {
-    const saved = await saveOffers(store.admin, { v: 1, offers: [offer, { id: "bad" }] });
+    const saved = await saveOffers(store.admin, { v: 2, offers: [quantity, { id: "bad" }] });
     expect(saved.offers.map((entry) => entry.id)).toEqual(["q1"]);
   });
 });
 
-describe("getOffers", () => {
+describe("getOffers, getDiscountIds, presetOf, storefrontProductIds", () => {
   test("reads what was saved, and nothing when nothing is saved", async () => {
     expect((await getOffers(store.admin)).offers).toEqual([]);
-    await saveOffers(store.admin, { v: 1, offers: [offer] });
+    await saveOffers(store.admin, { v: 2, offers: [quantity] });
     expect((await getOffers(store.admin)).offers).toHaveLength(1);
+  });
+
+  test("lists every discount BundleBee made", async () => {
+    expect(await getDiscountIds(store.admin)).toEqual([]);
+    await saveOffers(store.admin, { v: 2, offers: [quantity, { ...bundle, combine: { discounts: false, shipping: false } }] });
+    expect((await getDiscountIds(store.admin)).sort()).toEqual(Object.values(savedDiscounts()).sort());
+  });
+
+  test("the preset is the two combining choices", () => {
+    const [offer] = cleanOffers({ offers: [{ ...quantity, combine: { discounts: false, shipping: true } }] }).offers;
+    expect(presetOf(offer!)).toBe("01");
+  });
+
+  test("storefront products leave out quantity breaks and repeat nothing", () => {
+    const { offers } = cleanOffers({ offers: [quantity, bundle] });
+    expect(storefrontProductIds(offers)).toEqual([P(1), P(2)]);
   });
 });

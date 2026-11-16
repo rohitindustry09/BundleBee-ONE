@@ -2,20 +2,22 @@ import { useMemo, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useFetcher, useLoaderData, useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
-import { newOfferId } from "../lib/offer-draft";
+import { newOfferId } from "../lib/offer-form";
+import { TYPE_LABEL } from "../lib/offer-templates";
 import { LIMITS, tierLabel } from "../lib/offers";
-import type { Offer } from "../lib/offers";
+import type { Offer, OfferType } from "../lib/offers";
 import { getOffers, saveOffers } from "../services/offers.server";
 import { authenticate } from "../shopify.server";
 
-type TypeFilter = "all" | "quantity" | "bundle";
+type TypeFilter = "all" | OfferType;
 type StatusFilter = "all" | "active" | "paused";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin } = await authenticate.admin(request);
   const config = await getOffers(admin);
   const type = new URL(request.url).searchParams.get("type");
-  return { offers: config.offers, initialType: (type === "bundle" || type === "quantity" ? type : "all") as TypeFilter };
+  const known = type !== null && type in TYPE_LABEL;
+  return { offers: config.offers, initialType: (known ? type : "all") as TypeFilter };
 };
 
 /** Applies one bulk or single change to the saved offers. */
@@ -56,17 +58,33 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   }
 };
 
-function summary(offer: Offer): string {
-  if (offer.type === "quantity") {
-    const count = offer.productIds.length;
-    return `${count} product${count === 1 ? "" : "s"} · ${offer.tiers.map((tier) => tierLabel(tier)).join(", ")}`;
-  }
-  const partners = offer.items.length - 1;
-  const discount = offer.kind === "percent" ? `${offer.value}% off` : `${offer.value} off`;
-  return `Main product + ${partners} more · ${discount}`;
+const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function discountWords(kind: string, value: number): string {
+  if (kind === "percent") return `${value}% off`;
+  if (kind === "amount") return `${value} off`;
+  if (kind === "fixed_price") return `for ${value}`;
+  return "no discount";
 }
 
-const TYPE_LABEL = { quantity: "Quantity breaks", bundle: "Bundle" } as const;
+function summary(offer: Offer): string {
+  switch (offer.type) {
+    case "quantity":
+      return `${count(offer.productIds.length, "product")} · ${offer.tiers.map((tier) => tierLabel(tier)).join(", ")}`;
+    case "bundle":
+      return `Main product + ${offer.items.length - 1} more · ${discountWords(offer.kind, offer.value)}`;
+    case "bogo":
+      return `Buy ${offer.buyQuantity}, get ${offer.getQuantity} · ${offer.reward.kind === "free" ? "free" : discountWords(offer.reward.kind, offer.reward.value)}`;
+    case "mix_match":
+      return `Any ${offer.choose} of ${count(offer.productIds.length, "product")} · ${discountWords(offer.kind, offer.value)}`;
+    case "fbt":
+      return `Main product + ${offer.productIds.length} suggested · ${discountWords(offer.kind, offer.value)}`;
+    case "gift":
+      return `Free gift over ${offer.trigger.kind === "subtotal" ? offer.trigger.value : count(offer.trigger.value, "item")}`;
+    case "checkbox_upsell":
+      return `Checkbox on ${count(offer.hostProductIds.length, "product")} · ${offer.reward.kind === "free" ? "free" : discountWords(offer.reward.kind, offer.reward.value)}`;
+  }
+}
 
 export default function Offers() {
   const { offers, initialType } = useLoaderData<typeof loader>();
@@ -147,8 +165,11 @@ export default function Offers() {
                 onChange={(event) => setType(event.currentTarget.value as TypeFilter)}
               >
                 <s-option value="all">All types</s-option>
-                <s-option value="quantity">Quantity breaks</s-option>
-                <s-option value="bundle">Bundle</s-option>
+                {Object.entries(TYPE_LABEL).map(([value, label]) => (
+                  <s-option key={value} value={value}>
+                    {label}
+                  </s-option>
+                ))}
               </s-select>
               <s-select
                 label="Status"

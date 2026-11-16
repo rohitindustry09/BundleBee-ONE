@@ -1,0 +1,140 @@
+import type { ReactNode } from "react";
+import { useAppBridge } from "@shopify/app-bridge-react";
+import { ProductCard } from "../wizard/ProductCard";
+import { asText, pickedFromPicker } from "../../lib/offer-form";
+import type { OfferInput, PickedProduct, PickerProduct } from "../../lib/offer-form";
+
+/** What every step of the form can read and change. */
+export interface FormApi {
+  input: OfferInput;
+  products: Record<string, PickedProduct>;
+  /** Merges values into the offer. */
+  set: (patch: OfferInput) => void;
+  /** Remembers products' names and pictures so cards and previews can show them. */
+  remember: (picked: PickedProduct[]) => void;
+}
+
+const titleOf = (api: FormApi, id: string) => api.products[id]?.title ?? "A product";
+
+interface ProductsFieldProps {
+  api: FormApi;
+  heading: string;
+  help?: string;
+  ids: string[];
+  onIds: (ids: string[]) => void;
+  /** One product only, or several (up to `max`). */
+  multiple?: boolean;
+  max?: number;
+  /** Controls beside each product, such as a quantity field. */
+  extra?: (id: string) => ReactNode;
+  note?: (id: string) => string | undefined;
+  /** Products that cannot be chosen here (they are chosen elsewhere in the form). */
+  disabled?: boolean;
+  disabledText?: string;
+}
+
+/** A chosen set of products as cards with pictures, and the button that opens Shopify's product picker. */
+export function ProductsField({ api, heading, help, ids, onIds, multiple = true, max = 100, extra, note, disabled, disabledText }: ProductsFieldProps) {
+  const shopify = useAppBridge();
+
+  const choose = async () => {
+    const selection = (await shopify.resourcePicker({
+      type: "product",
+      multiple: multiple ? max : false,
+      action: "select",
+      filter: { variants: false },
+      selectionIds: ids.map((id) => ({ id })),
+    })) as PickerProduct[] | undefined;
+    if (!selection) return;
+    const picked = selection.slice(0, max).map(pickedFromPicker);
+    api.remember(picked);
+    onIds(picked.map((item) => item.id));
+  };
+
+  return (
+    <s-stack gap="small-200">
+      <s-text type="strong">
+        {heading}
+        {multiple ? ` (${ids.length})` : ""}
+      </s-text>
+      {help && <s-text color="subdued">{help}</s-text>}
+      {ids.map((id) => (
+        <ProductCard key={id} title={titleOf(api, id)} image={api.products[id]?.image} note={note?.(id)}>
+          {extra?.(id)}
+          {multiple && (
+            <s-button variant="tertiary" accessibilityLabel={`Remove ${titleOf(api, id)}`} onClick={() => onIds(ids.filter((item) => item !== id))}>
+              Remove
+            </s-button>
+          )}
+        </ProductCard>
+      ))}
+      <s-stack direction="inline" gap="base" alignItems="center">
+        <s-button disabled={disabled} onClick={choose}>
+          {ids.length > 0 ? (multiple ? "Change products" : "Change product") : multiple ? "Add products" : "Choose product"}
+        </s-button>
+        {disabled && disabledText && <s-text color="subdued">{disabledText}</s-text>}
+      </s-stack>
+    </s-stack>
+  );
+}
+
+const KIND_LABEL: Record<string, string> = {
+  percent: "Percentage off",
+  fixed_price: "Fixed price",
+  none: "No discount (shown only)",
+  free: "Free",
+};
+
+interface DiscountFieldsProps {
+  kind: string;
+  value: unknown;
+  /** The kinds to offer, in order. */
+  kinds: string[];
+  /** What a group is called in the labels: "bundle", "group", "set", "item". */
+  unit: string;
+  onKind: (kind: string) => void;
+  onValue: (value: string) => void;
+}
+
+/** A discount type and its number, with the number's label following the type. */
+export function DiscountFields({ kind, value, kinds, unit, onKind, onValue }: DiscountFieldsProps) {
+  const label = (item: string) =>
+    item === "amount" ? `Amount off each ${unit}` : item === "fixed_price" ? `Fixed price for each ${unit}` : (KIND_LABEL[item] ?? item);
+  const valueLabel = kind === "percent" ? "Percent" : kind === "amount" ? "Amount off" : "Price";
+  const hasValue = kind !== "none" && kind !== "free";
+  return (
+    <s-grid gridTemplateColumns={hasValue ? "1fr 1fr" : "1fr"} gap="base">
+      <s-select label="Discount type" value={kind} onChange={(event) => onKind(event.currentTarget.value)}>
+        {kinds.map((item) => (
+          <s-option key={item} value={item}>
+            {label(item)}
+          </s-option>
+        ))}
+      </s-select>
+      {hasValue && <s-number-field label={valueLabel} min={0} value={asText(value)} onInput={(event) => onValue(event.currentTarget.value)} />}
+    </s-grid>
+  );
+}
+
+/** The offer's name, shown to shoppers above the offer. */
+export function NameField({ api }: { api: FormApi }) {
+  return (
+    <s-text-field
+      label="Offer name"
+      details="Shown to shoppers above the offer on the product page."
+      value={asText(api.input.title)}
+      maxLength={60}
+      onInput={(event) => api.set({ title: event.currentTarget.value })}
+    />
+  );
+}
+
+/** "Offer is on" plus where to find the block to add. */
+export function OnSwitch({ api, block }: { api: FormApi; block: string }) {
+  return (
+    <s-stack gap="small-200">
+      <s-checkbox label="Offer is on" checked={api.input.enabled !== false} onChange={(event) => api.set({ enabled: event.currentTarget.checked })} />
+      <s-text color="subdued">{block}</s-text>
+    </s-stack>
+  );
+}

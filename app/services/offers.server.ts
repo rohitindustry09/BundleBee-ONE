@@ -1,26 +1,41 @@
-import { productIdsOf } from "../lib/offer-products";
+import { compileOffers, MAX_SHARDS } from "../lib/offer-compact";
+import { productIdsOfOffer } from "../lib/offer-products";
 import type { ProductInfo } from "../lib/offer-products";
 import { cleanOffers } from "../lib/offers";
-import type { OffersConfig } from "../lib/offers";
+import type { Offer, OffersConfig } from "../lib/offers";
 import { gql } from "./admin.server";
 import type { AdminGraphql } from "./admin.server";
 
-/** Where the offers are kept for the store front's theme block (readable as app.metafields.bundlebee.offers). */
+/** Where the offers are kept for the store front's theme blocks (readable as app.metafields.bundlebee.offers). */
 const NAMESPACE = "bundlebee";
 const OFFERS_KEY = "offers";
-/** The id of the one discount BundleBee makes in the store, so the next save updates it. */
-const DISCOUNT_KEY = "discount_id";
-/** What the theme block needs about the products in the offers (names, pictures, a variant to add). */
+/** The ids of BundleBee's discounts in the store, one for each combining preset, so the next save updates them. */
+const DISCOUNTS_KEY = "discounts";
+/** What the theme blocks need about the products in the offers (names, pictures, a variant to add). */
 const PRODUCTS_KEY = "products";
 /** The discount's own copy of the offers, in the app's reserved namespace: this is what the Function reads. */
 const FUNCTION_NAMESPACE = "$app";
 const FUNCTION_HANDLE = "bundle-discount";
-const DISCOUNT_TITLE = "BundleBee offers";
+/** `nodes(ids:)` takes at most this many ids at once. */
+const NODES_LIMIT = 250;
+
+/** "11", "10", "01" or "00": may the offers combine with other discounts, and with shipping discounts. */
+export type Preset = string;
+
+export const presetOf = (offer: Offer): Preset => `${offer.combine.discounts ? 1 : 0}${offer.combine.shipping ? 1 : 0}`;
+
+const PRESET_TITLE: Record<string, string> = {
+  "11": "BundleBee offers",
+  "10": "BundleBee offers (no shipping discounts)",
+  "01": "BundleBee offers (no other discounts)",
+  "00": "BundleBee offers (no combining)",
+};
 
 interface Installation {
   id: string;
   offers: { value: string } | null;
-  discount: { value: string } | null;
+  discounts: { value: string } | null;
+  legacyDiscount: { value: string } | null;
 }
 
 async function readInstallation(admin: AdminGraphql): Promise<Installation> {
@@ -31,7 +46,8 @@ async function readInstallation(admin: AdminGraphql): Promise<Installation> {
       currentAppInstallation {
         id
         offers: metafield(namespace: $namespace, key: "offers") { value }
-        discount: metafield(namespace: $namespace, key: "discount_id") { value }
+        discounts: metafield(namespace: $namespace, key: "discounts") { value }
+        legacyDiscount: metafield(namespace: $namespace, key: "discount_id") { value }
       }
     }`,
     { namespace: NAMESPACE },
@@ -39,16 +55,31 @@ async function readInstallation(admin: AdminGraphql): Promise<Installation> {
   return data.currentAppInstallation;
 }
 
-/** The id of BundleBee's one discount in this store, or null before the first save. */
-export async function getDiscountId(admin: AdminGraphql): Promise<string | null> {
-  const installation = await readInstallation(admin);
-  return installation.discount?.value ?? null;
+/** The discounts BundleBee made, by preset. An older single discount counts as the "11" preset. */
+function discountsOf(installation: Installation): Record<Preset, string> {
+  try {
+    const parsed: unknown = installation.discounts?.value ? JSON.parse(installation.discounts.value) : null;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      const found = Object.entries(parsed as Record<string, unknown>).filter(
+        (entry): entry is [string, string] => typeof entry[1] === "string",
+      );
+      if (found.length > 0) return Object.fromEntries(found);
+    }
+  } catch {
+    // Fall through to the older single id.
+  }
+  return installation.legacyDiscount?.value ? { "11": installation.legacyDiscount.value } : {};
 }
 
 /** The saved offers; an empty set when nothing is saved or what is saved is damaged. */
 export async function getOffers(admin: AdminGraphql): Promise<OffersConfig> {
   const installation = await readInstallation(admin);
   return cleanOffers(installation.offers?.value ?? null);
+}
+
+/** The ids of BundleBee's discounts in this store, for reading their status. */
+export async function getDiscountIds(admin: AdminGraphql): Promise<string[]> {
+  return Object.values(discountsOf(await readInstallation(admin)));
 }
 
 const SET_METAFIELDS = `#graphql
@@ -59,7 +90,15 @@ const SET_METAFIELDS = `#graphql
     }
   }`;
 
-async function createDiscount(admin: AdminGraphql, json: string): Promise<string> {
+const shardMetafields = (shards: string[]) =>
+  shards.slice(0, MAX_SHARDS).map((value, index) => ({
+    namespace: FUNCTION_NAMESPACE,
+    key: `${OFFERS_KEY}_${index}`,
+    type: "json",
+    value,
+  }));
+
+async function createDiscount(admin: AdminGraphql, preset: Preset, shards: string[]): Promise<string> {
   const data = await gql<{
     discountAutomaticAppCreate: { automaticAppDiscount: { discountId: string } | null };
   }>(
@@ -73,12 +112,16 @@ async function createDiscount(admin: AdminGraphql, json: string): Promise<string
     }`,
     {
       discount: {
-        title: DISCOUNT_TITLE,
+        title: PRESET_TITLE[preset] ?? PRESET_TITLE["11"],
         functionHandle: FUNCTION_HANDLE,
         discountClasses: ["PRODUCT"],
         startsAt: new Date().toISOString(),
-        combinesWith: { productDiscounts: true, orderDiscounts: true, shippingDiscounts: true },
-        metafields: [{ namespace: FUNCTION_NAMESPACE, key: OFFERS_KEY, type: "json", value: json }],
+        combinesWith: {
+          productDiscounts: preset[0] === "1",
+          orderDiscounts: preset[0] === "1",
+          shippingDiscounts: preset[1] === "1",
+        },
+        metafields: shardMetafields(shards),
       },
     },
     "discountAutomaticAppCreate",
@@ -96,78 +139,107 @@ interface ProductNode {
   variants: { nodes: { id: string; availableForSale: boolean; price: string }[] };
 }
 
-/** Names, pictures, a price and a variant for the products the offers name, ready for the theme block. */
+/** Names, pictures, a price and a variant for the products the offers name, ready for the theme blocks. */
 export async function fetchProductInfo(admin: AdminGraphql, ids: string[]): Promise<Record<string, ProductInfo>> {
-  if (ids.length === 0) return {};
-  const data = await gql<{ nodes: (ProductNode | null)[] }>(
-    admin,
-    `#graphql
-    query BundleBeeProducts($ids: [ID!]!) {
-      nodes(ids: $ids) {
-        ... on Product {
-          id
-          title
-          handle
-          featuredMedia { preview { image { url(transform: { maxWidth: 160, maxHeight: 160 }) } } }
-          variants(first: 20) { nodes { id availableForSale price } }
-        }
-      }
-    }`,
-    { ids },
-  );
   const found: Record<string, ProductInfo> = {};
-  for (const node of data.nodes) {
-    if (!node?.id) continue;
-    const buyable = node.variants.nodes.find((variant) => variant.availableForSale);
-    const variant = buyable ?? node.variants.nodes[0];
-    found[node.id] = {
-      id: node.id,
-      title: node.title,
-      handle: node.handle,
-      image: node.featuredMedia?.preview?.image?.url ?? "",
-      variantId: variant ? (variant.id.split("/").pop() ?? "") : "",
-      priceCents: variant ? Math.round(Number(variant.price) * 100) : 0,
-      available: Boolean(buyable),
-    };
+  for (let start = 0; start < ids.length; start += NODES_LIMIT) {
+    const data = await gql<{ nodes: (ProductNode | null)[] }>(
+      admin,
+      `#graphql
+      query BundleBeeProducts($ids: [ID!]!) {
+        nodes(ids: $ids) {
+          ... on Product {
+            id
+            title
+            handle
+            featuredMedia { preview { image { url(transform: { maxWidth: 160, maxHeight: 160 }) } } }
+            variants(first: 20) { nodes { id availableForSale price } }
+          }
+        }
+      }`,
+      { ids: ids.slice(start, start + NODES_LIMIT) },
+    );
+    for (const node of data.nodes) {
+      if (!node?.id) continue;
+      const buyable = node.variants.nodes.find((variant) => variant.availableForSale);
+      const variant = buyable ?? node.variants.nodes[0];
+      found[node.id] = {
+        id: node.id,
+        title: node.title,
+        handle: node.handle,
+        image: node.featuredMedia?.preview?.image?.url ?? "",
+        variantId: variant ? (variant.id.split("/").pop() ?? "") : "",
+        priceCents: variant ? Math.round(Number(variant.price) * 100) : 0,
+        available: Boolean(buyable),
+      };
+    }
   }
   return found;
 }
 
 /**
- * Saves the offers in both places they are needed: for the theme block, and on the discount that
- * the Function reads. The discount is made the first time and kept after that. Returns the offers
- * as saved (anything unusable is dropped).
+ * The products the theme blocks need pictures and names for. Quantity breaks read the live price of
+ * the product page they are on, so their (possibly long) product lists are left out of the setting.
+ */
+export function storefrontProductIds(offers: readonly Offer[]): string[] {
+  return [...new Set(offers.filter((offer) => offer.type !== "quantity").flatMap(productIdsOfOffer))];
+}
+
+/** Writes one preset's shards onto its discount, making the discount first if it does not exist. */
+async function publishPreset(
+  admin: AdminGraphql,
+  preset: Preset,
+  existingId: string | undefined,
+  shards: string[],
+): Promise<string> {
+  if (existingId) {
+    try {
+      await gql(admin, SET_METAFIELDS, { metafields: shardMetafields(shards).map((metafield) => ({ ownerId: existingId, ...metafield })) }, "metafieldsSet");
+      return existingId;
+    } catch {
+      // The discount was deleted in the store's admin: make it again.
+    }
+  }
+  return createDiscount(admin, preset, shards);
+}
+
+/**
+ * Saves the offers in every place they are needed: in full for the theme blocks, and in compact
+ * pieces on the discounts that the Function reads (one discount for each combining preset in use).
+ * Throws a plain Error, with words a merchant can act on, when the offers cannot all fit at
+ * checkout. Returns the offers as saved (anything unusable is dropped).
  */
 export async function saveOffers(admin: AdminGraphql, input: unknown): Promise<OffersConfig> {
   const config = cleanOffers(input);
-  const json = JSON.stringify(config);
-  const installation = await readInstallation(admin);
-
-  let discountId = installation.discount?.value ?? null;
-  if (discountId) {
-    try {
-      await gql(
-        admin,
-        SET_METAFIELDS,
-        { metafields: [{ ownerId: discountId, namespace: FUNCTION_NAMESPACE, key: OFFERS_KEY, type: "json", value: json }] },
-        "metafieldsSet",
-      );
-    } catch {
-      // The discount was deleted in the store's admin: make it again.
-      discountId = null;
-    }
+  // Compile first: if it will not fit, nothing has been written yet.
+  const byPreset = new Map<Preset, Offer[]>();
+  for (const offer of config.offers.filter((item) => item.enabled)) {
+    const key = presetOf(offer);
+    byPreset.set(key, [...(byPreset.get(key) ?? []), offer]);
   }
-  if (!discountId) discountId = await createDiscount(admin, json);
+  const compiled = new Map<Preset, string[]>([...byPreset].map(([preset, offers]) => [preset, compileOffers({ v: 2, offers })]));
 
-  const products = JSON.stringify(await fetchProductInfo(admin, productIdsOf(config.offers)));
+  const installation = await readInstallation(admin);
+  const known = discountsOf(installation);
+  const empty = compileOffers({ v: 2, offers: [] });
+  const ids: Record<Preset, string> = { ...known };
+
+  // Presets in use get their offers; presets that were used before get emptied.
+  for (const preset of new Set([...compiled.keys(), ...Object.keys(known)])) {
+    const shards = compiled.get(preset) ?? empty;
+    if (!compiled.has(preset) && !known[preset]) continue;
+    ids[preset] = await publishPreset(admin, preset, known[preset], shards);
+  }
+
+  const products = JSON.stringify(await fetchProductInfo(admin, storefrontProductIds(config.offers)));
   await gql(
     admin,
     SET_METAFIELDS,
     {
       metafields: [
-        { ownerId: installation.id, namespace: NAMESPACE, key: OFFERS_KEY, type: "json", value: json },
+        { ownerId: installation.id, namespace: NAMESPACE, key: OFFERS_KEY, type: "json", value: JSON.stringify(config) },
         { ownerId: installation.id, namespace: NAMESPACE, key: PRODUCTS_KEY, type: "json", value: products },
-        { ownerId: installation.id, namespace: NAMESPACE, key: DISCOUNT_KEY, type: "single_line_text_field", value: discountId },
+        { ownerId: installation.id, namespace: NAMESPACE, key: DISCOUNTS_KEY, type: "json", value: JSON.stringify(ids) },
       ],
     },
     "metafieldsSet",

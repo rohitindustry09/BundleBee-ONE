@@ -1,8 +1,22 @@
 query CartInput {
+  presentmentCurrencyRate
+  localization {
+    country {
+      isoCode
+    }
+  }
+  shop {
+    localTime {
+      date
+    }
+  }
   cart {
     lines {
       id
       quantity
+      attribute(key: "_bb") {
+        value
+      }
       merchandise {
         __typename
         ... on ProductVariant {
@@ -17,10 +31,27 @@ query CartInput {
         }
       }
     }
+    buyerIdentity {
+      customer {
+        numberOfOrders
+      }
+    }
   }
   discount {
     discountClasses
-    metafield(namespace: "$app", key: "offers") {
+    legacy: metafield(namespace: "$app", key: "offers") {
+      jsonValue
+    }
+    shard0: metafield(namespace: "$app", key: "offers_0") {
+      jsonValue
+    }
+    shard1: metafield(namespace: "$app", key: "offers_1") {
+      jsonValue
+    }
+    shard2: metafield(namespace: "$app", key: "offers_2") {
+      jsonValue
+    }
+    shard3: metafield(namespace: "$app", key: "offers_3") {
       jsonValue
     }
   }

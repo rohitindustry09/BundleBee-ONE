@@ -40,10 +40,17 @@
       assign line_cents = info.priceCents | times: item.quantity
       assign original_cents = original_cents | plus: line_cents
     endfor
+    assign off_cents = 0
     if bundle.kind == 'percent'
       assign off_cents = original_cents | times: bundle.value | divided_by: 100.0 | round
-    else
+    elsif bundle.kind == 'amount'
       assign off_cents = bundle.value | times: 100 | round
+    elsif bundle.kind == 'fixed_price'
+      assign fixed_cents = bundle.value | times: 100 | round
+      assign off_cents = original_cents | minus: fixed_cents
+    endif
+    if off_cents < 0
+      assign off_cents = 0
     endif
     if off_cents > original_cents
       assign off_cents = original_cents
@@ -134,7 +141,7 @@
   "name": "Bundle offer",
   "target": "section",
   "stylesheet": "bundle-picker.css",
-  "javascript": "bundle-picker.js",
+  "javascript": "bundlebee-core.js",
   "enabled_on": {
     "templates": ["product"]
   }

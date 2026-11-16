@@ -57,3 +57,22 @@ export async function getDiscountStatus(admin: AdminGraphql, discountId: string 
     return MISSING;
   }
 }
+
+const RANK: Record<DiscountState, number> = { ACTIVE: 3, SCHEDULED: 2, EXPIRED: 1, MISSING: 0 };
+
+/**
+ * The status of all of BundleBee's discounts together: the best state any of them is in, the total
+ * times applied, and whether any of them has recorded an error.
+ */
+export async function getDiscountsStatus(admin: AdminGraphql, discountIds: readonly string[]): Promise<DiscountStatus> {
+  if (discountIds.length === 0) return MISSING;
+  const all = await Promise.all(discountIds.map((id) => getDiscountStatus(admin, id)));
+  return all.reduce<DiscountStatus>(
+    (total, item) => ({
+      state: RANK[item.state] > RANK[total.state] ? item.state : total.state,
+      timesUsed: total.timesUsed + item.timesUsed,
+      hasErrors: total.hasErrors || item.hasErrors,
+    }),
+    MISSING,
+  );
+}

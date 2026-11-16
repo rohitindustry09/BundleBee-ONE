@@ -1,93 +1,137 @@
-import type { TierDraft } from "./offer-draft";
-import type { DiscountKind } from "./offers";
+import type { OfferInput } from "./offer-form";
+import type { OfferType } from "./offers";
 
-export interface QuantityTemplate {
+export interface OfferTemplate {
   id: string;
+  type: OfferType;
   name: string;
   description: string;
-  tiers: TierDraft[];
-}
-
-/** Ready-made tier ladders for the most common quantity-break shapes. */
-export const QUANTITY_TEMPLATES: readonly QuantityTemplate[] = [
-  {
-    id: "volume",
-    name: "Quantity breaks",
-    description: "A better price the more a shopper buys: 2+ saves 10%, 4+ saves 20%.",
-    tiers: [
-      { quantity: "2", kind: "percent", value: "10" },
-      { quantity: "4", kind: "percent", value: "20" },
-    ],
-  },
-  {
-    id: "bogo1",
-    name: "Buy 1, get 1 free",
-    description: "Two for the price of one (50% off from quantity 2).",
-    tiers: [{ quantity: "2", kind: "percent", value: "50" }],
-  },
-  {
-    id: "bogo23",
-    name: "Buy 2, get 3 free",
-    description: "Five for the price of two (60% off from quantity 5).",
-    tiers: [{ quantity: "5", kind: "percent", value: "60" }],
-  },
-  {
-    id: "blank-quantity",
-    name: "Start from scratch",
-    description: "Choose your own quantities and discounts.",
-    tiers: [{ quantity: "2", kind: "percent", value: "10" }],
-  },
-];
-
-export interface BundleTemplate {
-  id: string;
-  name: string;
-  description: string;
-  kind: DiscountKind;
-  value: string;
+  /** Values a new offer of this type starts with. */
+  input: OfferInput;
+  /** Templates that are shown but cannot be started yet. */
   available: boolean;
 }
 
-/** Bundle starting points. Some mirror Kaching's menu but aren't built yet — shown, not hidden. */
-export const BUNDLE_TEMPLATES: readonly BundleTemplate[] = [
+export const TYPE_LABEL: Record<OfferType, string> = {
+  quantity: "Quantity breaks",
+  bundle: "Fixed bundle",
+  bogo: "Buy X get Y",
+  mix_match: "Mix and match",
+  fbt: "Frequently bought together",
+  gift: "Free gift",
+  checkbox_upsell: "Checkbox upsell",
+};
+
+const tier = (quantity: number, kind: string, value: number) => ({ quantity, kind, value, label: "" });
+
+/** Ready-made starting points. The input only sets what differs from a blank offer of the type. */
+export const TEMPLATES: readonly OfferTemplate[] = [
+  {
+    id: "volume",
+    type: "quantity",
+    name: "Volume discount",
+    description: "A better price the more a shopper buys: 2+ saves 10%, 4+ saves 20%.",
+    input: { tiers: [tier(2, "percent", 10), tier(4, "percent", 20)] },
+    available: true,
+  },
+  {
+    id: "bogo1",
+    type: "bogo",
+    name: "Buy 1, get 1 free",
+    description: "Every second item is free.",
+    input: { title: "Buy 1, get 1 free", buyQuantity: 1, getQuantity: 1, reward: { kind: "free", value: 0 } },
+    available: true,
+  },
+  {
+    id: "bogo23",
+    type: "bogo",
+    name: "Buy 2, get 3 free",
+    description: "Five for the price of two.",
+    input: { title: "Buy 2, get 3 free", buyQuantity: 2, getQuantity: 3, reward: { kind: "free", value: 0 } },
+    available: true,
+  },
+  {
+    id: "bogo-half",
+    type: "bogo",
+    name: "Buy 1, get 1 half off",
+    description: "The second item is 50% off.",
+    input: { title: "Buy 1, get 1 half off", buyQuantity: 1, getQuantity: 1, reward: { kind: "percent", value: 50 } },
+    available: true,
+  },
+  {
+    id: "fixed-price-tiers",
+    type: "quantity",
+    name: "Multi-buy price",
+    description: "A set price for a group: 3 for a fixed amount.",
+    input: { tiers: [tier(3, "fixed_price", 50)] },
+    available: true,
+  },
   {
     id: "complete",
+    type: "bundle",
     name: "Complete the bundle",
     description: "One main product, plus the products it's sold with, at one bundle price.",
-    kind: "percent",
-    value: "15",
+    input: { title: "Complete the bundle", kind: "percent", value: 15 },
+    available: true,
+  },
+  {
+    id: "mix-3",
+    type: "mix_match",
+    name: "Mix any 3",
+    description: "Shoppers choose any 3 from a set and save.",
+    input: { title: "Mix any 3 and save", choose: 3, kind: "percent", value: 15 },
+    available: true,
+  },
+  {
+    id: "fbt",
+    type: "fbt",
+    name: "Frequently bought together",
+    description: "Suggest products with the one on the page, with a discount when all are bought.",
+    input: { title: "Frequently bought together", kind: "percent", value: 10 },
+    available: true,
+  },
+  {
+    id: "free-gift",
+    type: "gift",
+    name: "Free gift over an amount",
+    description: "A free product is added when the cart reaches an amount.",
+    input: { title: "Free gift", trigger: { kind: "subtotal", value: 75 } },
+    available: true,
+  },
+  {
+    id: "checkbox",
+    type: "checkbox_upsell",
+    name: "Checkbox upsell",
+    description: "One tick adds a second product at a special price.",
+    input: { title: "Add-on", label: "Add this to your order", reward: { kind: "percent", value: 20 } },
     available: true,
   },
   {
     id: "build-a-box",
+    type: "mix_match",
     name: "Build a box",
     description: "Let shoppers fill a box from a set of products themselves.",
-    kind: "percent",
-    value: "15",
+    input: {},
     available: false,
   },
   {
     id: "subscription",
+    type: "bundle",
     name: "Subscription box",
     description: "A bundle that renews on a schedule.",
-    kind: "percent",
-    value: "15",
+    input: {},
     available: false,
   },
   {
     id: "progressive-gifts",
+    type: "gift",
     name: "Progressive gifts",
-    description: "Unlock a free gift the more a shopper adds to their bundle.",
-    kind: "percent",
-    value: "15",
+    description: "Unlock more gifts the more a shopper spends.",
+    input: {},
     available: false,
   },
 ];
 
-export function findQuantityTemplate(id: string | null): QuantityTemplate | null {
-  return QUANTITY_TEMPLATES.find((template) => template.id === id) ?? null;
-}
-
-export function findBundleTemplate(id: string | null): BundleTemplate | null {
-  return BUNDLE_TEMPLATES.find((template) => template.id === id && template.available) ?? null;
+export function findTemplate(id: string | null): OfferTemplate | null {
+  return TEMPLATES.find((template) => template.id === id && template.available) ?? null;
 }

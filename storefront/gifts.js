@@ -1,0 +1,154 @@
+// ---- free gifts ----------------------------------------------------------------------------
+
+var gifts = null;
+var giftBar = null;
+var syncing = false;
+var syncAgain = false;
+var syncTimer = 0;
+
+function readGifts() {
+  var node = document.querySelector("script[data-bundlebee-gifts]");
+  if (!node) return null;
+  try {
+    var list = JSON.parse(node.textContent || "[]");
+    return Array.isArray(list) && list.length ? { list: list, node: node } : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function ensureBar(node) {
+  if (node.getAttribute("data-bar") !== "true") return null;
+  var bar = document.createElement("div");
+  bar.className = "bundlebee-gift-bar bundlebee-gift-bar--" + (node.getAttribute("data-position") === "top" ? "top" : "bottom");
+  bar.setAttribute("role", "status");
+  bar.hidden = true;
+  document.body.appendChild(bar);
+  return bar;
+}
+
+function reached(gift, subtotal, quantity) {
+  if (gift.kind === "quantity") return quantity >= gift.value;
+  return subtotal >= Math.round(gift.value * 100 * currencyRate());
+}
+
+/** One pass: add or remove gift lines to match the cart. Returns true when the cart was changed. */
+function syncOnce(cart) {
+  var paidSubtotal = 0;
+  var paidQuantity = 0;
+  cart.items.forEach(function (item) {
+    if (!(item.properties && item.properties[REF])) {
+      paidSubtotal += item.original_line_price;
+      paidQuantity += item.quantity;
+    }
+  });
+
+  var work = [];
+  gifts.list.forEach(function (gift) {
+    var lines = cart.items.filter(function (item) {
+      return item.properties && item.properties[REF] === gift.id && String(item.variant_id) === String(gift.variant);
+    });
+    var qualifies = paidQuantity > 0 && reached(gift, paidSubtotal, paidQuantity);
+    if (qualifies && lines.length === 0) {
+      var properties = {};
+      properties[REF] = gift.id;
+      work.push(addToCart([{ id: Number(gift.variant), quantity: gift.quantity, properties: properties }]));
+    } else if (!qualifies) {
+      lines.forEach(function (line) {
+        work.push(post("/cart/change.js", { id: line.key, quantity: 0 }));
+      });
+    } else if (lines.length > 0 && lines[0].quantity !== gift.quantity) {
+      work.push(post("/cart/change.js", { id: lines[0].key, quantity: gift.quantity }));
+    }
+  });
+
+  drawBar(cart, paidSubtotal, paidQuantity);
+  return work.length ? Promise.all(work).then(function () { return true; }) : Promise.resolve(false);
+}
+
+function drawBar(cart, subtotal, quantity) {
+  if (!giftBar) return;
+  var format = gifts.node.getAttribute("data-money-format") || "";
+  var more = gifts.node.getAttribute("data-more") || "";
+  var done = gifts.node.getAttribute("data-done") || "";
+  var next = gifts.list.filter(function (gift) {
+    return quantity === 0 || !reached(gift, subtotal, quantity);
+  })[0];
+  if (!next) {
+    giftBar.textContent = done.replace("[gift]", gifts.list[0].name);
+    giftBar.classList.add("is-done");
+    giftBar.hidden = false;
+    return;
+  }
+  giftBar.classList.remove("is-done");
+  var left = next.kind === "quantity"
+    ? String(Math.max(0, next.value - quantity))
+    : formatMoney(Math.max(0, Math.round(next.value * 100 * currencyRate()) - subtotal), format);
+  giftBar.textContent = more.replace("[amount]", left).replace("[gift]", next.name);
+  giftBar.hidden = false;
+  void cart;
+}
+
+function syncGifts(depth) {
+  if (!gifts) return;
+  if (syncing) {
+    syncAgain = true;
+    return;
+  }
+  syncing = true;
+  getCart()
+    .then(syncOnce)
+    .then(function (changed) {
+      return changed ? announceCartChange().then(function () { return true; }) : false;
+    })
+    .catch(function () {
+      return false;
+    })
+    .then(function (changed) {
+      syncing = false;
+      // A change can unlock something else, so look once more (a few times at most).
+      if ((changed || syncAgain) && (depth || 0) < 3) {
+        syncAgain = false;
+        syncGifts((depth || 0) + 1);
+      }
+      syncAgain = false;
+    });
+}
+
+function scheduleSync() {
+  window.clearTimeout(syncTimer);
+  syncTimer = window.setTimeout(function () {
+    syncGifts(0);
+  }, 300);
+}
+
+function watchCartTraffic() {
+  if (nativeFetch) {
+    window.fetch = function (input) {
+      var url = typeof input === "string" ? input : input && input.url ? input.url : "";
+      var result = nativeFetch.apply(window, arguments);
+      if (CART_CHANGE.test(url)) result.then(scheduleSync, function () {});
+      return result;
+    };
+  }
+  var open = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function (method, url) {
+    if (typeof url === "string" && CART_CHANGE.test(url)) {
+      this.addEventListener("loadend", scheduleSync);
+    }
+    return open.apply(this, arguments);
+  };
+}
+
+function initGifts() {
+  gifts = readGifts();
+  if (!gifts) return;
+  giftBar = ensureBar(gifts.node);
+  watchCartTraffic();
+  syncGifts(0);
+  window.addEventListener("pageshow", scheduleSync);
+}
+
+
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initGifts);
+else initGifts();

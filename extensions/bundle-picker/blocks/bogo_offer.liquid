@@ -1,0 +1,161 @@
+{%- comment -%}
+  Buy X, get Y. On the page of a product the deal buys, shows the deal and lets the shopper take it.
+  Same product as the reward: two choices (buy X, or buy X and get Y), which set the theme's own
+  quantity, so the theme's own Add to cart button adds them. A different product as the reward: a
+  tick box that adds it alongside. The discount itself is applied by the checkout Function.
+{%- endcomment -%}
+{%- liquid
+  assign offer = null
+  assign offers = app.metafields.bundlebee.offers.value
+  assign products = app.metafields.bundlebee.products.value
+  assign anchor_id = 'gid://shopify/Product/' | append: product.id
+
+  if offers.offers
+    for candidate in offers.offers
+      if candidate.type == 'bogo' and candidate.enabled != false and candidate.buyProductIds contains anchor_id
+        assign offer = candidate
+        break
+      endif
+    endfor
+  endif
+-%}
+
+{%- if offer -%}
+  {%- liquid
+    assign unit_cents = product.selected_or_first_available_variant.price
+    assign reward = offer.reward
+    assign same_product = true
+    if offer.getProductIds.size > 0
+      assign same_product = false
+    endif
+
+    comment
+      What one reward item costs after the reward, and the words for it.
+    endcomment
+    assign reward_each_cents = 0
+    assign reward_words = ''
+    if reward.kind == 'free'
+      assign reward_each_cents = 0
+      assign reward_words = 'bundlebee.free' | t
+    elsif reward.kind == 'percent'
+      assign reward_each_cents = 100 | minus: reward.value | times: unit_cents | divided_by: 100.0 | round
+      assign reward_words = reward.value | append: '% ' | append: 'bundlebee.off' | t
+    elsif reward.kind == 'amount'
+      assign off_each = reward.value | times: 100 | round
+      if off_each > unit_cents
+        assign off_each = unit_cents
+      endif
+      assign reward_each_cents = unit_cents | minus: off_each
+      assign reward_words = 'bundlebee.save' | t
+    else
+      assign reward_each_cents = reward.value | times: 100 | round
+      if reward_each_cents > unit_cents
+        assign reward_each_cents = unit_cents
+      endif
+      assign reward_words = 'bundlebee.for' | t
+    endif
+  -%}
+  <div class="bundlebee-offer" data-bundlebee-quantity-offer {{ block.shopify_attributes }}>
+    <p class="bundlebee-offer__divider"><span>{{ offer.title | escape }}</span></p>
+    {%- if same_product -%}
+      {%- liquid
+        assign buy_total = unit_cents | times: offer.buyQuantity
+        assign set_quantity = offer.buyQuantity | plus: offer.getQuantity
+        assign set_gross = unit_cents | times: set_quantity
+        assign reward_units_cents = reward_each_cents | times: offer.getQuantity
+        assign set_total = buy_total | plus: reward_units_cents
+      -%}
+      <div class="bundlebee-offer__choices" role="radiogroup" aria-label="{{ offer.title | escape }}">
+        <label class="bundlebee-offer__option">
+          <input type="radio" class="bundlebee-offer__radio" name="bundlebee-bogo-{{ block.id }}" data-bundlebee-quantity="{{ offer.buyQuantity }}">
+          <span class="bundlebee-offer__option-main">
+            <span class="bundlebee-offer__option-title">{{ 'bundlebee.buy' | t }} {{ offer.buyQuantity }}</span>
+            <span class="bundlebee-offer__option-sub">{{ 'bundlebee.standard_price' | t }}</span>
+          </span>
+          <span class="bundlebee-offer__option-price">{{ buy_total | money }}</span>
+        </label>
+        <label class="bundlebee-offer__option bundlebee-offer__option--highlight is-selected">
+          <input type="radio" class="bundlebee-offer__radio" name="bundlebee-bogo-{{ block.id }}" data-bundlebee-quantity="{{ set_quantity }}" checked>
+          <span class="bundlebee-offer__option-main">
+            <span class="bundlebee-offer__option-title">
+              {{ 'bundlebee.buy' | t }} {{ offer.buyQuantity }}, {{ 'bundlebee.get' | t }} {{ offer.getQuantity }} {{ reward_words }}
+              {%- if set_gross > set_total -%}
+                <span class="bundlebee-offer__pill">{{ 'bundlebee.save' | t }} {{ set_gross | minus: set_total | money }}</span>
+              {%- endif -%}
+            </span>
+          </span>
+          <span class="bundlebee-offer__option-price">
+            {{ set_total | money }}
+            {%- if set_gross > set_total -%}
+              <s class="bundlebee-offer__option-was">{{ set_gross | money }}</s>
+            {%- endif -%}
+          </span>
+        </label>
+      </div>
+    {%- else -%}
+      {%- liquid
+        assign get_id = offer.getProductIds | first
+        assign get_info = products[get_id]
+        assign get_price = get_info.priceCents
+        assign get_each_cents = get_price
+        if reward.kind == 'free'
+          assign get_each_cents = 0
+        elsif reward.kind == 'percent'
+          assign get_each_cents = 100 | minus: reward.value | times: get_price | divided_by: 100.0 | round
+        elsif reward.kind == 'amount'
+          assign get_off = reward.value | times: 100 | round
+          if get_off > get_price
+            assign get_off = get_price
+          endif
+          assign get_each_cents = get_price | minus: get_off
+        else
+          assign get_each_cents = reward.value | times: 100 | round
+          if get_each_cents > get_price
+            assign get_each_cents = get_price
+          endif
+        endif
+      -%}
+      {%- if get_info.variantId != blank -%}
+        <label class="bundlebee-offer__option bundlebee-offer__option--highlight is-selected bundlebee-bogo__extra">
+          <input
+            type="checkbox"
+            class="bundlebee-offer__radio"
+            data-bundlebee-add-items='[{"id":"{{ get_info.variantId }}","quantity":{{ offer.getQuantity }}}]'
+            checked
+          >
+          {%- if get_info.image != blank -%}
+            <img class="bundlebee-fbt__image" src="{{ get_info.image }}" width="48" height="48" alt="" loading="lazy">
+          {%- endif -%}
+          <span class="bundlebee-offer__option-main">
+            <span class="bundlebee-offer__option-title">
+              {{ 'bundlebee.get' | t }} {{ offer.getQuantity }} &times; {{ get_info.title | escape }} {{ reward_words }}
+            </span>
+            <span class="bundlebee-offer__option-sub">{{ 'bundlebee.with_purchase' | t: count: offer.buyQuantity }}</span>
+          </span>
+          <span class="bundlebee-offer__option-price">
+            {{ get_each_cents | times: offer.getQuantity | money }}
+            {%- if get_price > get_each_cents -%}
+              <s class="bundlebee-offer__option-was">{{ get_price | times: offer.getQuantity | money }}</s>
+            {%- endif -%}
+          </span>
+        </label>
+      {%- endif -%}
+    {%- endif -%}
+  </div>
+{%- elsif request.design_mode -%}
+  <p class="bundlebee-offer__hint" {{ block.shopify_attributes }}>
+    {{ 'bundlebee.bogo_editor_hint' | t }}
+  </p>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Buy X get Y",
+  "target": "section",
+  "stylesheet": "bundle-picker.css",
+  "javascript": "bundlebee-core.js",
+  "enabled_on": {
+    "templates": ["product"]
+  }
+}
+{% endschema %}
