@@ -45,7 +45,7 @@ describe("quantity breaks", () => {
   test("the highest tier reached gives its discount on every item", () => {
     const result = calcDiscounts([line("a", P1, 4, 10)], config(quantity()));
     expect(result).toEqual([
-      { lineId: "a", quantity: 4, kind: "percent", value: 20, each: true, message: "Buy more: Buy 4, save 20%", offerId: "q1" },
+      { lineId: "a", quantity: 4, kind: "percent", value: 20, each: true, message: "Buy 4, save 20%", offerId: "q1" },
     ]);
   });
 

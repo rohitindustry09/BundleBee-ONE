@@ -36,6 +36,8 @@ export interface BundleOffer {
   title: string;
   enabled: boolean;
   items: BundleItem[];
+  /** One of items[].productId: whose product page shows this bundle. */
+  anchorProductId: string;
   kind: DiscountKind;
   /** A percentage off the bundle's products, or an amount off each whole bundle. */
   value: number;
@@ -147,7 +149,11 @@ export function cleanOffer(input: unknown): Offer | null {
     const kind = kindOf(input.kind);
     const value = kind ? cleanValue(kind, input.value) : null;
     if (items.length < 2 || kind === null || value === null) return null;
-    return { id, type: "bundle", title, enabled, items, kind, value };
+    // The anchor must be one of the bundle's own products; otherwise the first product is used,
+    // so a bad or missing anchor never breaks the offer.
+    const given = typeof input.anchorProductId === "string" ? input.anchorProductId : null;
+    const anchorProductId = items.some((item) => item.productId === given) ? (given as string) : items[0]!.productId;
+    return { id, type: "bundle", title, enabled, items, anchorProductId, kind, value };
   }
   return null;
 }

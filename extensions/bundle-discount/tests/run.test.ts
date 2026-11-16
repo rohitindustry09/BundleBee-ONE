@@ -52,7 +52,7 @@ describe("the discount Function", () => {
     expect(candidatesOf(result)).toEqual([
       {
         targets: [{ cartLine: { id: "a", quantity: 3 } }],
-        message: "Buy more: Buy 2, save 10%",
+        message: "Buy 2, save 10%",
         value: { percentage: { value: "10" } },
       },
     ]);

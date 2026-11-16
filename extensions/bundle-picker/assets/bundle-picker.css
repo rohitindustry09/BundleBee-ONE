@@ -1,0 +1,88 @@
+.bundlebee-offer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 8px;
+  font-family: inherit;
+}
+
+.bundlebee-offer__title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.bundlebee-offer__items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bundlebee-offer__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bundlebee-offer__item-image {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.bundlebee-offer__item-title {
+  font-size: 0.9em;
+}
+
+.bundlebee-offer__price {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+}
+
+.bundlebee-offer__price-now {
+  font-size: 1.15em;
+  font-weight: 600;
+}
+
+.bundlebee-offer__price-was {
+  color: rgba(0, 0, 0, 0.5);
+  text-decoration: line-through;
+}
+
+.bundlebee-offer__add {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 6px;
+  background: #111;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bundlebee-offer__add:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.bundlebee-offer__error {
+  margin: 0;
+  color: #c0392b;
+  font-size: 0.85em;
+}
+
+.bundlebee-offer__hint {
+  padding: 12px;
+  border: 1px dashed rgba(0, 0, 0, 0.2);
+  border-radius: 6px;
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 0.9em;
+}

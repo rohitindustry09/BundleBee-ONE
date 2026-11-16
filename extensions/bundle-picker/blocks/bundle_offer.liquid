@@ -1,0 +1,90 @@
+{%- comment -%}
+  "Complete the bundle" picker for a product page. Shows only when the current product is the main
+  product (the "anchor") of a bundle group set up in the BundleBee app: lists the products it's
+  bundled with, the price with the discount applied, and a button that adds the whole bundle to the
+  cart in one go.
+{%- endcomment -%}
+{%- liquid
+  assign bundle = null
+  assign offers = app.metafields.bundlebee.offers.value
+  assign products = app.metafields.bundlebee.products.value
+  assign anchor_id = 'gid://shopify/Product/' | append: product.id
+
+  if offers.offers
+    for candidate in offers.offers
+      if candidate.type == 'bundle' and candidate.enabled != false and candidate.anchorProductId == anchor_id
+        assign bundle = candidate
+        break
+      endif
+    endfor
+  endif
+-%}
+
+{%- if bundle -%}
+  {%- liquid
+    assign original_cents = 0
+    for item in bundle.items
+      assign info = products[item.productId]
+      assign line_cents = info.priceCents | times: item.quantity
+      assign original_cents = original_cents | plus: line_cents
+    endfor
+    if bundle.kind == 'percent'
+      assign off_cents = original_cents | times: bundle.value | divided_by: 100.0 | round
+    else
+      assign off_cents = bundle.value | times: 100 | round
+    endif
+    if off_cents > original_cents
+      assign off_cents = original_cents
+    endif
+    assign bundle_price_cents = original_cents | minus: off_cents
+
+    assign offer_title = bundle.title
+    if offer_title == blank
+      assign offer_title = 'bundlebee.default_title' | t
+    endif
+  -%}
+  <div class="bundlebee-offer" {{ block.shopify_attributes }}>
+    <p class="bundlebee-offer__title">{{ offer_title | escape }}</p>
+    <ul class="bundlebee-offer__items">
+      {%- for item in bundle.items -%}
+        {%- assign info = products[item.productId] -%}
+        {%- if info -%}
+          <li class="bundlebee-offer__item" data-bundlebee-variant="{{ info.variantId }}" data-bundlebee-quantity="{{ item.quantity }}">
+            {%- if info.image != blank -%}
+              <img class="bundlebee-offer__item-image" src="{{ info.image }}" width="48" height="48" alt="" loading="lazy">
+            {%- endif -%}
+            <span class="bundlebee-offer__item-title">
+              {%- if item.quantity > 1 -%}{{ item.quantity }} &times; {%- endif -%}{{ info.title | escape }}
+            </span>
+          </li>
+        {%- endif -%}
+      {%- endfor -%}
+    </ul>
+    <p class="bundlebee-offer__price">
+      <span class="bundlebee-offer__price-now">{{ bundle_price_cents | money }}</span>
+      {%- if off_cents > 0 -%}
+        <span class="bundlebee-offer__price-was">{{ original_cents | money }}</span>
+      {%- endif -%}
+    </p>
+    <button type="button" class="bundlebee-offer__add" data-bundlebee-add>
+      {{ 'bundlebee.add_to_cart' | t }}
+    </button>
+    <p class="bundlebee-offer__error" data-bundlebee-error hidden>{{ 'bundlebee.add_error' | t }}</p>
+  </div>
+{%- elsif request.design_mode -%}
+  <p class="bundlebee-offer__hint" {{ block.shopify_attributes }}>
+    {{ 'bundlebee.editor_hint' | t }}
+  </p>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Bundle offer",
+  "target": "section",
+  "stylesheet": "bundle-picker.css",
+  "javascript": "bundle-picker.js",
+  "enabled_on": {
+    "templates": ["product"]
+  }
+}
+{% endschema %}

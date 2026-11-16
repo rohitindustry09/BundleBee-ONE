@@ -1,0 +1,8 @@
+{
+  "bundlebee": {
+    "default_title": "Complete the bundle",
+    "add_to_cart": "Add bundle to cart",
+    "add_error": "Could not add the bundle. Please try again.",
+    "editor_hint": "No bundle is set up for this product yet. Create one in the BundleBee app, under Bundle groups, with this product chosen as the main product."
+  }
+}

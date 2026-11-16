@@ -58,7 +58,7 @@ function pretendStore(options: { discountId?: string; setFailsOnDiscount?: boole
                 title: `Product ${id.split("/").pop()}`,
                 handle: `product-${id.split("/").pop()}`,
                 featuredMedia: { preview: { image: { url: "https://cdn.example/p.png" } } },
-                variants: { nodes: [{ id: "gid://shopify/ProductVariant/77", availableForSale: true }] },
+                variants: { nodes: [{ id: "gid://shopify/ProductVariant/77", availableForSale: true, price: "19.99" }] },
               })),
             },
           }),
@@ -126,6 +126,7 @@ describe("saveOffers", () => {
       title: "Product 1",
       handle: "product-1",
       variantId: "77",
+      priceCents: 1999,
       available: true,
     });
   });

@@ -1,18 +1,16 @@
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useFetcher, useLoaderData, useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
-import { productIdsOf } from "../lib/offer-products";
 import { tierLabel } from "../lib/offers";
-import type { Offer } from "../lib/offers";
-import { fetchProductInfo, getOffers, saveOffers } from "../services/offers.server";
+import type { Offer, QuantityOffer } from "../lib/offers";
+import { getOffers, saveOffers } from "../services/offers.server";
 import { authenticate } from "../shopify.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin } = await authenticate.admin(request);
   const config = await getOffers(admin);
-  const products = await fetchProductInfo(admin, productIdsOf(config.offers)).catch(() => ({}));
-  const titles = Object.fromEntries(Object.entries(products).map(([id, product]) => [id, product.title]));
-  return { offers: config.offers, titles };
+  const offers = config.offers.filter((offer): offer is QuantityOffer => offer.type === "quantity");
+  return { offers };
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
@@ -35,26 +33,21 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   }
 };
 
-function summary(offer: Offer, titles: Record<string, string>): string {
-  if (offer.type === "quantity") {
-    const tiers = offer.tiers.map((tier) => tierLabel(tier)).join(", ");
-    return `${offer.productIds.length} product${offer.productIds.length === 1 ? "" : "s"}: ${tiers}`;
-  }
-  const names = offer.items.map((item) => `${item.quantity > 1 ? `${item.quantity} × ` : ""}${titles[item.productId] ?? "A product"}`);
-  const discount = offer.kind === "percent" ? `${offer.value}% off` : `${offer.value} off each bundle`;
-  return `${names.join(" + ")}: ${discount}`;
+function summary(offer: QuantityOffer): string {
+  const tiers = offer.tiers.map((tier) => tierLabel(tier)).join(", ");
+  return `${offer.productIds.length} product${offer.productIds.length === 1 ? "" : "s"}: ${tiers}`;
 }
 
 export default function Offers() {
-  const { offers, titles } = useLoaderData<typeof loader>();
+  const { offers } = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
   const busy = fetcher.state !== "idle";
   const error = fetcher.data && !fetcher.data.ok ? fetcher.data.message : null;
 
   return (
-    <s-page heading="Offers">
+    <s-page heading="Quantity breaks">
       <s-button slot="primary-action" variant="primary" href="/app/offers/new">
-        Create offer
+        Create quantity break
       </s-button>
 
       {error && <s-banner tone="critical" heading="Could not save">{error}</s-banner>}
@@ -62,13 +55,14 @@ export default function Offers() {
       {offers.length === 0 ? (
         <s-section>
           <s-stack gap="base">
-            <s-heading>No offers yet</s-heading>
+            <s-heading>No quantity breaks yet</s-heading>
             <s-paragraph>
-              Make a quantity break (&quot;buy 3, save 15%&quot;) or a bundle (&quot;buy these together, save 10%&quot;).
-              The discount is applied in the cart and at checkout.
+              Give shoppers a better price the more they buy of a product (&quot;buy 3, save 15%&quot;). The discount
+              is applied in the cart and at checkout. Looking for bundles instead? See{" "}
+              <s-link href="/app/bundles">Bundle groups</s-link>.
             </s-paragraph>
             <s-stack direction="inline">
-              <s-button variant="primary" href="/app/offers/new">Create your first offer</s-button>
+              <s-button variant="primary" href="/app/offers/new">Create your first quantity break</s-button>
             </s-stack>
           </s-stack>
         </s-section>
@@ -77,7 +71,6 @@ export default function Offers() {
           <s-table>
             <s-table-header-row>
               <s-table-header listSlot="primary">Offer</s-table-header>
-              <s-table-header>Type</s-table-header>
               <s-table-header>Status</s-table-header>
               <s-table-header>Actions</s-table-header>
             </s-table-header-row>
@@ -87,10 +80,9 @@ export default function Offers() {
                   <s-table-cell>
                     <s-stack gap="small-200">
                       <s-link href={`/app/offers/${offer.id}`}>{offer.title}</s-link>
-                      <s-text color="subdued">{summary(offer, titles)}</s-text>
+                      <s-text color="subdued">{summary(offer)}</s-text>
                     </s-stack>
                   </s-table-cell>
-                  <s-table-cell>{offer.type === "quantity" ? "Quantity break" : "Bundle"}</s-table-cell>
                   <s-table-cell>
                     <s-badge tone={offer.enabled ? "success" : "neutral"}>{offer.enabled ? "On" : "Off"}</s-badge>
                   </s-table-cell>

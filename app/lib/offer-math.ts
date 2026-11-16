@@ -105,14 +105,13 @@ export function calcDiscounts(lines: readonly CartLine[], config: OffersConfig):
       const units = remaining.get(line.id) ?? 0;
       if (units <= 0) continue;
       remaining.set(line.id, 0);
-      const message = offer.title ? `${offer.title}: ${tierLabel(tier)}` : tierLabel(tier);
       candidates.push({
         lineId: line.id,
         quantity: units,
         kind: tier.kind,
         value: tier.kind === "amount" ? cents(Math.min(tier.value, line.unit)) : tier.value,
         each: true,
-        message,
+        message: tierLabel(tier),
         offerId: offer.id,
       });
     }

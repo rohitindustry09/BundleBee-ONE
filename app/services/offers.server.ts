@@ -87,10 +87,10 @@ interface ProductNode {
   title: string;
   handle: string;
   featuredMedia: { preview: { image: { url: string } | null } | null } | null;
-  variants: { nodes: { id: string; availableForSale: boolean }[] };
+  variants: { nodes: { id: string; availableForSale: boolean; price: string }[] };
 }
 
-/** Names, pictures and a variant for the products the offers name, ready for the theme block. */
+/** Names, pictures, a price and a variant for the products the offers name, ready for the theme block. */
 export async function fetchProductInfo(admin: AdminGraphql, ids: string[]): Promise<Record<string, ProductInfo>> {
   if (ids.length === 0) return {};
   const data = await gql<{ nodes: (ProductNode | null)[] }>(
@@ -103,7 +103,7 @@ export async function fetchProductInfo(admin: AdminGraphql, ids: string[]): Prom
           title
           handle
           featuredMedia { preview { image { url(transform: { maxWidth: 160, maxHeight: 160 }) } } }
-          variants(first: 20) { nodes { id availableForSale } }
+          variants(first: 20) { nodes { id availableForSale price } }
         }
       }
     }`,
@@ -120,6 +120,7 @@ export async function fetchProductInfo(admin: AdminGraphql, ids: string[]): Prom
       handle: node.handle,
       image: node.featuredMedia?.preview?.image?.url ?? "",
       variantId: variant ? (variant.id.split("/").pop() ?? "") : "",
+      priceCents: variant ? Math.round(Number(variant.price) * 100) : 0,
       available: Boolean(buyable),
     };
   }
