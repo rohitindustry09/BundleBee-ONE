@@ -937,3 +937,5 @@ body {
 .bx-offers--compact .bx-offer:last-child{border-bottom:0}
 .bx-offers--compact .bx-offer-sum{display:none}
 .bx-offers--compact .bx-offer>:nth-child(1){display:none}
+
+.bx-tpl-foot svg{vertical-align:-2px;margin-left:4px}

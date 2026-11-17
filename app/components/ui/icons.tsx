@@ -98,6 +98,12 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M20 20l-4-4" />
     </>
   ),
+  "arrow-right": (
+    <>
+      <path d="M5 12h14" />
+      <path d="M13 6l6 6-6 6" />
+    </>
+  ),
   settings: (
     <>
       <circle cx="12" cy="12" r="3" />

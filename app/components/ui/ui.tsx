@@ -74,10 +74,12 @@ interface ButtonProps {
   disabled?: boolean;
   loading?: boolean;
   label?: string;
+  /** Fill the width of the space it is in. */
+  full?: boolean;
 }
 
 /** Shopify's own button, so every button in the app looks and behaves like the rest of the Shopify admin. */
-export function Button({ children, variant = "secondary", to, href, onClick, disabled, loading, label }: ButtonProps) {
+export function Button({ children, variant = "secondary", to, href, onClick, disabled, loading, label, full }: ButtonProps) {
   const polaris: "primary" | "secondary" | "tertiary" = variant === "primary" || variant === "amber" ? "primary" : variant === "ghost" || variant === "danger" ? "tertiary" : "secondary";
   const common = {
     variant: polaris,
@@ -85,6 +87,7 @@ export function Button({ children, variant = "secondary", to, href, onClick, dis
     disabled: disabled || undefined,
     loading: loading || undefined,
     accessibilityLabel: label,
+    inlineSize: full ? ("fill" as const) : undefined,
   };
   if (to) {
     return (
