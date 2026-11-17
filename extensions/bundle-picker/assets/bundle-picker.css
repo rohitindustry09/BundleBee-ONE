@@ -471,7 +471,7 @@ a.bundlebee-fbt__title:hover {
   animation: bb-bump 0.35s var(--bb-ease);
 }
 
-.bundlebee-fbt__add {
+.bundlebee-fbt__add:not(.bundlebee-fbt__add--themed) {
   position: relative;
   overflow: hidden;
   min-height: 48px;
@@ -486,12 +486,12 @@ a.bundlebee-fbt__title:hover {
   transition: filter 0.2s ease, transform 0.15s ease, background-color 0.3s ease;
 }
 
-.bundlebee-fbt__add:hover:not(:disabled) {
+.bundlebee-fbt__add:not(.bundlebee-fbt__add--themed):hover:not(:disabled) {
   filter: brightness(1.08);
 }
 
 /* A soft sheen that sweeps across the button on hover. */
-.bundlebee-fbt__add::after {
+.bundlebee-fbt__add:not(.bundlebee-fbt__add--themed)::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -499,12 +499,12 @@ a.bundlebee-fbt__title:hover {
   transform: translateX(-120%);
 }
 
-.bundlebee-fbt__add:hover:not(:disabled)::after {
+.bundlebee-fbt__add:not(.bundlebee-fbt__add--themed):hover:not(:disabled)::after {
   transform: translateX(120%);
   transition: transform 0.7s ease;
 }
 
-.bundlebee-fbt__add.is-added {
+.bundlebee-fbt__add:not(.bundlebee-fbt__add--themed).is-added {
   background: #1a7f37;
   animation: bb-pop 0.4s var(--bb-ease);
 }
@@ -853,4 +853,10 @@ a.bundlebee-fbt__title:hover {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* A button wearing the theme's own button classes only needs to fill the width and keep clear of the list. */
+.bundlebee-fbt__add--themed {
+  width: 100%;
+  margin-top: 4px;
 }

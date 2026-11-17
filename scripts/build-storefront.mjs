@@ -19,7 +19,7 @@ const BUNDLES = {
     source: "core",
   },
   "bundlebee-fbt.js": {
-    helpers: ["constants", "each", "isCartForm", "formatMoney", "currencyRate", "post", "getCart", "announceCartChange", "addToCart"],
+    helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeVariant", "formatMoney", "currencyRate", "post", "getCart", "announceCartChange", "addToCart"],
     source: "fbt",
   },
   "bundlebee-mix.js": {

@@ -13,6 +13,24 @@ for (var i = 0; i < list.length; i += 1) run(list[i], i);
 function isCartForm(form) {
 return form instanceof HTMLFormElement && ADD_TO_CART_FORM.test(form.getAttribute("action") || "");
 }
+function themeFields(name) {
+var found = [];
+var inputs = document.querySelectorAll('[name="' + name + '"]');
+for (var i = 0; i < inputs.length; i += 1) {
+if (inputs[i].form && isCartForm(inputs[i].form)) found.push(inputs[i]);
+}
+return found;
+}
+function setField(field, value) {
+field.value = String(value);
+field.dispatchEvent(new Event("input", { bubbles: true }));
+field.dispatchEvent(new Event("change", { bubbles: true }));
+}
+function setThemeVariant(variantId) {
+themeFields("id").forEach(function (field) {
+setField(field, variantId);
+});
+}
 function formatMoney(cents, format) {
 var shopify = window.Shopify;
 if (shopify && typeof shopify.formatMoney === "function") {
@@ -172,8 +190,59 @@ if (button) button.disabled = false;
 updateFbt(root);
 });
 }
+function themeSubmit() {
+var forms = document.querySelectorAll('form[action*="/cart/add"]');
+for (var i = 0; i < forms.length; i += 1) {
+var button = forms[i].querySelector('[type="submit"], button[name="add"]');
+if (button) return button;
+}
+return null;
+}
+function addSelected(root, button) {
+var chosen = fbtItems(root).filter(function (entry) {
+return entry.on;
+});
+var main = chosen.filter(function (entry) {
+return entry.item.hasAttribute("data-main");
+})[0];
+var others = chosen
+.filter(function (entry) {
+return !entry.item.hasAttribute("data-main");
+})
+.map(function (entry) {
+return { id: entry.variant, quantity: 1 };
+});
+var themeButton = themeSubmit();
+if (!main || !themeButton || themeButton.disabled) {
+fbtAdd(
+root,
+chosen.map(function (entry) {
+return { id: entry.variant, quantity: 1 };
+}),
+button,
+);
+return;
+}
+var current = themeFields("id")[0];
+if (current && String(current.value) !== String(main.variant)) setThemeVariant(main.variant);
+button.disabled = true;
+fbtStatus(root, "", false);
+(others.length ? addToCart(others) : Promise.resolve())
+.then(function () {
+themeButton.click();
+})
+.catch(function () {
+fbtStatus(root, root.getAttribute("data-failed") || "", true);
+})
+.then(function () {
+button.disabled = false;
+});
+}
 function initFbt(root) {
 updateFbt(root);
+var themed = themeSubmit();
+var add = root.querySelector("[data-bundlebee-fbt-add]");
+if (themed && add && themed.className) add.className = themed.className + " bundlebee-fbt__add bundlebee-fbt__add--themed";
 root.addEventListener("change", function () {
 updateFbt(root);
 });
@@ -181,14 +250,7 @@ root.addEventListener("click", function (event) {
 var button = event.target.closest && event.target.closest("button");
 if (!button || !root.contains(button)) return;
 if (button.hasAttribute("data-bundlebee-fbt-add")) {
-var items = fbtItems(root)
-.filter(function (entry) {
-return entry.on;
-})
-.map(function (entry) {
-return { id: entry.variant, quantity: 1 };
-});
-fbtAdd(root, items, button);
+addSelected(root, button);
 } else if (button.hasAttribute("data-bundlebee-fbt-add-one")) {
 var li = button.closest("[data-bundlebee-fbt-item]");
 var control = li && li.querySelector("[data-bundlebee-fbt-variant]");

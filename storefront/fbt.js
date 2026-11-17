@@ -115,8 +115,71 @@ function fbtAdd(root, items, button) {
     });
 }
 
+/** The theme's own Add to cart button on its product form, or null when the page has none. */
+function themeSubmit() {
+  var forms = document.querySelectorAll('form[action*="/cart/add"]');
+  for (var i = 0; i < forms.length; i += 1) {
+    var button = forms[i].querySelector('[type="submit"], button[name="add"]');
+    if (button) return button;
+  }
+  return null;
+}
+
+/**
+ * Add the selected items the way the theme adds a product: the other products go in first, then the
+ * theme's own Add to cart button is pressed for this page's product, so the theme does whatever it
+ * always does (opens its cart drawer, shows its notice, goes to the cart) with everything already
+ * in the cart. Without a theme button on the page, the items are added directly.
+ */
+function addSelected(root, button) {
+  var chosen = fbtItems(root).filter(function (entry) {
+    return entry.on;
+  });
+  var main = chosen.filter(function (entry) {
+    return entry.item.hasAttribute("data-main");
+  })[0];
+  var others = chosen
+    .filter(function (entry) {
+      return !entry.item.hasAttribute("data-main");
+    })
+    .map(function (entry) {
+      return { id: entry.variant, quantity: 1 };
+    });
+  var themeButton = themeSubmit();
+
+  if (!main || !themeButton || themeButton.disabled) {
+    fbtAdd(
+      root,
+      chosen.map(function (entry) {
+        return { id: entry.variant, quantity: 1 };
+      }),
+      button,
+    );
+    return;
+  }
+
+  var current = themeFields("id")[0];
+  if (current && String(current.value) !== String(main.variant)) setThemeVariant(main.variant);
+  button.disabled = true;
+  fbtStatus(root, "", false);
+  (others.length ? addToCart(others) : Promise.resolve())
+    .then(function () {
+      themeButton.click();
+    })
+    .catch(function () {
+      fbtStatus(root, root.getAttribute("data-failed") || "", true);
+    })
+    .then(function () {
+      button.disabled = false;
+    });
+}
+
 function initFbt(root) {
   updateFbt(root);
+  // Look like the theme's own Add to cart button, so the card belongs on the page.
+  var themed = themeSubmit();
+  var add = root.querySelector("[data-bundlebee-fbt-add]");
+  if (themed && add && themed.className) add.className = themed.className + " bundlebee-fbt__add bundlebee-fbt__add--themed";
   root.addEventListener("change", function () {
     updateFbt(root);
   });
@@ -124,14 +187,7 @@ function initFbt(root) {
     var button = event.target.closest && event.target.closest("button");
     if (!button || !root.contains(button)) return;
     if (button.hasAttribute("data-bundlebee-fbt-add")) {
-      var items = fbtItems(root)
-        .filter(function (entry) {
-          return entry.on;
-        })
-        .map(function (entry) {
-          return { id: entry.variant, quantity: 1 };
-        });
-      fbtAdd(root, items, button);
+      addSelected(root, button);
     } else if (button.hasAttribute("data-bundlebee-fbt-add-one")) {
       var li = button.closest("[data-bundlebee-fbt-item]");
       var control = li && li.querySelector("[data-bundlebee-fbt-variant]");
