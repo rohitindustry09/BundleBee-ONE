@@ -27,6 +27,7 @@ const button = (value: string) => document.querySelector<HTMLButtonElement>(`[da
 const pressed = () => [...document.querySelectorAll("[aria-pressed=true]")].map((item) => item.getAttribute("data-bb-value"));
 
 beforeEach(() => {
+  for (const key of Object.keys(window).filter((name) => name.startsWith("__bb_"))) delete (window as unknown as Record<string, unknown>)[key];
   document.body.innerHTML = unit;
   // jsdom has no CSS.supports: a browser knows "Red" as a colour but not "Sage".
   Object.defineProperty(window, "CSS", { configurable: true, value: { supports: (_property: string, value: string) => value === "Red" } });
