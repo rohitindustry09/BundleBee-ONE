@@ -35,7 +35,7 @@ function dressSwatches() {
           return !option.disabled && parts(option)[index] === value;
         });
         if (!stocked) button.disabled = true;
-        if (colour && window.CSS && CSS.supports("color", value)) {
+        if (colour && window.CSS && window.CSS.supports("color", value)) {
           button.style.background = value;
           button.classList.add("is-dot");
           button.title = value;
