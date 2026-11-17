@@ -23,7 +23,6 @@
     "mix_title": "Mix any {{ count }}",
     "mix_lead": "Choose any {{ count }} and the discount applies at checkout.",
     "mix_more": "[have] of [need] in your mix. Add [more] more to save.",
-    "in_cart": "In your cart: [count]",
     "mix_done": "Your mix qualifies for the discount.",
     "less": "Remove one",
     "more": "Add one",

@@ -13,7 +13,7 @@ let themeRan: { quantity: string; id: string; group: string | null }[];
 
 const row = (product: number, variant: number) =>
   `<li class="bundlebee-fbt__item" data-product="${product}" data-count="0"><input type="hidden" data-bundlebee-mix-variant value="${variant}">` +
-  `<span data-bundlebee-mix-incart hidden></span>` +
+  `` +
   `<span class="bundlebee-step"><button type="button" data-bundlebee-mix-less disabled>-</button><span data-bundlebee-mix-count>0</span><button type="button" data-bundlebee-mix-more>+</button></span></li>`;
 
 const addToMockCart = (variant: number, quantity: number) => {
@@ -26,7 +26,7 @@ const addToMockCart = (variant: number, quantity: number) => {
 function page() {
   document.body.innerHTML =
     '<form action="/cart/add" method="post"><input name="id" value="11"><input name="quantity" value="1"><button type="submit" id="theme-add">Add to cart</button></form>' +
-    '<div data-bundlebee-mix data-choose="3" data-pool="1,2,3" data-current="1" data-added="Added" data-failed="Could not add" data-incart="In your cart: [count]" data-message-more="[have] of [need] in your mix. Add [more] more to save." data-message-done="Your mix qualifies for the discount.">' +
+    '<div data-bundlebee-mix data-choose="3" data-pool="1,2,3" data-current="1" data-added="Added" data-failed="Could not add" data-message-more="[have] of [need] in your mix. Add [more] more to save." data-message-done="Your mix qualifies for the discount.">' +
     '<div data-bundlebee-mix-card><span data-bundlebee-mix-bar></span><p data-bundlebee-mix-progress></p></div>' +
     `<ul>${row(1, 11)}${row(2, 22)}${row(3, 33)}</ul><p data-bundlebee-mix-status hidden></p></div>`;
   // the theme's own add: it puts this page's product in the cart, as the real one would
@@ -63,7 +63,6 @@ const press = async (selector: string, index = 0, times = 1) => {
   await settle();
 };
 const counts = () => [...document.querySelectorAll("[data-bundlebee-mix-count]")].map((node) => node.textContent);
-const inCart = () => [...document.querySelectorAll<HTMLElement>("[data-bundlebee-mix-incart]")].map((node) => (node.hidden ? "" : node.textContent));
 const words = () => document.querySelector("[data-bundlebee-mix-progress]")!.textContent;
 const bar = () => (document.querySelector("[data-bundlebee-mix-bar]") as HTMLElement).style.width;
 const addCalls = () => calls.filter((call) => call.url.includes("/cart/add.js"));
@@ -102,7 +101,6 @@ describe("the mix and match stepper only changes what is chosen on the page", ()
     expect([...document.querySelectorAll<HTMLButtonElement>("[data-bundlebee-mix-less]")].every((button) => button.disabled)).toBe(true);
     expect(words()).toBe("0 of 3 in your mix. Add 3 more to save.");
     expect(bar()).toBe("0%");
-    expect(inCart()).toEqual(["", "", ""]);
   });
 
   test("+ and - change the number, the bar and the words, and send nothing to the cart", async () => {
@@ -138,9 +136,9 @@ describe("the mix and match stepper only changes what is chosen on the page", ()
 });
 
 describe("what is already in the cart counts toward the mix", () => {
-  test("the bar starts where the cart is, and each row says how many of it are in the cart", async () => {
+  test("the bar starts where the cart is, with no extra text on the rows", async () => {
     await start([{ key: "a", variant_id: 22, product_id: 2, quantity: 1 }]);
-    expect(inCart()).toEqual(["", "In your cart: 1", ""]);
+    expect(document.body.textContent).not.toContain("In your cart");
     expect(words()).toBe("1 of 3 in your mix. Add 2 more to save.");
     expect(bar()).toBe("33%");
     // what is chosen now adds to what is already there
@@ -150,7 +148,6 @@ describe("what is already in the cart counts toward the mix", () => {
 
   test("a free gift in the cart does not count", async () => {
     await start([{ key: "g", variant_id: 33, product_id: 3, quantity: 1, properties: { _bb: "gift1" } }]);
-    expect(inCart()).toEqual(["", "", ""]);
     expect(words()).toBe("0 of 3 in your mix. Add 3 more to save.");
   });
 
@@ -161,7 +158,6 @@ describe("what is already in the cart counts toward the mix", () => {
     await press("[data-bundlebee-mix-more]", 2);
     await press("#theme-add");
     expect(counts()).toEqual(["0", "0", "0"]);
-    expect(inCart()).toEqual(["In your cart: 1", "In your cart: 1", "In your cart: 1"]);
     expect(words()).toBe("Your mix qualifies for the discount.");
     expect(bar()).toBe("100%");
   });
@@ -191,7 +187,7 @@ describe("adding happens when the theme's Add to cart is pressed", () => {
     expect(addCalls()[0]!.body.items!.map((item) => item.id)).toEqual([22, 33]);
     expect(themeRan).toEqual([]);
     expect(document.querySelector("[data-bundlebee-mix-status]")!.textContent).toBe("Added");
-    expect(inCart()).toEqual(["", "In your cart: 1", "In your cart: 1"]);
+    expect(words()).toBe("2 of 3 in your mix. Add 1 more to save.");
   });
 
   test("with only this page's product chosen, nothing is added by BundleBee: the theme adds the chosen quantity", async () => {

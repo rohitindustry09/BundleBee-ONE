@@ -126,11 +126,6 @@ each(root.querySelectorAll("li[data-product]"), function (row) {
 var count = countOf(row);
 var have = inCartOf(row);
 total += count + have;
-var note = row.querySelector("[data-bundlebee-mix-incart]");
-if (note) {
-note.hidden = have === 0;
-note.textContent = (root.getAttribute("data-incart") || "").replace("[count]", String(have));
-}
 var shown = row.querySelector("[data-bundlebee-mix-count]");
 if (shown) shown.textContent = String(count);
 var less = row.querySelector("[data-bundlebee-mix-less]");
