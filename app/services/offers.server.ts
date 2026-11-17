@@ -258,6 +258,69 @@ export async function findStrayDiscounts(admin: AdminGraphql, keep: readonly str
   }
 }
 
+export interface StoreDiscount {
+  /** The id Shopify's discount list uses. */
+  id: string;
+  title: string;
+  /** "automatic" discounts apply on their own; "code" ones need a code. */
+  how: "automatic" | "code";
+  /** BundleBee's own discount (the one the app writes its offers to). */
+  ours: boolean;
+}
+
+const KINDS = ["DiscountAutomaticApp", "DiscountAutomaticBasic", "DiscountAutomaticBxgy", "DiscountAutomaticFreeShipping", "DiscountCodeApp", "DiscountCodeBasic", "DiscountCodeBxgy", "DiscountCodeFreeShipping"];
+
+/**
+ * Every discount that is switched on in the store, so a merchant can see what else is discounting their orders
+ * (a second BundleBee discount, or one made by hand in Shopify) when a cart comes out cheaper than an offer says.
+ */
+export async function listActiveDiscounts(admin: AdminGraphql, keep: readonly string[]): Promise<StoreDiscount[]> {
+  try {
+    const data = await gql<{ discountNodes?: { nodes: { id: string; discount: { __typename: string; title?: string } }[] } }>(
+      admin,
+      `#graphql
+      query BundleBeeActiveDiscounts {
+        discountNodes(first: 50, query: "status:active") {
+          nodes {
+            id
+            discount {
+              __typename
+              ${KINDS.map((kind) => `... on ${kind} { title }`).join("\n              ")}
+            }
+          }
+        }
+      }`,
+    );
+    const keepTails = new Set(keep.map(tailOf));
+    return (data.discountNodes?.nodes ?? [])
+      .filter((node) => KINDS.includes(node.discount.__typename))
+      .map((node) => ({
+        id: node.id,
+        title: node.discount.title ?? "Untitled discount",
+        how: node.discount.__typename.startsWith("DiscountAutomatic") ? ("automatic" as const) : ("code" as const),
+        ours: keepTails.has(tailOf(node.id)),
+      }));
+  } catch {
+    return [];
+  }
+}
+
+/** Deletes one automatic discount the merchant chose. Refuses BundleBee's own and anything that is not automatic. */
+export async function deleteAutomaticDiscount(admin: AdminGraphql, id: string, keep: readonly string[]): Promise<boolean> {
+  const listed = (await listActiveDiscounts(admin, keep)).find((discount) => tailOf(discount.id) === tailOf(id));
+  if (!listed || listed.ours || listed.how !== "automatic") return false;
+  await gql(
+    admin,
+    `#graphql
+    mutation BundleBeeDeleteDiscount($id: ID!) {
+      discountAutomaticDelete(id: $id) { userErrors { field message } }
+    }`,
+    { id: `gid://shopify/DiscountAutomaticNode/${tailOf(id)}` },
+    "discountAutomaticDelete",
+  );
+  return true;
+}
+
 /** Deletes the leftovers. Never fails the caller: it only tidies. Returns how many went. */
 export async function removeStrayDiscounts(admin: AdminGraphql, keep: readonly string[]): Promise<number> {
   let removed = 0;

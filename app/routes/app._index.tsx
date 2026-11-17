@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Link, useFetcher, useLoaderData, useRevalidator, useRouteError } from "react-router";
-import { Badge, Button, Card, Notice, Page, Ring, Stat, stagger } from "../components/ui/ui";
+import { Badge, Button, Card, ConfirmDialog, Notice, Page, Ring, Stat, stagger } from "../components/ui/ui";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import type { Analytics } from "../lib/analytics";
 import { TYPE_LABEL } from "../lib/offer-templates";
@@ -10,7 +10,7 @@ import { setupProgress, setupSteps } from "../lib/setup-steps";
 import type { StepStatus } from "../lib/setup-steps";
 import { embedEditorLink } from "../lib/theme-links";
 import { offerWarnings, overlapWarnings } from "../lib/offer-health";
-import { fetchProductInfo, findStrayDiscounts, getDiscountIds, getOffers, removeStrayDiscounts, storefrontProductIds } from "../services/offers.server";
+import { deleteAutomaticDiscount, fetchProductInfo, findStrayDiscounts, getDiscountIds, getOffers, listActiveDiscounts, removeStrayDiscounts, storefrontProductIds } from "../services/offers.server";
 import { getDiscountsStatus, getPlan } from "../services/store-status.server";
 import { listThemes } from "../services/themes.server";
 import { authenticate } from "../shopify.server";
@@ -25,7 +25,12 @@ const ANALYTICS_MS = 5 * 60_000;
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { admin } = await authenticate.admin(request);
   const form = await request.formData();
-  if (form.get("intent") !== "cleanup") return { removed: 0 };
+  const intent = form.get("intent");
+  if (intent === "delete-discount") {
+    const removed = await deleteAutomaticDiscount(admin, String(form.get("id") ?? ""), await getDiscountIds(admin));
+    return { removed: removed ? 1 : 0 };
+  }
+  if (intent !== "cleanup") return { removed: 0 };
   return { removed: await removeStrayDiscounts(admin, await getDiscountIds(admin)) };
 };
 
@@ -35,6 +40,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const [discountIds, themes, plan] = await Promise.all([getDiscountIds(admin), listThemes(admin), getPlan(admin)]);
   const discount = await getDiscountsStatus(admin, discountIds);
   const strays = (await findStrayDiscounts(admin, discountIds)).length;
+  const storeDiscounts = await listActiveDiscounts(admin, discountIds);
 
   const enabled = config.offers.filter((offer) => offer.enabled);
   const live = themes?.find((theme) => theme.live) ?? null;
@@ -73,6 +79,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     discount,
     needAttention,
     strays,
+    storeDiscounts,
     recent,
     totalOffers: config.offers.length,
     steps,
@@ -247,6 +254,54 @@ function Results({ reviewUrl }: { reviewUrl: string | null }) {
   );
 }
 
+/** Everything that discounts orders in the store: what else could be stacking on a BundleBee offer. */
+function StoreDiscounts({ discounts }: { discounts: { id: string; title: string; how: "automatic" | "code"; ours: boolean }[] }) {
+  const fetcher = useFetcher<typeof action>();
+  const [asking, setAsking] = useState<{ id: string; title: string } | null>(null);
+  return (
+    <Card index={3}>
+      <h2>Discounts active in your store</h2>
+      <p className="bx-muted" style={{ margin: "0 0 12px" }}>
+        BundleBee should be the only one discounting these products. If a cart comes out cheaper than an offer says, look for another discount here.
+      </p>
+      <div className="bx-stack" style={{ gap: 8 }}>
+        {discounts.map((discount) => (
+          <div key={discount.id} className="bx-spread">
+            <span className="bx-row">
+              <strong>{discount.title}</strong>
+              <Badge tone={discount.ours ? "ok" : "plain"} dot={false}>
+                {discount.ours ? "BundleBee" : discount.how === "automatic" ? "Automatic" : "Discount code"}
+              </Badge>
+            </span>
+            {!discount.ours && discount.how === "automatic" && (
+              <Button variant="ghost" disabled={fetcher.state !== "idle"} onClick={() => setAsking({ id: discount.id, title: discount.title })}>
+                Delete
+              </Button>
+            )}
+          </div>
+        ))}
+      </div>
+      <ConfirmDialog
+        open={asking !== null}
+        title="Delete this discount?"
+        confirm="Delete discount"
+        onCancel={() => setAsking(null)}
+        onConfirm={() => {
+          if (asking) {
+            const form = new FormData();
+            form.set("intent", "delete-discount");
+            form.set("id", asking.id);
+            fetcher.submit(form, { method: "POST" });
+          }
+          setAsking(null);
+        }}
+      >
+        {asking ? `"${asking.title}"` : "This discount"} will stop applying to orders right away. It will also be removed from your Shopify Discounts page.
+      </ConfirmDialog>
+    </Card>
+  );
+}
+
 function StrayDiscounts({ count }: { count: number }) {
   const fetcher = useFetcher<typeof action>();
   return (
@@ -358,6 +413,8 @@ export default function Dashboard() {
         <Badge tone={discountBadge.tone}>{discountBadge.label}</Badge>
       </div>
       <Results reviewUrl={data.reviewUrl} />
+
+      {data.storeDiscounts.length > 0 && <StoreDiscounts discounts={data.storeDiscounts} />}
 
       {data.recent.length > 0 && (
         <Card index={1}>

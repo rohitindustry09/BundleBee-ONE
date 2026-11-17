@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { parseShards } from "../lib/offer-compact";
-import { getDiscountIds, getOffers, handleProductDeleted, presetOf, refreshProductInfo, removeStrayDiscounts, saveOffers, storefrontProductIds } from "./offers.server";
+import { getDiscountIds, getOffers, handleProductDeleted, presetOf, refreshProductInfo, removeStrayDiscounts, saveOffers, storefrontProductIds, deleteAutomaticDiscount, listActiveDiscounts } from "./offers.server";
 import type { AdminGraphql } from "./admin.server";
 import { cleanOffers } from "../lib/offers";
 
@@ -344,5 +344,50 @@ describe("removeStrayDiscounts", () => {
   test("a failure while looking is not a failure of the save", async () => {
     const admin: AdminGraphql = { graphql: async () => new Response(JSON.stringify({ errors: [{ message: "boom" }] })) };
     expect(await removeStrayDiscounts(admin, ["gid://shopify/DiscountAutomaticNode/1"])).toBe(0);
+  });
+});
+
+describe("the discounts active in the store", () => {
+  const nodes = [
+    { id: "gid://shopify/DiscountNode/1", discount: { __typename: "DiscountAutomaticApp", title: "BundleBee offers" } },
+    { id: "gid://shopify/DiscountNode/2", discount: { __typename: "DiscountAutomaticBxgy", title: "Buy 2 get 3 (by hand)" } },
+    { id: "gid://shopify/DiscountNode/3", discount: { __typename: "DiscountCodeBasic", title: "WELCOME10" } },
+    { id: "gid://shopify/DiscountNode/4", discount: { __typename: "SomethingNew" } },
+  ];
+
+  function pretend() {
+    const deleted: string[] = [];
+    const admin: AdminGraphql = {
+      graphql: async (query, opts) => {
+        if (query.includes("BundleBeeActiveDiscounts")) return new Response(JSON.stringify({ data: { discountNodes: { nodes } } }));
+        deleted.push(String(opts?.variables?.id));
+        return new Response(JSON.stringify({ data: { discountAutomaticDelete: { userErrors: [] } } }));
+      },
+    };
+    return { admin, deleted };
+  }
+  const ours = ["gid://shopify/DiscountAutomaticNode/1"];
+
+  test("lists each active discount, saying which is BundleBee's and whether it needs a code", async () => {
+    const list = await listActiveDiscounts(pretend().admin, ours);
+    expect(list.map((item) => [item.title, item.how, item.ours])).toEqual([
+      ["BundleBee offers", "automatic", true],
+      ["Buy 2 get 3 (by hand)", "automatic", false],
+      ["WELCOME10", "code", false],
+    ]);
+  });
+
+  test("deletes an automatic discount the merchant picked", async () => {
+    const { admin, deleted } = pretend();
+    expect(await deleteAutomaticDiscount(admin, "gid://shopify/DiscountNode/2", ours)).toBe(true);
+    expect(deleted).toEqual(["gid://shopify/DiscountAutomaticNode/2"]);
+  });
+
+  test("refuses BundleBee's own discount, a discount code, and anything it cannot see in the list", async () => {
+    const { admin, deleted } = pretend();
+    expect(await deleteAutomaticDiscount(admin, "gid://shopify/DiscountNode/1", ours)).toBe(false);
+    expect(await deleteAutomaticDiscount(admin, "gid://shopify/DiscountNode/3", ours)).toBe(false);
+    expect(await deleteAutomaticDiscount(admin, "gid://shopify/DiscountNode/99", ours)).toBe(false);
+    expect(deleted).toEqual([]);
   });
 });
