@@ -350,6 +350,7 @@ describe("removeStrayDiscounts", () => {
 describe("the discounts active in the store", () => {
   const nodes = [
     { id: "gid://shopify/DiscountNode/1", discount: { __typename: "DiscountAutomaticApp", title: "BundleBee offers" } },
+    { id: "gid://shopify/DiscountNode/5", discount: { __typename: "DiscountAutomaticApp", title: "Bundle deals", appDiscountType: { app: { title: "Kaching Bundles" } } } },
     { id: "gid://shopify/DiscountNode/2", discount: { __typename: "DiscountAutomaticBxgy", title: "Buy 2 get 3 (by hand)" } },
     { id: "gid://shopify/DiscountNode/3", discount: { __typename: "DiscountCodeBasic", title: "WELCOME10" } },
     { id: "gid://shopify/DiscountNode/4", discount: { __typename: "SomethingNew" } },
@@ -370,24 +371,33 @@ describe("the discounts active in the store", () => {
 
   test("lists each active discount, saying which is BundleBee's and whether it needs a code", async () => {
     const list = await listActiveDiscounts(pretend().admin, ours);
-    expect(list.map((item) => [item.title, item.how, item.ours])).toEqual([
-      ["BundleBee offers", "automatic", true],
-      ["Buy 2 get 3 (by hand)", "automatic", false],
-      ["WELCOME10", "code", false],
+    expect(list.map((item) => [item.title, item.how, item.ours, item.madeBy])).toEqual([
+      ["BundleBee offers", "automatic", true, null],
+      ["Bundle deals", "automatic", false, "Kaching Bundles"],
+      ["Buy 2 get 3 (by hand)", "automatic", false, null],
+      ["WELCOME10", "code", false, null],
     ]);
   });
 
   test("deletes an automatic discount the merchant picked", async () => {
     const { admin, deleted } = pretend();
-    expect(await deleteAutomaticDiscount(admin, "gid://shopify/DiscountNode/2", ours)).toBe(true);
+    expect(await deleteAutomaticDiscount(admin, "gid://shopify/DiscountNode/2", ours)).toEqual({ ok: true, message: "Deleted." });
     expect(deleted).toEqual(["gid://shopify/DiscountAutomaticNode/2"]);
   });
 
   test("refuses BundleBee's own discount, a discount code, and anything it cannot see in the list", async () => {
     const { admin, deleted } = pretend();
-    expect(await deleteAutomaticDiscount(admin, "gid://shopify/DiscountNode/1", ours)).toBe(false);
-    expect(await deleteAutomaticDiscount(admin, "gid://shopify/DiscountNode/3", ours)).toBe(false);
-    expect(await deleteAutomaticDiscount(admin, "gid://shopify/DiscountNode/99", ours)).toBe(false);
+    expect((await deleteAutomaticDiscount(admin, "gid://shopify/DiscountNode/1", ours)).ok).toBe(false);
+    expect((await deleteAutomaticDiscount(admin, "gid://shopify/DiscountNode/3", ours)).ok).toBe(false);
+    expect((await deleteAutomaticDiscount(admin, "gid://shopify/DiscountNode/99", ours)).ok).toBe(false);
+    expect(deleted).toEqual([]);
+  });
+
+  test("another app's discount is not deleted: the merchant is told to turn it off in that app", async () => {
+    const { admin, deleted } = pretend();
+    const result = await deleteAutomaticDiscount(admin, "gid://shopify/DiscountNode/5", ours);
+    expect(result.ok).toBe(false);
+    expect(result.message).toContain("Kaching Bundles");
     expect(deleted).toEqual([]);
   });
 });

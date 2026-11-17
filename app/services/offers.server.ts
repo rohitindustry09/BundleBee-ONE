@@ -266,6 +266,8 @@ export interface StoreDiscount {
   how: "automatic" | "code";
   /** BundleBee's own discount (the one the app writes its offers to). */
   ours: boolean;
+  /** The app that made it, when another app did (Shopify lets only that app change or delete it). */
+  madeBy: string | null;
 }
 
 const KINDS = ["DiscountAutomaticApp", "DiscountAutomaticBasic", "DiscountAutomaticBxgy", "DiscountAutomaticFreeShipping", "DiscountCodeApp", "DiscountCodeBasic", "DiscountCodeBxgy", "DiscountCodeFreeShipping"];
@@ -276,7 +278,7 @@ const KINDS = ["DiscountAutomaticApp", "DiscountAutomaticBasic", "DiscountAutoma
  */
 export async function listActiveDiscounts(admin: AdminGraphql, keep: readonly string[]): Promise<StoreDiscount[]> {
   try {
-    const data = await gql<{ discountNodes?: { nodes: { id: string; discount: { __typename: string; title?: string } }[] } }>(
+    const data = await gql<{ discountNodes?: { nodes: { id: string; discount: { __typename: string; title?: string; appDiscountType?: { app?: { title?: string } | null } | null } }[] } }>(
       admin,
       `#graphql
       query BundleBeeActiveDiscounts {
@@ -285,7 +287,7 @@ export async function listActiveDiscounts(admin: AdminGraphql, keep: readonly st
             id
             discount {
               __typename
-              ${KINDS.map((kind) => `... on ${kind} { title }`).join("\n              ")}
+              ${KINDS.map((kind) => (kind.endsWith("App") ? `... on ${kind} { title appDiscountType { app { title } } }` : `... on ${kind} { title }`)).join("\n              ")}
             }
           }
         }
@@ -299,26 +301,39 @@ export async function listActiveDiscounts(admin: AdminGraphql, keep: readonly st
         title: node.discount.title ?? "Untitled discount",
         how: node.discount.__typename.startsWith("DiscountAutomatic") ? ("automatic" as const) : ("code" as const),
         ours: keepTails.has(tailOf(node.id)),
+        madeBy: keepTails.has(tailOf(node.id)) ? null : (node.discount.appDiscountType?.app?.title ?? null),
       }));
   } catch {
     return [];
   }
 }
 
-/** Deletes one automatic discount the merchant chose. Refuses BundleBee's own and anything that is not automatic. */
-export async function deleteAutomaticDiscount(admin: AdminGraphql, id: string, keep: readonly string[]): Promise<boolean> {
+/**
+ * Deletes one automatic discount the merchant chose. Refuses BundleBee's own, anything that is not automatic, and
+ * a discount another app made (Shopify lets only that app change it: the merchant turns it off in that app or
+ * in the Discounts page). Returns what happened in words.
+ */
+export async function deleteAutomaticDiscount(admin: AdminGraphql, id: string, keep: readonly string[]): Promise<{ ok: boolean; message: string }> {
   const listed = (await listActiveDiscounts(admin, keep)).find((discount) => tailOf(discount.id) === tailOf(id));
-  if (!listed || listed.ours || listed.how !== "automatic") return false;
-  await gql(
-    admin,
-    `#graphql
-    mutation BundleBeeDeleteDiscount($id: ID!) {
-      discountAutomaticDelete(id: $id) { userErrors { field message } }
-    }`,
-    { id: `gid://shopify/DiscountAutomaticNode/${tailOf(id)}` },
-    "discountAutomaticDelete",
-  );
-  return true;
+  if (!listed) return { ok: false, message: "That discount is not active any more." };
+  if (listed.ours || listed.how !== "automatic") return { ok: false, message: "That discount cannot be deleted from here." };
+  if (listed.madeBy) {
+    return { ok: false, message: `${listed.madeBy} made this discount, and Shopify only lets that app delete it. Turn it off in ${listed.madeBy}, or open it in Shopify Discounts and deactivate it.` };
+  }
+  try {
+    await gql(
+      admin,
+      `#graphql
+      mutation BundleBeeDeleteDiscount($id: ID!) {
+        discountAutomaticDelete(id: $id) { userErrors { field message } }
+      }`,
+      { id: `gid://shopify/DiscountAutomaticNode/${tailOf(id)}` },
+      "discountAutomaticDelete",
+    );
+    return { ok: true, message: "Deleted." };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "Shopify would not delete it." };
+  }
 }
 
 /** Deletes the leftovers. Never fails the caller: it only tidies. Returns how many went. */

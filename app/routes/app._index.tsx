@@ -27,11 +27,11 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const form = await request.formData();
   const intent = form.get("intent");
   if (intent === "delete-discount") {
-    const removed = await deleteAutomaticDiscount(admin, String(form.get("id") ?? ""), await getDiscountIds(admin));
-    return { removed: removed ? 1 : 0 };
+    const result = await deleteAutomaticDiscount(admin, String(form.get("id") ?? ""), await getDiscountIds(admin));
+    return { removed: result.ok ? 1 : 0, message: result.ok ? "" : result.message };
   }
-  if (intent !== "cleanup") return { removed: 0 };
-  return { removed: await removeStrayDiscounts(admin, await getDiscountIds(admin)) };
+  if (intent !== "cleanup") return { removed: 0, message: "" };
+  return { removed: await removeStrayDiscounts(admin, await getDiscountIds(admin)), message: "" };
 };
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -255,25 +255,37 @@ function Results({ reviewUrl }: { reviewUrl: string | null }) {
 }
 
 /** Everything that discounts orders in the store: what else could be stacking on a BundleBee offer. */
-function StoreDiscounts({ discounts }: { discounts: { id: string; title: string; how: "automatic" | "code"; ours: boolean }[] }) {
+function StoreDiscounts({ discounts }: { discounts: { id: string; title: string; how: "automatic" | "code"; ours: boolean; madeBy: string | null }[] }) {
   const fetcher = useFetcher<typeof action>();
   const [asking, setAsking] = useState<{ id: string; title: string } | null>(null);
   return (
     <Card index={3}>
       <h2>Discounts active in your store</h2>
       <p className="bx-muted" style={{ margin: "0 0 12px" }}>
-        BundleBee should be the only one discounting these products. If a cart comes out cheaper than an offer says, look for another discount here.
+        BundleBee should be the only one discounting these products. If a cart comes out cheaper than an offer says, look for another discount here. Another app's discount keeps working at checkout even after its widgets are turned off in your theme, until you turn it off in that app or deactivate it in Shopify Discounts.
       </p>
+      {fetcher.data?.message && (
+        <div style={{ marginBottom: 12 }}>
+          <Notice tone="warn" title="That discount could not be removed here">
+            {fetcher.data.message}
+          </Notice>
+        </div>
+      )}
       <div className="bx-stack" style={{ gap: 8 }}>
         {discounts.map((discount) => (
           <div key={discount.id} className="bx-spread">
             <span className="bx-row">
               <strong>{discount.title}</strong>
-              <Badge tone={discount.ours ? "ok" : "plain"} dot={false}>
-                {discount.ours ? "BundleBee" : discount.how === "automatic" ? "Automatic" : "Discount code"}
+              <Badge tone={discount.ours ? "ok" : discount.madeBy ? "warn" : "plain"} dot={false}>
+                {discount.ours ? "BundleBee" : discount.madeBy ? `Made by ${discount.madeBy}` : discount.how === "automatic" ? "Automatic" : "Discount code"}
               </Badge>
             </span>
-            {!discount.ours && discount.how === "automatic" && (
+            {!discount.ours && discount.madeBy && (
+              <Button variant="ghost" to={`shopify://admin/discounts/${discount.id.split("/").pop()}`}>
+                Open in Shopify
+              </Button>
+            )}
+            {!discount.ours && !discount.madeBy && discount.how === "automatic" && (
               <Button variant="ghost" disabled={fetcher.state !== "idle"} onClick={() => setAsking({ id: discount.id, title: discount.title })}>
                 Delete
               </Button>
