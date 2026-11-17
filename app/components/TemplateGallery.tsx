@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Icon, IconTile } from "./ui/icons";
+import { IconTile } from "./ui/icons";
 import { Badge, Button, Card as UiCard, Tabs } from "./ui/ui";
 import { DEFAULT_ICON } from "../lib/offer-icons";
 import { renderPreview } from "./OfferForm";
@@ -89,7 +89,7 @@ function TemplateCard({ template, index }: { template: OfferTemplate; index: num
       <div className="bx-tpl-foot">
         {template.available ? (
           <Button full variant="primary" to={`/app/offers/new?template=${template.id}`}>
-            Use this template <Icon name="arrow-right" size={14} />
+            Use this template
           </Button>
         ) : (
           <Button full disabled>Not available yet</Button>
