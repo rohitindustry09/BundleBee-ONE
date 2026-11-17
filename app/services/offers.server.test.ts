@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { parseShards } from "../lib/offer-compact";
-import { getDiscountIds, getOffers, handleProductDeleted, presetOf, refreshProductInfo, saveOffers, storefrontProductIds } from "./offers.server";
+import { getDiscountIds, getOffers, handleProductDeleted, presetOf, refreshProductInfo, removeStrayDiscounts, saveOffers, storefrontProductIds } from "./offers.server";
 import type { AdminGraphql } from "./admin.server";
 import { cleanOffers } from "../lib/offers";
 
@@ -297,5 +297,39 @@ describe("refreshProductInfo", () => {
   test("ignores a damaged stored setting instead of throwing", async () => {
     store.state.products = "not json";
     expect(await refreshProductInfo(store.admin, P(1))).toBe(false);
+  });
+});
+
+describe("removeStrayDiscounts", () => {
+  const node = (id: number, functionId: string, type = "DiscountAutomaticApp") => ({ id: `gid://shopify/DiscountNode/${id}`, discount: { __typename: type, appDiscountType: { functionId } } });
+
+  function pretendDiscounts(nodes: unknown[]) {
+    const deleted: string[] = [];
+    const admin: AdminGraphql = {
+      graphql: async (query, opts) => {
+        if (query.includes("BundleBeeStrayDiscounts")) return new Response(JSON.stringify({ data: { discountNodes: { nodes } } }));
+        deleted.push(String(opts?.variables?.id));
+        return new Response(JSON.stringify({ data: { discountAutomaticDelete: { userErrors: [] } } }));
+      },
+    };
+    return { admin, deleted };
+  }
+
+  test("deletes other discounts that run BundleBee's own Function, and only those", async () => {
+    const { admin, deleted } = pretendDiscounts([node(1, "fn-ours"), node(2, "fn-ours"), node(3, "fn-ours"), node(4, "fn-someone-elses"), node(5, "fn-ours", "DiscountCodeApp")]);
+    const removed = await removeStrayDiscounts(admin, ["gid://shopify/DiscountAutomaticNode/1"]);
+    expect(removed).toBe(2);
+    expect(deleted.sort()).toEqual(["gid://shopify/DiscountAutomaticNode/2", "gid://shopify/DiscountAutomaticNode/3"]);
+  });
+
+  test("leaves everything alone when the app has no discount of its own yet", async () => {
+    const { admin, deleted } = pretendDiscounts([node(2, "fn-ours")]);
+    expect(await removeStrayDiscounts(admin, [])).toBe(0);
+    expect(deleted).toEqual([]);
+  });
+
+  test("a failure while looking is not a failure of the save", async () => {
+    const admin: AdminGraphql = { graphql: async () => new Response(JSON.stringify({ errors: [{ message: "boom" }] })) };
+    expect(await removeStrayDiscounts(admin, ["gid://shopify/DiscountAutomaticNode/1"])).toBe(0);
   });
 });

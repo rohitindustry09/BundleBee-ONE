@@ -205,6 +205,71 @@ export function storefrontProductIds(offers: readonly Offer[]): string[] {
   return [...new Set(offers.filter((offer) => offer.type !== "quantity").flatMap(productIdsOfOffer))];
 }
 
+interface AppDiscountNode {
+  id: string;
+  discount: { __typename: string; appDiscountType?: { functionId: string } | null };
+}
+
+const tailOf = (id: string) => id.split("/").pop() ?? id;
+
+/**
+ * Any other discount that runs BundleBee's own Function is a leftover (an older single discount, or one made
+ * again after a reinstall). It keeps discounting from its stale copy of the offers, even for offers paused here,
+ * and it stacks on top of the real one: the shopper gets more free than the offer says. Finds them by the
+ * Function they run and deletes them. Never fails the save: it only tidies.
+ */
+export async function removeStrayDiscounts(admin: AdminGraphql, keep: readonly string[]): Promise<number> {
+  if (keep.length === 0) return 0;
+  try {
+    const data = await gql<{ discountNodes?: { nodes: AppDiscountNode[] } }>(
+      admin,
+      `#graphql
+      query BundleBeeStrayDiscounts {
+        discountNodes(first: 100, query: "type:app") {
+          nodes {
+            id
+            discount {
+              __typename
+              ... on DiscountAutomaticApp { appDiscountType { functionId } }
+            }
+          }
+        }
+      }`,
+    );
+    const nodes = data.discountNodes?.nodes ?? [];
+    const keepTails = new Set(keep.map(tailOf));
+    const ours = new Set(
+      nodes.filter((node) => keepTails.has(tailOf(node.id))).map((node) => node.discount.appDiscountType?.functionId).filter((id): id is string => Boolean(id)),
+    );
+    const strays = nodes.filter(
+      (node) =>
+        node.discount.__typename === "DiscountAutomaticApp" &&
+        !keepTails.has(tailOf(node.id)) &&
+        ours.has(node.discount.appDiscountType?.functionId ?? ""),
+    );
+    let removed = 0;
+    for (const stray of strays) {
+      try {
+        await gql(
+          admin,
+          `#graphql
+          mutation BundleBeeRemoveStray($id: ID!) {
+            discountAutomaticDelete(id: $id) { userErrors { field message } }
+          }`,
+          { id: `gid://shopify/DiscountAutomaticNode/${tailOf(stray.id)}` },
+          "discountAutomaticDelete",
+        );
+        removed += 1;
+      } catch {
+        // One that cannot be deleted is left; the others still go.
+      }
+    }
+    return removed;
+  } catch {
+    return 0;
+  }
+}
+
 /** Writes one preset's shards onto its discount, making the discount first if it does not exist. */
 async function publishPreset(
   admin: AdminGraphql,
@@ -250,6 +315,8 @@ export async function saveOffers(admin: AdminGraphql, input: unknown): Promise<O
     if (!compiled.has(preset) && !known[preset]) continue;
     ids[preset] = await publishPreset(admin, preset, known[preset], shards);
   }
+
+  await removeStrayDiscounts(admin, Object.values(ids));
 
   const products = JSON.stringify(await fetchProductInfo(admin, storefrontProductIds(config.offers)));
   await gql(
