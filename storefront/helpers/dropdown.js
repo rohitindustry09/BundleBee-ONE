@@ -5,6 +5,8 @@ function closeDropdowns(except) {
     if (open[i] === except) continue;
     open[i].classList.remove("is-open");
     open[i].querySelector(".bundlebee-dd__btn").setAttribute("aria-expanded", "false");
+    var held = open[i].closest("li, label");
+    if (held) held.classList.remove("is-dd-open");
   }
 }
 
@@ -59,6 +61,8 @@ function enhanceDropdowns(selector) {
         closeDropdowns(on ? wrap : null);
         wrap.classList.toggle("is-open", on);
         button.setAttribute("aria-expanded", on ? "true" : "false");
+        var row = wrap.closest("li, label");
+        if (row) row.classList.toggle("is-dd-open", on);
       };
       var pick = function (index) {
         var option = select.options[index];

@@ -1014,14 +1014,17 @@ a.bundlebee-fbt__title:hover {
 
 /* ---- controls: every checkbox and radio, and every dropdown, share one look ---- */
 
-.bundlebee-offer__radio,
-.bundlebee-fbt__check input,
-.bundlebee-upsell__check {
+.bundlebee-offer input.bundlebee-offer__radio,
+.bundlebee-fbt .bundlebee-fbt__check input,
+.bundlebee-upsell input.bundlebee-upsell__check {
   appearance: none;
   -webkit-appearance: none;
   flex: none;
   width: 20px;
   height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  padding: 0;
   margin: 0;
   border: 1.5px solid #c4cad3;
   background: #fff center / 12px no-repeat;
@@ -1029,34 +1032,34 @@ a.bundlebee-fbt__title:hover {
   transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
-.bundlebee-offer__radio {
+.bundlebee-offer input.bundlebee-offer__radio {
   border-radius: 50%;
 }
 
-.bundlebee-fbt__check input,
-.bundlebee-upsell__check {
+.bundlebee-fbt .bundlebee-fbt__check input,
+.bundlebee-upsell input.bundlebee-upsell__check {
   border-radius: 6px;
 }
 
-.bundlebee-offer__radio:hover,
-.bundlebee-fbt__check input:hover:not(:disabled),
-.bundlebee-upsell__check:hover {
+.bundlebee-offer input.bundlebee-offer__radio:hover,
+.bundlebee-fbt .bundlebee-fbt__check input:hover:not(:disabled),
+.bundlebee-upsell input.bundlebee-upsell__check:hover {
   border-color: var(--bb-primary);
 }
 
-.bundlebee-offer__radio:checked {
+.bundlebee-offer input.bundlebee-offer__radio:checked {
   border-color: var(--bb-primary);
   background-image: radial-gradient(circle at center, var(--bb-primary) 0 5px, transparent 5.5px);
 }
 
-.bundlebee-fbt__check input:checked,
-.bundlebee-upsell__check:checked {
+.bundlebee-fbt .bundlebee-fbt__check input:checked,
+.bundlebee-upsell input.bundlebee-upsell__check:checked {
   border-color: var(--bb-primary);
   background-color: var(--bb-primary);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.4 2.4 4.6-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
-.bundlebee-fbt__check input:disabled {
+.bundlebee-fbt .bundlebee-fbt__check input:disabled {
   cursor: default;
   opacity: 0.55;
 }
@@ -1208,4 +1211,10 @@ a.bundlebee-fbt__title:hover {
 
 .bundlebee-layout--grid .bundlebee-offer__option {
   justify-content: flex-start;
+}
+
+/* A row with an open dropdown sits above the rows after it, so the list is never hidden behind them. */
+.bundlebee-fbt__item.is-dd-open,
+.bundlebee-offer__option.is-dd-open {
+  z-index: 60;
 }
