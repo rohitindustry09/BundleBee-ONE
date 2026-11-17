@@ -19,7 +19,8 @@
     for candidate in offers.offers
       if candidate.type == 'gift' and candidate.enabled != false
         assign gift_info = products[candidate.giftProductId]
-        if gift_info.variantId != blank and gift_info.available
+        assign live = all_products[gift_info.handle]
+        if gift_info.variantId != blank and live.available or gift_info.variantId != blank and gift_info.available
           assign has_gift = true
         endif
       endif
@@ -98,7 +99,8 @@
       {%- for candidate in offers.offers -%}
         {%- if candidate.type == 'gift' and candidate.enabled != false -%}
           {%- assign info = products[candidate.giftProductId] -%}
-          {%- if info.variantId != blank and info.available -%}
+          {%- assign live = all_products[info.handle] -%}
+          {%- if info.variantId != blank and live.available or info.variantId != blank and info.available -%}
             {%- unless first_gift -%},{%- endunless -%}
             {%- assign first_gift = false -%}
             {
