@@ -91,14 +91,17 @@ return Number(option ? option.getAttribute("data-price") : 0) || 0;
 }
 return Number(control.getAttribute("data-price")) || 0;
 }
-function fbtDiscount(root, total, ticked) {
+function fbtDiscount(root, chosen, total) {
+var ticked = chosen.length;
 var kind = root.getAttribute("data-kind");
 var value = Number(root.getAttribute("data-value")) || 0;
 var setSize = Number(root.getAttribute("data-set-size")) || 0;
 if (ticked < setSize || kind === "none") return 0;
 var cents = Math.round(value * 100 * currencyRate());
 var off = 0;
-if (kind === "percent") off = Math.round((total * value) / 100);
+if (kind === "percent") off = chosen.reduce(function (sum, entry) {
+return sum + entry.price - Math.round((entry.price * (100 - value)) / 100);
+}, 0);
 else if (kind === "amount") off = cents;
 else if (kind === "fixed_price") off = total - cents;
 return Math.max(0, Math.min(off, total));
@@ -132,7 +135,7 @@ return entry.on;
 var total = chosen.reduce(function (sum, entry) {
 return sum + entry.price;
 }, 0);
-var off = fbtDiscount(root, total, chosen.length);
+var off = fbtDiscount(root, chosen, total);
 picked.forEach(function (entry) {
 var price = entry.item.querySelector("[data-bundlebee-fbt-price]");
 if (price) setText(price, formatMoney(entry.price, format));

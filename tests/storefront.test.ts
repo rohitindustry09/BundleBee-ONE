@@ -92,15 +92,15 @@ describe("frequently bought together in the page", () => {
     value,
   });
 
-  async function draw(offer: Record<string, unknown>, before = "") {
+  async function draw(offer: Record<string, unknown>, before = "", prices: [number, number, number] = [2000, 1500, 1000]) {
     const html = await liquid.parseAndRender(
       readFileSync(resolve(root, "extensions/bundle-picker/snippets/bb_fbt.liquid"), "utf8").replace(/\{% schema %\}[\s\S]*\{% endschema %\}/, ""),
       {
-        product: shopProduct(1, 2000),
+        product: shopProduct(1, prices[0]),
         shop: { money_format: "${{amount}}" },
-        all_products: { p2: shopProduct(2, 1500), p3: shopProduct(3, 1000) },
+        all_products: { p2: shopProduct(2, prices[1]), p3: shopProduct(3, prices[2]) },
         offers: { v: 2, offers: [offer] } ,
-        products: { [P(2)]: info(2, 1500), [P(3)]: info(3, 1000) } ,
+        products: { [P(2)]: info(2, prices[1]), [P(3)]: info(3, prices[2]) } ,
         uid: "b",
       },
     );
@@ -125,6 +125,12 @@ describe("frequently bought together in the page", () => {
       }, 0);
       expect(total(), `${kind} ${value}`).toBe(`$${(45 - saved).toFixed(2)}`);
     }
+  });
+
+  test("a percentage is taken off each product and rounded to the cent, the way checkout does it", async () => {
+    // $24.95 less 10% is $22.455: checkout shows $22.46 for each, so three of them are $67.38 (not $67.36)
+    await draw(fbt("percent", 10), "", [2495, 2495, 2495]);
+    expect(total()).toBe("$67.38");
   });
 
   test("unticking a suggestion drops the discount and the total follows", async () => {
