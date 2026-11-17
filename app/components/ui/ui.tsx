@@ -122,7 +122,7 @@ export function Notice({ tone, title, children, action }: { tone: "warn" | "bad"
 }
 
 export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean }) {
-  return <button type="button" role="switch" aria-checked={checked} aria-label={label} className="bx-switch" disabled={disabled} onClick={() => onChange(!checked)} />;
+  return <button type="button" role="switch" aria-checked={checked} aria-label={label} className="bx-switch" disabled={disabled} onClick={() => onChange(!checked)}><span className="bx-switch-knob" /></button>;
 }
 
 export function Tabs<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (value: T) => void; label: string }) {
