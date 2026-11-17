@@ -304,6 +304,7 @@ function fbtSteps(api: FormApi): WizardStep[] {
             <s-option value="grid">Grid of cards</s-option>
             <s-option value="carousel">Carousel</s-option>
           </s-select>
+          <s-text color="subdued">Classic row needs a wide enough column for every product to sit in one row; in a narrower product column it shows the stacked list instead.</s-text>
           <OnSwitch api={api} block="Shown on the product page automatically once BundleBee is turned on in your theme (see Help)." />
         </s-stack>
       ),
