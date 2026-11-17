@@ -42,6 +42,7 @@ const offers = [
   { id: "b1", type: "bundle", title: "Complete the set", enabled: true, anchorProductId: P(1), kind: "percent", value: 15, items: [{ productId: P(1), quantity: 1 }, { productId: P(2), quantity: 1 }] },
   { id: "up", type: "checkbox_upsell", title: "Gift box", enabled: true, hostProductIds: [P(1)], productId: P(5), reward: { kind: "percent", value: 50 }, label: "Add a gift box" },
   { id: "gf", type: "gift", title: "", enabled: true, giftProductId: P(4), quantity: 1, trigger: { kind: "quantity", value: 1 }, showOn: { kind: "all", collectionIds: [], productIds: [] } },
+  { id: "m1", type: "mix_match", title: "Mix and save", enabled: true, productIds: [P(1), P(2), P(3)], choose: 3, kind: "percent", value: 15 },
   { id: "f1", type: "fbt", title: "Frequently bought together", enabled: true, mainProductId: P(1), productIds: [P(2), P(3)], kind: "percent", value: 10 },
 ];
 const products = Object.fromEntries([1, 2, 3, 4, 5].map((n) => [P(n), info(n)]));
@@ -87,6 +88,6 @@ h1{font-weight:400;margin:0 0 8px}
 <tr class="cart-item bb-g" id="CartDrawer-Item-2"><td><a href="/products/p2">Gold Coin Pendant</a><br>$110.70</td></tr>
 <tr class="cart-item" id="CartDrawer-Item-3"><td><a href="/products/p4">Gold Stud Earrings</a><br>$99.00</td></tr>
 </table></div>
-</div></div><script>${js("bundlebee-core.js")}</script><script>${js("bundlebee-fbt.js")}</script><script>${js("bundlebee-dropdown.js")}</script></body></html>`,
+</div></div><script>${js("bundlebee-core.js")}</script><script>${js("bundlebee-fbt.js")}</script><script>${js("bundlebee-mix.js")}</script><script>${js("bundlebee-dropdown.js")}</script></body></html>`,
 );
 console.log("wrote .preview/index.html");

@@ -92,16 +92,39 @@ export function MixPreview({ input, lookup, device }: PreviewProps) {
   if (pool.length < 2) return <Hint>Choose at least two products to mix from to see a preview.</Hint>;
   const kind = asText(input.kind);
   const deal = kind === "percent" ? `Save ${num(input.value)}%` : kind === "none" ? "" : "Save";
+  const chosen = Math.min(choose - 1, 1);
+  const stepper = (count: number) => (
+    <span style={{ display: "inline-flex", alignItems: "center", border: `1.5px solid ${count > 0 ? ACCENT : "#E5E7EB"}`, borderRadius: 10, background: "#fff", overflow: "hidden" }}>
+      <span style={{ width: 30, textAlign: "center", color: count > 0 ? "#111827" : "#B6BCC6", fontWeight: 700 }}>−</span>
+      <span style={{ minWidth: 24, textAlign: "center", fontWeight: 800, fontSize: 13 }}>{count}</span>
+      <span style={{ width: 30, textAlign: "center", fontWeight: 700 }}>+</span>
+    </span>
+  );
   return (
     <Frame device={device} title={asText(input.title) || `Mix any ${choose}`}>
-      <p style={{ margin: 0, fontSize: 13 }}>
-        Choose any {choose} and the discount applies at checkout.{" "}
-        {deal && <span style={{ padding: "1px 8px", borderRadius: 999, background: ACCENT, color: "#fff", fontSize: 11, fontWeight: 700 }}>{deal}</span>}
-      </p>
-      <p style={{ margin: 0, fontSize: 13, color: ACCENT, fontWeight: 600 }}>You have 1 of {choose}. Add {choose - 1} more to save.</p>
+      <div className="bxp-row" data-selected="true" style={{ display: "grid", gap: 8, padding: "12px 14px", border: `1.5px solid ${ACCENT}`, borderRadius: "var(--bb-radius, 12px)", background: ACCENT_SOFT }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <span>
+            <strong style={{ display: "block" }}>Mix any {choose}</strong>
+            <span style={{ fontSize: 12, opacity: 0.7 }}>Choose any {choose} and the discount applies at checkout.</span>
+          </span>
+          {deal && <span style={{ padding: "1px 8px", borderRadius: 999, background: ACCENT, color: "#fff", fontSize: 11, fontWeight: 700 }}>{deal}</span>}
+        </div>
+        <span style={{ height: 8, borderRadius: 999, background: "rgba(0,0,0,0.1)", overflow: "hidden", display: "block" }}>
+          <span style={{ display: "block", width: `${Math.round((chosen / choose) * 100)}%`, height: "100%", background: ACCENT }} />
+        </span>
+        <span style={{ fontSize: 13, fontWeight: 600 }}>
+          {chosen} of {choose} chosen. Add {choose - chosen} more to save.
+        </span>
+      </div>
       <div className="bxp-list" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {pool.slice(0, 4).map((id) => (
-          <OptionRow key={id} title={nameOf(lookup, id)} image={lookup(id)?.image} priceCents={2000} />
+        {pool.slice(0, 4).map((id, index) => (
+          <div key={id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 12px", border: "1.5px solid #E5E7EB", borderRadius: 12, background: "#fff" }}>
+            <Thumb src={lookup(id)?.image} size={44} />
+            <span style={{ flex: 1, minWidth: 0, fontSize: 13 }}>{nameOf(lookup, id)}</span>
+            <strong style={{ fontSize: 13 }}>{money(2000)}</strong>
+            {stepper(index === 0 ? chosen : 0)}
+          </div>
         ))}
         {pool.length > 4 && <Hint>{`and ${pool.length - 4} more`}</Hint>}
       </div>

@@ -770,20 +770,147 @@ a.bundlebee-fbt__title:hover {
 
 /* ---- mix and match ---- */
 
-.bundlebee-mix__lead,
-.bundlebee-mix__progress {
+.bundlebee-mix__card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--bb-primary);
+  border-radius: var(--bb-radius);
+  background: var(--bb-soft);
+  color: var(--bb-ink);
+  transition: border-color 0.3s ease, background-color 0.3s ease;
+}
+
+.bundlebee-mix__card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bundlebee-mix__card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bundlebee-mix__card-title {
+  font-size: 1.05em;
+  font-weight: 800;
+}
+
+.bundlebee-mix__card-sub {
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+
+.bundlebee-mix__card .bundlebee-offer__pill {
+  flex: none;
   margin: 0;
-  font-size: 0.9em;
+}
+
+.bundlebee-mix__bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.bundlebee-mix__bar > span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--bb-primary);
+  transition: width 0.45s var(--bb-ease, cubic-bezier(0.22, 1, 0.36, 1)), background-color 0.3s ease;
 }
 
 .bundlebee-mix__progress {
-  color: var(--bb-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.9em;
   font-weight: 600;
   transition: color 0.3s ease;
 }
 
+.bundlebee-mix__card.is-done {
+  border-color: #1a7f37;
+  background: #e8f6ec;
+}
+
+.bundlebee-mix__card.is-done .bundlebee-mix__bar > span {
+  background: #1a7f37;
+}
+
 .bundlebee-mix__progress.is-done {
   color: #1a7f37;
+}
+
+.bundlebee-mix__progress.is-done::before {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #1a7f37 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.4 2.4 4.6-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat;
+}
+
+/* the − 0 + stepper */
+.bundlebee-step {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  border: 1.5px solid var(--bb-line);
+  border-radius: calc(var(--bb-radius) * 0.75);
+  background: #fff;
+  overflow: hidden;
+  transition: border-color 0.2s ease;
+}
+
+.bundlebee-mix .is-picked .bundlebee-step,
+.bundlebee-step:hover {
+  border-color: var(--bb-primary);
+}
+
+.bundlebee-step__btn {
+  width: 34px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--bb-ink);
+  font: inherit;
+  font-size: 1.15em;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.bundlebee-step__btn:hover:not(:disabled) {
+  background: var(--bb-soft);
+  color: var(--bb-primary);
+}
+
+.bundlebee-step__btn:disabled {
+  color: #b6bcc6;
+  cursor: not-allowed;
+}
+
+.bundlebee-step__btn:focus-visible {
+  outline: 2px solid var(--bb-primary);
+  outline-offset: -2px;
+}
+
+.bundlebee-step__count {
+  min-width: 28px;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---- checkbox upsell ---- */

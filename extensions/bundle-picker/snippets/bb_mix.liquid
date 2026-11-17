@@ -39,11 +39,17 @@
    
   >
     <p class="bundlebee-offer__divider"><span>{{ offer.title | escape }}</span></p>
-    <p class="bundlebee-mix__lead">
-      {{ 'bundlebee.mix_lead' | t: count: offer.choose }}
-      {%- if deal != blank %} <span class="bundlebee-offer__pill">{{ deal }}</span>{% endif -%}
-    </p>
-    <p class="bundlebee-mix__progress" data-bundlebee-mix-progress role="status"></p>
+    <div class="bundlebee-mix__card" data-bundlebee-mix-card>
+      <div class="bundlebee-mix__card-top">
+        <span class="bundlebee-mix__card-text">
+          <strong class="bundlebee-mix__card-title">{{ 'bundlebee.mix_title' | t: count: offer.choose }}</strong>
+          <span class="bundlebee-mix__card-sub">{{ 'bundlebee.mix_lead' | t: count: offer.choose }}</span>
+        </span>
+        {%- if deal != blank %}<span class="bundlebee-offer__pill">{{ deal }}</span>{% endif -%}
+      </div>
+      <div class="bundlebee-mix__bar" aria-hidden="true"><span data-bundlebee-mix-bar></span></div>
+      <p class="bundlebee-mix__progress" data-bundlebee-mix-progress role="status"></p>
+    </div>
     <ul class="bundlebee-mix__items">
       {%- for pool_id in offer.productIds -%}
         {%- liquid
@@ -72,11 +78,16 @@
               {%- endif -%}
             </span>
             <span class="bundlebee-fbt__price">{{ first.price | money }}</span>
-            <button type="button" class="bundlebee-fbt__add-one" data-bundlebee-mix-add>{{ 'bundlebee.add' | t }}</button>
+            <span class="bundlebee-step" role="group" aria-label="{{ pool_product.title | escape }}">
+              <button type="button" class="bundlebee-step__btn" data-bundlebee-mix-less aria-label="{{ 'bundlebee.less' | t }}" disabled>&minus;</button>
+              <span class="bundlebee-step__count" data-bundlebee-mix-count aria-live="polite">0</span>
+              <button type="button" class="bundlebee-step__btn" data-bundlebee-mix-more aria-label="{{ 'bundlebee.more' | t }}">+</button>
+            </span>
           </li>
         {%- endif -%}
       {%- endfor -%}
     </ul>
   </div>
   <script src="{{ 'bundlebee-mix.js' | asset_url }}" defer></script>
+  <script src="{{ 'bundlebee-dropdown.js' | asset_url }}" defer></script>
 {%- endif -%}

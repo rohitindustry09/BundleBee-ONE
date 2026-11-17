@@ -133,7 +133,8 @@ describe("the mix and match block", () => {
     const html = await render("bb_mix.liquid", 1, mix, { [P(1)]: info(1, 2000), [P(2)]: info(2, 1500), [P(3)]: info(3, 1000) });
     expect(html).toContain('data-choose="3"');
     expect(html).toContain('data-pool="1,2,3,"');
-    expect(html.match(/data-bundlebee-mix-add/g)).toHaveLength(3);
+    expect(html.match(/data-bundlebee-mix-more/g)).toHaveLength(3);
+    expect(html.match(/data-bundlebee-mix-less/g)).toHaveLength(3);
   });
 
   test("shows nothing on a product outside the pool", async () => {
