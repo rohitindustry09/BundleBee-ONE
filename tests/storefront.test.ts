@@ -133,6 +133,18 @@ describe("frequently bought together in the page", () => {
     expect(total()).toBe("$67.38");
   });
 
+  test("a card the theme draws again after a variant change is set up like the first one", async () => {
+    await draw(fbt("percent", 10));
+    // the theme swaps the product section for a fresh copy: no totals yet, never set up
+    const fresh = document.createElement("div");
+    fresh.innerHTML = document.body.innerHTML;
+    fresh.querySelector("[data-bundlebee-fbt]")!.removeAttribute("data-bb-init");
+    fresh.querySelector("[data-bundlebee-fbt-total]")!.textContent = "";
+    document.body.innerHTML = fresh.innerHTML;
+    await vi.runAllTimersAsync();
+    expect(total()).toBe("$40.50");
+  });
+
   test("unticking a suggestion drops the discount and the total follows", async () => {
     await draw(fbt("percent", 10));
     expect(total()).toBe("$40.50");

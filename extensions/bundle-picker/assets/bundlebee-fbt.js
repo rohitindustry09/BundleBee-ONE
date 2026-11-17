@@ -213,13 +213,17 @@ fbtStatus(root, root.getAttribute("data-failed") || "", true);
 });
 }
 function initFbt(root) {
+if (root.getAttribute("data-bb-init")) return;
+root.setAttribute("data-bb-init", "1");
 updateFbt(root);
 root.addEventListener("change", function () {
 updateFbt(root);
 });
+}
 document.addEventListener("change", function (event) {
 var target = event.target;
 if (!target || target.name !== "id" || !target.form || !isCartForm(target.form)) return;
+each(document.querySelectorAll("[data-bundlebee-fbt]"), function (root) {
 var main = root.querySelector("[data-main] select[data-bundlebee-fbt-variant]");
 if (main && main.querySelector('option[value="' + target.value + '"]')) {
 main.value = target.value;
@@ -227,7 +231,7 @@ if (window.bundlebeeSyncDropdown) window.bundlebeeSyncDropdown(main);
 updateFbt(root);
 }
 });
-}
+});
 document.addEventListener(
 "click",
 function (event) {
@@ -254,6 +258,11 @@ true,
 );
 function start() {
 each(document.querySelectorAll("[data-bundlebee-fbt]"), initFbt);
+if (window.MutationObserver) {
+new MutationObserver(function () {
+each(document.querySelectorAll("[data-bundlebee-fbt]:not([data-bb-init])"), initFbt);
+}).observe(document.body, { childList: true, subtree: true });
+}
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
 else start();

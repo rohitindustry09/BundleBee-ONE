@@ -139,14 +139,19 @@ function holdForPartners(event, resume) {
 }
 
 function initFbt(root) {
+  if (root.getAttribute("data-bb-init")) return;
+  root.setAttribute("data-bb-init", "1");
   updateFbt(root);
   root.addEventListener("change", function () {
     updateFbt(root);
   });
-  // Follow the theme's own variant picker for the product on this page.
-  document.addEventListener("change", function (event) {
-    var target = event.target;
-    if (!target || target.name !== "id" || !target.form || !isCartForm(target.form)) return;
+}
+
+// Follow the theme's own variant picker for the product on this page.
+document.addEventListener("change", function (event) {
+  var target = event.target;
+  if (!target || target.name !== "id" || !target.form || !isCartForm(target.form)) return;
+  each(document.querySelectorAll("[data-bundlebee-fbt]"), function (root) {
     var main = root.querySelector("[data-main] select[data-bundlebee-fbt-variant]");
     if (main && main.querySelector('option[value="' + target.value + '"]')) {
       main.value = target.value;
@@ -154,7 +159,7 @@ function initFbt(root) {
       updateFbt(root);
     }
   });
-}
+});
 
 document.addEventListener(
   "click",
@@ -184,6 +189,12 @@ document.addEventListener(
 
 function start() {
   each(document.querySelectorAll("[data-bundlebee-fbt]"), initFbt);
+  // A theme that redraws the product section when a variant changes brings a fresh card: set it up too.
+  if (window.MutationObserver) {
+    new MutationObserver(function () {
+      each(document.querySelectorAll("[data-bundlebee-fbt]:not([data-bb-init])"), initFbt);
+    }).observe(document.body, { childList: true, subtree: true });
+  }
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);

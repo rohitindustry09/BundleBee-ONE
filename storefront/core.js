@@ -226,6 +226,20 @@ document.addEventListener(
 function start() {
   applyDefaultQuantities();
   startTimers();
+  // A theme that redraws the product section when a variant changes brings fresh rows: set their quantity too.
+  if (window.MutationObserver) {
+    new MutationObserver(function () {
+      var fresh = document.querySelectorAll("[data-bundlebee-quantity-offer]:not([data-bb-init])");
+      if (!fresh.length) return;
+      each(fresh, function (card) {
+        card.setAttribute("data-bb-init", "1");
+      });
+      applyDefaultQuantities();
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+  each(document.querySelectorAll("[data-bundlebee-quantity-offer]"), function (card) {
+    card.setAttribute("data-bb-init", "1");
+  });
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
