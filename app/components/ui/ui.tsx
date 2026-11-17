@@ -52,6 +52,7 @@ type Variant = "primary" | "amber" | "secondary" | "ghost" | "danger" | "light";
 interface ButtonProps {
   children: ReactNode;
   variant?: Variant;
+  /** Kept so callers can say a button is secondary in size; Shopify buttons have one size. */
   small?: boolean;
   /** An in-app route. */
   to?: string;
@@ -63,32 +64,34 @@ interface ButtonProps {
   label?: string;
 }
 
-export function Button({ children, variant = "secondary", small, to, href, onClick, disabled, loading, label }: ButtonProps) {
-  const className = cx("bx-btn", variant !== "secondary" && `bx-btn--${variant}`, small && "bx-btn--sm");
-  const inner = (
-    <>
-      {loading && <span className="bx-spin" aria-hidden="true" />}
-      {children}
-    </>
-  );
+/** Shopify's own button, so every button in the app looks and behaves like the rest of the Shopify admin. */
+export function Button({ children, variant = "secondary", to, href, onClick, disabled, loading, label }: ButtonProps) {
+  const polaris: "primary" | "secondary" | "tertiary" = variant === "primary" || variant === "amber" ? "primary" : variant === "ghost" || variant === "danger" ? "tertiary" : "secondary";
+  const common = {
+    variant: polaris,
+    tone: variant === "danger" ? ("critical" as const) : undefined,
+    disabled: disabled || undefined,
+    loading: loading || undefined,
+    accessibilityLabel: label,
+  };
   if (to) {
     return (
-      <Link className={className} to={to} aria-label={label}>
-        {inner}
-      </Link>
+      <s-button {...common} href={to}>
+        {children}
+      </s-button>
     );
   }
   if (href) {
     return (
-      <a className={className} href={href} target="_blank" rel="noopener noreferrer" aria-label={label}>
-        {inner}
-      </a>
+      <s-button {...common} href={href} target="_blank">
+        {children}
+      </s-button>
     );
   }
   return (
-    <button type="button" className={className} onClick={onClick} disabled={disabled || loading} aria-label={label}>
-      {inner}
-    </button>
+    <s-button {...common} onClick={onClick}>
+      {children}
+    </s-button>
   );
 }
 

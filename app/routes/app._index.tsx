@@ -255,10 +255,10 @@ export default function Dashboard() {
             </p>
           </div>
           <div className="bx-actions">
-            <Button variant="amber" to="/app/templates">
+            <Button variant="secondary" to="/app/templates">
               Create offer
             </Button>
-            <Button variant="light" to="/app/offers">
+            <Button variant="secondary" to="/app/offers">
               All offers
             </Button>
           </div>
