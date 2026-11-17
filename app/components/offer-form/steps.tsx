@@ -1,4 +1,4 @@
-import { SCheckbox } from "../ui/sakuga";
+import { SCheckbox } from "../ui/controls";
 import { designStep } from "./design-step";
 import { CollectionsField, DiscountFields, NameField, OnSwitch, ProductsField } from "./fields";
 import type { FormApi } from "./fields";

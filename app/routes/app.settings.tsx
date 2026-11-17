@@ -3,7 +3,7 @@ import type { ActionFunctionArgs, HeadersFunction } from "react-router";
 import { useFetcher, useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { useBrand } from "../components/ui/brand-context";
-import { SSlider, STooltip, useToast } from "../components/ui/sakuga";
+import { SSlider, STooltip, useToast } from "../components/ui/controls";
 import { Button, Card, Page } from "../components/ui/ui";
 import { brandVars, cleanBrand, DEFAULT_ACCENT, softOf } from "../lib/brand";
 import type { Brand } from "../lib/brand";

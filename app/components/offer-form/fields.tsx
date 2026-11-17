@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useAppBridge } from "@shopify/app-bridge-react";
-import { SCheckbox } from "../ui/sakuga";
+import { SCheckbox } from "../ui/controls";
 import { ProductCard } from "../wizard/ProductCard";
 import { asText, pickedFromPicker } from "../../lib/offer-form";
 import type { OfferInput, PickedProduct, PickerProduct } from "../../lib/offer-form";

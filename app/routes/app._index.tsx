@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Link, useFetcher, useLoaderData, useRevalidator, useRouteError } from "react-router";
-import { SProgress } from "../components/ui/sakuga";
+import { SProgress } from "../components/ui/controls";
 import { Badge, Button, Card, ConfirmDialog, Notice, Page, Stat, stagger } from "../components/ui/ui";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import type { Analytics } from "../lib/analytics";

@@ -29,16 +29,6 @@ body {
   --shadow: 0 1px 3px rgba(16, 24, 40, 0.07), 0 1px 2px rgba(16, 24, 40, 0.04);
   --shadow-l: 0 12px 24px -8px rgba(16, 24, 40, 0.14), 0 4px 8px -4px rgba(16, 24, 40, 0.06);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  /* the Sakuga controls (public/sakuga-vfx) take their colours from these */
-  --sk-ink: #101828;
-  --sk-dim: #667085;
-  --sk-soft: #c7d2fe;
-  --sk-pri: #818cf8;
-  --sk-pri-ink: #101828;
-  --sk-acc: #4f46e5;
-  --sk-track: #d0d5dd;
-  --sk-bw: 2.5px;
-  --sk-r: 12px;
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: 14px;
   line-height: 1.5;
@@ -865,3 +855,36 @@ body {
   flex-direction: column !important;
   align-items: flex-start !important;
 }
+
+/* ---- form controls ---- */
+.bx-switch{position:relative;width:36px;height:20px;padding:0;border:0;border-radius:999px;background:var(--line-2);cursor:pointer;transition:background .2s var(--ease)}
+.bx-switch[aria-checked="true"]{background:var(--accent)}
+.bx-switch:disabled{opacity:.5;cursor:default}
+.bx-switch-knob{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.25);transition:transform .2s var(--ease)}
+.bx-switch[aria-checked="true"] .bx-switch-knob{transform:translateX(16px)}
+.bx-switch:focus-visible,.bx-seg-item:focus-visible,.bx-input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bx-check{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--ink)}
+.bx-check input{position:absolute;opacity:0;width:0;height:0}
+.bx-check-box{display:grid;place-items:center;width:18px;height:18px;border:1.5px solid var(--line-2);border-radius:5px;background:#fff;color:transparent;transition:border-color .2s,background .2s,color .2s}
+.bx-check input:checked+.bx-check-box{background:var(--accent);border-color:var(--accent);color:#fff}
+.bx-check input:focus-visible+.bx-check-box{outline:2px solid var(--accent);outline-offset:2px}
+.bx-seg{display:inline-flex;padding:3px;gap:2px;background:#eef0f3;border-radius:10px}
+.bx-seg-item{padding:6px 14px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:13px;font-weight:500;color:var(--mute);cursor:pointer;transition:background .2s,color .2s}
+.bx-seg-item:hover{color:var(--ink)}
+.bx-seg-item[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:var(--shadow-s)}
+.bx-input{width:100%;box-sizing:border-box;height:36px;padding:0 12px;border:1px solid var(--line-2);border-radius:10px;background:#fff;font:inherit;font-size:13px;color:var(--ink);transition:border-color .2s}
+.bx-input:hover{border-color:#98a2b3}
+.bx-slider{display:grid;gap:8px;font-size:13px;color:var(--ink)}
+.bx-slider-head{display:flex;justify-content:space-between}
+.bx-slider input{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:999px;background:linear-gradient(to right,var(--accent) var(--fill),var(--line-2) var(--fill));outline:none}
+.bx-slider input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--accent);cursor:pointer}
+.bx-slider input::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--accent);cursor:pointer}
+.bx-meter{display:grid;gap:6px;font-size:13px;color:var(--ink)}
+.bx-meter-head{display:flex;justify-content:space-between}
+.bx-meter-track{height:6px;border-radius:999px;background:var(--line)}
+.bx-meter-fill{height:100%;border-radius:999px;background:var(--accent);transition:width .4s var(--ease)}
+.bx-tip{position:relative;display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--line);color:var(--mute);font-size:11px;font-weight:600;cursor:help}
+.bx-tip-text{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);width:max-content;max-width:220px;padding:6px 10px;border-radius:8px;background:var(--ink);color:#fff;font-size:12px;font-weight:400;opacity:0;pointer-events:none;transition:opacity .15s;z-index:20}
+.bx-tip:hover .bx-tip-text,.bx-tip:focus .bx-tip-text{opacity:1}
+.bx-toast{position:fixed;left:24px;bottom:24px;z-index:50;padding:10px 16px;border-radius:10px;background:var(--ink);color:#fff;font-size:13px;box-shadow:var(--shadow-l);opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .2s,transform .2s var(--ease)}
+.bx-toast[data-open="true"]{opacity:1;transform:none}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Link, useFetcher, useLoaderData, useRouteError } from "react-router";
 import { IconTile } from "../components/ui/icons";
-import { SInput, STabs, SToggle, useToast } from "../components/ui/sakuga";
+import { SInput, STabs, SToggle, useToast } from "../components/ui/controls";
 import { Badge, Button, Card, ConfirmDialog, Empty, Notice, Page, stagger } from "../components/ui/ui";
 import { iconOf } from "../lib/offer-icons";
 import { boundary } from "@shopify/shopify-app-react-router/server";

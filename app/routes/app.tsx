@@ -4,7 +4,7 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 
 import { BrandProvider } from "../components/ui/brand-context";
-import { ToastProvider } from "../components/ui/sakuga";
+import { ToastProvider } from "../components/ui/controls";
 import { PLANS_ENABLED } from "../lib/plans";
 import { getBrand } from "../services/offers.server";
 import { authenticate } from "../shopify.server";
