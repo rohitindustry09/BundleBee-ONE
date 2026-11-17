@@ -118,3 +118,32 @@ describe("cart lines added together", () => {
     expect(updates).toEqual([]);
   });
 });
+
+describe("cart lines in other themes' markup", () => {
+  const row = (handle: string, line: number) =>
+    `<div class="cart-row" data-test-row="${handle}"><a class="media" href="/products/${handle}?variant=${line}0"><img alt=""></a>` +
+    `<div class="details"><a class="cart-item__name" href="/products/${handle}?variant=${line}0">${handle}</a><span class="cart-item__price">$1</span></div>` +
+    `<input type="number" name="updates[]" value="1"><a href="/cart/change?line=${line}&quantity=0" class="remove">Remove</a></div>`;
+
+  test("a block of div rows with no keys or ids is found by each row's product link and controls", async () => {
+    document.body.innerHTML = `<div class="cart-items">${row("ring", 1)}${row("pendant", 2)}${row("chain", 3)}</div>`;
+    cart = { items: [line("a", "ring", "x1-2"), line("b", "pendant", "x1-2"), line("c", "chain")], item_count: 3 };
+    run();
+    await flush();
+    const rows = [...document.querySelectorAll<HTMLElement>("[data-test-row]")];
+    expect(rows.map((item) => item.classList.contains("bb-g"))).toEqual([true, true, false]);
+    // the whole row is marked, not an inner piece of it such as the name
+    expect(document.querySelector(".cart-item__name")!.classList.contains("bb-g")).toBe(false);
+    expect(document.querySelectorAll(".bb-g-tag")).toHaveLength(1);
+    expect(rows[0]!.firstElementChild!.classList.contains("bb-g-tag")).toBe(true);
+  });
+
+  test("two lines of the same product are told apart by their own rows", async () => {
+    document.body.innerHTML = `<div class="cart-items">${row("ring", 1)}${row("ring", 2)}${row("chain", 3)}</div>`;
+    cart = { items: [line("a", "ring", "x1-2"), line("b", "ring", "x1-2"), line("c", "chain")], item_count: 3 };
+    run();
+    await flush();
+    expect([...document.querySelectorAll<HTMLElement>("[data-test-row]")].map((item) => item.classList.contains("bb-g"))).toEqual([true, true, false]);
+  });
+});
+

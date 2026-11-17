@@ -37,7 +37,16 @@ method: "POST",
 headers: { "Content-Type": "application/json", Accept: "application/json" },
 body: JSON.stringify(body),
 }).then(function (response) {
-if (!response.ok) throw new Error("Cart request failed");
+if (!response.ok) {
+return response.json().then(
+function (problem) {
+throw new Error(problem.description || problem.message || "Cart request failed");
+},
+function () {
+throw new Error("Cart request failed");
+},
+);
+}
 return response.json();
 });
 }
@@ -168,9 +177,15 @@ syncing = true;
 getCart()
 .then(syncOnce)
 .then(function (changed) {
-return changed ? announceCartChange().then(function () { return true; }) : false;
+if (!changed) return false;
+if (/^\/cart\/?$/.test(window.location.pathname)) {
+window.location.reload();
+return false;
+}
+return announceCartChange().then(function () { return true; });
 })
-.catch(function () {
+.catch(function (error) {
+if (window.console) console.warn("BundleBee: the free gift could not be added: " + (error && error.message));
 return false;
 })
 .then(function (changed) {

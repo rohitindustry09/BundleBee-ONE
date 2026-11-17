@@ -22,22 +22,51 @@ function groupsOf(cart) {
   return groups;
 }
 
-function closestRow(node) {
-  return node.closest(ROW) || node;
+/** The controls only a cart line's own row has: a quantity box or a remove link or button. */
+var CONTROLS = 'input[type="number"], input[name="updates[]"], a[href*="/cart/change"], [data-cart-remove], button[name="remove"], [class*="remove"], [aria-label*="emove"]';
+
+/** From a link to the product, the smallest block around it that is one whole line (it has the controls and no other product's link). */
+function rowFromLink(link) {
+  var node = link.parentNode;
+  while (node && node !== document.body && node.querySelector) {
+    if (node.querySelector(CONTROLS)) {
+      var seen = {};
+      var count = 0;
+      var links = node.querySelectorAll('a[href*="/products/"]');
+      for (var i = 0; i < links.length; i += 1) {
+        var href = links[i].getAttribute("href");
+        if (!seen[href]) {
+          seen[href] = true;
+          count += 1;
+        }
+      }
+      return count > 1 ? null : node;
+    }
+    node = node.parentNode;
+  }
+  return null;
 }
 
 /** The theme's row for a cart line: by its key or line number, else by the product's link. */
 function rowFor(entry, taken) {
   var key = entry.item.key;
-  var tries = ['[data-key="' + key + '"]', '[data-line-key="' + key + '"]', '[data-cart-item-key="' + key + '"]', "#CartItem-" + entry.line, "#CartDrawer-Item-" + entry.line, '[data-line="' + entry.line + '"]'];
+  var tries = [
+    '[data-key="' + key + '"]',
+    '[data-line-key="' + key + '"]',
+    '[data-cart-item-key="' + key + '"]',
+    "#CartItem-" + entry.line,
+    "#CartDrawer-Item-" + entry.line,
+    '[data-line="' + entry.line + '"]',
+    '[data-index="' + entry.line + '"]',
+  ];
   for (var i = 0; i < tries.length; i += 1) {
     var found = document.querySelector(tries[i]);
-    if (found) return closestRow(found);
+    if (found && taken.indexOf(found) < 0) return found;
   }
   var links = document.querySelectorAll('a[href*="/products/' + entry.item.handle + '"]');
   for (var j = 0; j < links.length; j += 1) {
-    var row = closestRow(links[j]);
-    if (taken.indexOf(row) < 0) return row;
+    var row = rowFromLink(links[j]);
+    if (row && taken.indexOf(row) < 0) return row;
   }
   return null;
 }
@@ -65,7 +94,7 @@ function decorate(cart) {
         var tagNode = document.createElement("span");
         tagNode.className = "bb-g-tag";
         tagNode.textContent = label + " · " + rows.length;
-        var host = row.querySelector("td") || row;
+        var host = row.tagName === "TR" ? row.querySelector("td") || row : row;
         host.insertBefore(tagNode, host.firstChild);
       }
     });

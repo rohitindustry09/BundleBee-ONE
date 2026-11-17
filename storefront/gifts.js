@@ -112,9 +112,15 @@ function syncGifts(depth) {
   getCart()
     .then(syncOnce)
     .then(function (changed) {
-      return changed ? announceCartChange().then(function () { return true; }) : false;
+      if (!changed) return false;
+      if (/^\/cart\/?$/.test(window.location.pathname)) {
+        window.location.reload();
+        return false;
+      }
+      return announceCartChange().then(function () { return true; });
     })
-    .catch(function () {
+    .catch(function (error) {
+      if (window.console) console.warn("BundleBee: the free gift could not be added: " + (error && error.message));
       return false;
     })
     .then(function (changed) {
