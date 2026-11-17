@@ -68,6 +68,9 @@ type Pages = {
   "/app/templates": {
     params: {};
   };
+  "/app/settings": {
+    params: {};
+  };
   "/app/guide": {
     params: {};
   };
@@ -79,7 +82,7 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/webhooks/app/scopes_update" | "/webhooks/app/uninstalled" | "/webhooks/products/delete" | "/webhooks/products/update" | "/webhooks/compliance" | "/healthz" | "/auth/*" | "/app" | "/app/bundles/templates" | "/app/offers/templates" | "/app/bundles" | "/app/offers" | "/app/bundles/:id" | "/app/offers/:id" | "/app/analytics" | "/app/templates" | "/app/guide" | "/app/plans";
+    page: "/" | "/webhooks/app/scopes_update" | "/webhooks/app/uninstalled" | "/webhooks/products/delete" | "/webhooks/products/update" | "/webhooks/compliance" | "/healthz" | "/auth/*" | "/app" | "/app/bundles/templates" | "/app/offers/templates" | "/app/bundles" | "/app/offers" | "/app/bundles/:id" | "/app/offers/:id" | "/app/analytics" | "/app/templates" | "/app/settings" | "/app/guide" | "/app/plans";
   };
   "routes/webhooks.app.scopes_update.tsx": {
     id: "routes/webhooks.app.scopes_update";
@@ -115,7 +118,7 @@ type RouteFiles = {
   };
   "routes/app.tsx": {
     id: "routes/app";
-    page: "/app" | "/app/bundles/templates" | "/app/offers/templates" | "/app/bundles" | "/app/offers" | "/app/bundles/:id" | "/app/offers/:id" | "/app/analytics" | "/app/templates" | "/app/guide" | "/app/plans";
+    page: "/app" | "/app/bundles/templates" | "/app/offers/templates" | "/app/bundles" | "/app/offers" | "/app/bundles/:id" | "/app/offers/:id" | "/app/analytics" | "/app/templates" | "/app/settings" | "/app/guide" | "/app/plans";
   };
   "routes/app.bundles.templates.tsx": {
     id: "routes/app.bundles.templates";
@@ -148,6 +151,10 @@ type RouteFiles = {
   "routes/app.templates.tsx": {
     id: "routes/app.templates";
     page: "/app/templates";
+  };
+  "routes/app.settings.tsx": {
+    id: "routes/app.settings";
+    page: "/app/settings";
   };
   "routes/app._index.tsx": {
     id: "routes/app._index";
@@ -182,6 +189,7 @@ type RouteModules = {
   "routes/app.offers.$id": typeof import("./app/routes/app.offers.$id.tsx");
   "routes/app.analytics": typeof import("./app/routes/app.analytics.tsx");
   "routes/app.templates": typeof import("./app/routes/app.templates.tsx");
+  "routes/app.settings": typeof import("./app/routes/app.settings.tsx");
   "routes/app._index": typeof import("./app/routes/app._index.tsx");
   "routes/app.guide": typeof import("./app/routes/app.guide.tsx");
   "routes/app.plans": typeof import("./app/routes/app.plans.tsx");

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { parseShards } from "../lib/offer-compact";
-import { getDiscountIds, getOffers, handleProductDeleted, presetOf, refreshProductInfo, removeStrayDiscounts, saveOffers, storefrontProductIds, deleteAutomaticDiscount, listActiveDiscounts } from "./offers.server";
+import { getDiscountIds, getOffers, handleProductDeleted, presetOf, refreshProductInfo, removeStrayDiscounts, saveOffers, storefrontProductIds, deleteAutomaticDiscount, listActiveDiscounts, getBrand, saveBrand } from "./offers.server";
 import type { AdminGraphql } from "./admin.server";
 import { cleanOffers } from "../lib/offers";
 
@@ -399,5 +399,29 @@ describe("the discounts active in the store", () => {
     expect(result.ok).toBe(false);
     expect(result.message).toContain("Kaching Bundles");
     expect(deleted).toEqual([]);
+  });
+});
+
+describe("the brand colours", () => {
+  test("are saved on the app installation, with the highlight worked out, and read back", async () => {
+    const saved: Record<string, string> = {};
+    const admin: AdminGraphql = {
+      graphql: async (query, opts) => {
+        if (query.includes("BundleBeeOffers")) {
+          return new Response(JSON.stringify({ data: { currentAppInstallation: { id: "gid://shopify/AppInstallation/1", offers: null, products: null, discounts: null, legacyDiscount: null, settings: saved.settings ? { value: saved.settings } : null } } }));
+        }
+        for (const item of (opts?.variables?.metafields ?? []) as { key: string; value: string }[]) saved[item.key] = item.value;
+        return new Response(JSON.stringify({ data: { metafieldsSet: { userErrors: [] } } }));
+      },
+    };
+    const brand = await saveBrand(admin, { accent: "#000000", radius: 10 });
+    expect(brand).toEqual({ accent: "#000000", soft: "#e6e6e6", radius: 10 });
+    expect(JSON.parse(saved.settings!)).toEqual(brand);
+    expect(await getBrand(admin)).toEqual(brand);
+  });
+
+  test("an unreadable setting is no setting", async () => {
+    const admin: AdminGraphql = { graphql: async () => new Response(JSON.stringify({ data: { currentAppInstallation: { id: "x", offers: null, products: null, discounts: null, legacyDiscount: null, settings: { value: "{{{" } } } })) };
+    expect(await getBrand(admin)).toEqual({ accent: "", soft: "", radius: null });
   });
 });

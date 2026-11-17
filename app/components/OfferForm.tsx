@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useBrand } from "./ui/brand-context";
+import { brandVars, softOf } from "../lib/brand";
 import { BundleOfferPreview, QuantityOfferPreview } from "./OfferPreview";
 import type { PreviewDevice } from "./OfferPreview";
 import { BogoPreview, FbtPreview, GiftPreview, MixPreview, UpsellPreview } from "./OfferPreviewMore";
@@ -31,16 +33,22 @@ const SUBTITLE: Record<OfferType, string> = {
   checkbox_upsell: "Offer a second product with a single tick.",
 };
 
-/** The preview, wearing the design and colours chosen for the offer. */
+/** The preview, wearing the brand colours from Settings, then the design and colours chosen for this offer on top. */
 export function renderPreview(type: OfferType, api: FormApi, device: PreviewDevice) {
-  const look = cleanAppearance(api.input.appearance);
-  const style: Record<string, string> = {};
+  return (
+    <PreviewScope look={cleanAppearance(api.input.appearance)}>{renderPreviewBody(type, api, device)}</PreviewScope>
+  );
+}
+
+function PreviewScope({ look, children }: { look: ReturnType<typeof cleanAppearance>; children: React.ReactNode }) {
+  const style: Record<string, string> = { ...brandVars(useBrand()) };
   if (look.accent) style["--bb-primary"] = look.accent;
   if (look.soft) style["--bb-soft"] = look.soft;
+  else if (look.accent) style["--bb-soft"] = softOf(look.accent);
   if (look.radius !== null) style["--bb-radius"] = `${look.radius}px`;
   return (
     <div data-design={look.design} data-layout={look.arrangement} style={style}>
-      {renderPreviewBody(type, api, device)}
+      {children}
     </div>
   );
 }

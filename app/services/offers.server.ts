@@ -3,6 +3,8 @@ import { pruneProduct } from "../lib/offer-prune";
 import type { PruneResult } from "../lib/offer-prune";
 import { productIdsOfOffer } from "../lib/offer-products";
 import type { ProductInfo } from "../lib/offer-products";
+import { cleanBrand, softOf } from "../lib/brand";
+import type { Brand } from "../lib/brand";
 import { cleanOffers } from "../lib/offers";
 import type { Offer, OffersConfig } from "../lib/offers";
 import { gql } from "./admin.server";
@@ -39,6 +41,7 @@ interface Installation {
   products: { value: string } | null;
   discounts: { value: string } | null;
   legacyDiscount: { value: string } | null;
+  settings?: { value: string } | null;
 }
 
 async function readInstallation(admin: AdminGraphql): Promise<Installation> {
@@ -52,6 +55,7 @@ async function readInstallation(admin: AdminGraphql): Promise<Installation> {
         products: metafield(namespace: $namespace, key: "products") { value }
         discounts: metafield(namespace: $namespace, key: "discounts") { value }
         legacyDiscount: metafield(namespace: $namespace, key: "discount_id") { value }
+        settings: metafield(namespace: $namespace, key: "settings") { value }
       }
     }`,
     { namespace: NAMESPACE },
@@ -79,6 +83,26 @@ function discountsOf(installation: Installation): Record<Preset, string> {
 export async function getOffers(admin: AdminGraphql): Promise<OffersConfig> {
   const installation = await readInstallation(admin);
   return cleanOffers(installation.offers?.value ?? null);
+}
+
+/** The brand colours the merchant set in Settings (empty values when none). */
+export async function getBrand(admin: AdminGraphql): Promise<Brand> {
+  return cleanBrand((await readInstallation(admin)).settings?.value ?? null);
+}
+
+/** Saves the brand colours, where the theme's BundleBee embed reads them (the same place as the offers). */
+export async function saveBrand(admin: AdminGraphql, input: unknown): Promise<Brand> {
+  const chosen = cleanBrand(input);
+  // The theme cannot compute a tint, so the highlighted row's colour is worked out here and saved.
+  const brand: Brand = { ...chosen, soft: chosen.soft || softOf(chosen.accent) };
+  const installation = await readInstallation(admin);
+  await gql(
+    admin,
+    SET_METAFIELDS,
+    { metafields: [{ ownerId: installation.id, namespace: NAMESPACE, key: "settings", type: "json", value: JSON.stringify(brand) }] },
+    "metafieldsSet",
+  );
+  return brand;
 }
 
 /** The ids of BundleBee's discounts in this store, for reading their status. */

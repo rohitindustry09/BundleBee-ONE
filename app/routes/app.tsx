@@ -3,19 +3,23 @@ import { Outlet, useLoaderData, useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 
+import { BrandProvider } from "../components/ui/brand-context";
 import { ToastProvider } from "../components/ui/sakuga";
 import { PLANS_ENABLED } from "../lib/plans";
+import { getBrand } from "../services/offers.server";
 import { authenticate } from "../shopify.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  await authenticate.admin(request);
+  const { admin } = await authenticate.admin(request);
+  // The brand colours: every preview in the app wears them.
+  const brand = await getBrand(admin).catch(() => ({ accent: "", soft: "", radius: null }));
 
   // eslint-disable-next-line no-undef
-  return { apiKey: process.env.SHOPIFY_API_KEY || "" };
+  return { apiKey: process.env.SHOPIFY_API_KEY || "", brand };
 };
 
 export default function App() {
-  const { apiKey } = useLoaderData<typeof loader>();
+  const { apiKey, brand } = useLoaderData<typeof loader>();
 
   return (
     <AppProvider apiKey={apiKey}>
@@ -23,13 +27,16 @@ export default function App() {
         <s-link href="/app">Dashboard</s-link>
         <s-link href="/app/offers">Offers</s-link>
         <s-link href="/app/templates">Templates</s-link>
+        <s-link href="/app/settings">Settings</s-link>
         {PLANS_ENABLED && <s-link href="/app/plans">Plans</s-link>}
         <s-link href="/app/guide">Help</s-link>
       </s-app-nav>
       <div className="bx">
-        <ToastProvider>
-          <Outlet />
-        </ToastProvider>
+        <BrandProvider brand={brand}>
+          <ToastProvider>
+            <Outlet />
+          </ToastProvider>
+        </BrandProvider>
       </div>
     </AppProvider>
   );
