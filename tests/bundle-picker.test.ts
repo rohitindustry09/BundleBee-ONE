@@ -6,7 +6,7 @@ import { describe, expect, test } from "vitest";
 // Renders the real "Complete the bundle" block with stand-ins for Shopify's objects, so the bundle
 // matching and the discount math in the Liquid are checked against what the app actually saves.
 const root = resolve(__dirname, "../extensions/bundle-picker");
-const source = readFileSync(resolve(root, "blocks/bundle_offer.liquid"), "utf8").replace(
+const source = readFileSync(resolve(root, "snippets/bb_bundle.liquid"), "utf8").replace(
   /\{% schema %\}[\s\S]*\{% endschema %\}/,
   "",
 );
@@ -28,12 +28,12 @@ const productInfo = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-async function render(product: { id: number }, offers: unknown, products: Record<string, unknown>, designMode = false) {
+async function render(product: { id: number }, offers: unknown, products: Record<string, unknown>) {
   return engine.parseAndRender(source, {
     product,
-    request: { design_mode: designMode },
-    app: { metafields: { bundlebee: { offers: { value: offers }, products: { value: products } } } },
-    block: { id: "blk1", shopify_attributes: "" },
+    offers,
+    products,
+    uid: "blk1",
   });
 }
 
@@ -126,12 +126,6 @@ describe("the bundle offer block", () => {
     expect(bundleAddItems(html)).toEqual([{ id: "77", quantity: 3 }]);
   });
 
-  test("gives a placeholder in the theme editor, and nothing on the live store, when no bundle is set up", async () => {
-    const editor = await render({ id: 1 }, null, {}, true);
-    expect(editor).toContain("bundlebee-offer__hint");
-    const live = await render({ id: 1 }, null, {}, false);
-    expect(live.trim()).toBe("");
-  });
 
   test("a product's title is escaped", async () => {
     const offers = { offers: [{ id: "b1", type: "bundle", title: "<b>hi</b>", enabled: true, anchorProductId: P1, kind: "percent", value: 10, items: [{ productId: P1, quantity: 1 }, { productId: P2, quantity: 1 }] }] };

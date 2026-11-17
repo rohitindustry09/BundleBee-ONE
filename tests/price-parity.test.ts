@@ -13,7 +13,7 @@ import { cleanOffers } from "../app/lib/offers";
  */
 const root = resolve(__dirname, "../extensions/bundle-picker");
 const load = (file: string) =>
-  readFileSync(resolve(root, "blocks", file), "utf8").replace(/\{% schema %\}[\s\S]*\{% endschema %\}/, "");
+  readFileSync(resolve(root, "snippets", file), "utf8").replace(/\{% schema %\}[\s\S]*\{% endschema %\}/, "");
 
 const engine = new Liquid({ jsTruthy: false });
 engine.registerFilter("t", (key: string) => key);
@@ -35,11 +35,11 @@ function savedBy(lines: CartLine[], candidates: ReturnType<typeof calcDiscounts>
 /** The price shown on each quantity row: { quantity: price in dollars }. */
 async function quantityRows(tiers: Record<string, unknown>[], unitCents: number): Promise<Record<number, number>> {
   const offer = { id: "q", type: "quantity", title: "Buy more", productIds: [P1], tiers };
-  const html = await engine.parseAndRender(load("quantity_offer.liquid"), {
+  const html = await engine.parseAndRender(load("bb_quantity.liquid"), {
     product: { id: 1, selected_or_first_available_variant: { id: 11, price: unitCents }, variants: [{ id: 11, title: "Default", available: true }] },
-    request: { design_mode: false },
-    app: { metafields: { bundlebee: { offers: { value: { v: 2, offers: [offer] } } } } },
-    block: { id: "b", shopify_attributes: "" },
+    offers: { v: 2, offers: [offer] } ,
+    products: {},
+    uid: "b",
   });
   const rows: Record<number, number> = {};
   for (const label of html.split("<label").slice(1)) {
@@ -89,11 +89,11 @@ describe("bundle: widget price equals checkout price", () => {
         kind,
         value,
       };
-      const html = await engine.parseAndRender(load("bundle_offer.liquid"), {
+      const html = await engine.parseAndRender(load("bb_bundle.liquid"), {
         product: { id: 1 },
-        request: { design_mode: false },
-        app: { metafields: { bundlebee: { offers: { value: { v: 2, offers: [offer] } }, products: { value: { [P1]: info("one", 2000), [P2]: info("two", 1250) } } } } },
-        block: { id: "b", shopify_attributes: "" },
+        offers: { v: 2, offers: [offer] } ,
+        products: { [P1]: info("one", 2000), [P2]: info("two", 1250) } ,
+        uid: "b",
       });
       const prices = [...html.matchAll(/bundlebee-offer__option-price">\s*(\$[\d.]+)/g)].map((match) => dollars(match[1]!));
       const widgetBundle = prices[1]!;

@@ -5,8 +5,6 @@
 {%- endcomment -%}
 {%- liquid
   assign offer = null
-  assign offers = app.metafields.bundlebee.offers.value
-  assign products = app.metafields.bundlebee.products.value
   assign anchor_id = 'gid://shopify/Product/' | append: product.id
 
   if offers.offers
@@ -43,7 +41,7 @@
     endif
   -%}
   {%- if info.variantId != blank and info.available -%}
-    <label class="bundlebee-offer bundlebee-upsell" {{ block.shopify_attributes }}>
+    <label class="bundlebee-offer bundlebee-upsell">
       <input
         type="checkbox"
         class="bundlebee-upsell__check"
@@ -64,20 +62,4 @@
       </span>
     </label>
   {%- endif -%}
-{%- elsif request.design_mode -%}
-  <p class="bundlebee-offer__hint" {{ block.shopify_attributes }}>
-    {{ 'bundlebee.upsell_editor_hint' | t }}
-  </p>
 {%- endif -%}
-
-{% schema %}
-{
-  "name": "Checkbox upsell",
-  "target": "section",
-  "stylesheet": "bundle-picker.css",
-  "javascript": "bundlebee-core.js",
-  "enabled_on": {
-    "templates": ["product"]
-  }
-}
-{% endschema %}

@@ -1,0 +1,12 @@
+{%- comment -%}
+  Every BundleBee offer that applies to the product on this page. Each part decides for itself
+  whether it has an offer to show, so this is all a block or the app embed needs to render.
+  Takes: product, offers (the saved offers), products (names, pictures and prices), uid (a unique
+  suffix for input names, so two copies on one page never share a radio group).
+{%- endcomment -%}
+{%- render 'bb_quantity', product: product, offers: offers, products: products, uid: uid -%}
+{%- render 'bb_bogo', product: product, offers: offers, products: products, uid: uid -%}
+{%- render 'bb_bundle', product: product, offers: offers, products: products, uid: uid -%}
+{%- render 'bb_mix', product: product, offers: offers, products: products, uid: uid -%}
+{%- render 'bb_upsell', product: product, offers: offers, products: products, uid: uid -%}
+{%- render 'bb_fbt', product: product, offers: offers, products: products, uid: uid -%}

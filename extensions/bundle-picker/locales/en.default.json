@@ -5,8 +5,7 @@
     "save": "Save",
     "pack": "pack",
     "timer": "Hurry! Offer expires in",
-    "editor_hint": "No bundle is set up for this product yet. Create one in the BundleBee app, under Bundle groups, with this product chosen as the main product.",
-    "quantity_editor_hint": "No quantity break covers this product yet. Create one in the BundleBee app, under Quantity breaks, with this product chosen.",
+    "editor_hint": "BundleBee offers show here on products that have an offer. Create one in the BundleBee app.",
     "fbt_heading": "Frequently bought together",
     "this_item": "This item:",
     "variant": "Option",
@@ -25,10 +24,6 @@
     "mix_more": "You have [have] of [need]. Add [more] more to save.",
     "mix_done": "Your mix qualifies for the discount.",
     "gift_more": "Add [amount] more to get a free [gift]",
-    "gift_done": "You got a free [gift]!",
-    "fbt_editor_hint": "No frequently-bought-together offer is set up for this product yet. Create one in the BundleBee app, with this product as the main product.",
-    "bogo_editor_hint": "No buy X get Y offer covers this product yet. Create one in the BundleBee app with this product as a product shoppers buy.",
-    "upsell_editor_hint": "No checkbox upsell is set up for this product yet. Create one in the BundleBee app with this product as a product that offers it.",
-    "mix_editor_hint": "No mix and match offer covers this product yet. Create one in the BundleBee app with this product in the pool."
+    "gift_done": "You got a free [gift]!"
   }
 }

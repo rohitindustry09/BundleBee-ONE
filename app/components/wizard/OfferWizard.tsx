@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import type { PreviewDevice } from "../OfferPreview";
 
+/** One part of the offer form. The last part is the optional "Advanced" one and starts closed. */
 export interface WizardStep {
   key: string;
   label: string;
@@ -22,61 +23,6 @@ interface OfferWizardProps {
   onSave: () => void;
 }
 
-const ACCENT = "#7A3DFF";
-const ACCENT_SOFT = "#F3EEFF";
-
-function StepPill({
-  number,
-  label,
-  state,
-  onSelect,
-}: {
-  number: number;
-  label: string;
-  state: "done" | "current" | "todo";
-  onSelect: () => void;
-}) {
-  const filled = state !== "todo";
-  return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-current={state === "current" ? "step" : undefined}
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 8,
-        padding: "6px 14px 6px 6px",
-        border: "1px solid " + (state === "current" ? ACCENT : "#E5E7EB"),
-        borderRadius: 999,
-        background: state === "current" ? ACCENT_SOFT : "#fff",
-        color: state === "current" ? ACCENT : "#111827",
-        font: "inherit",
-        fontWeight: 600,
-        cursor: "pointer",
-      }}
-    >
-      <span
-        aria-hidden="true"
-        style={{
-          display: "grid",
-          placeItems: "center",
-          width: 26,
-          height: 26,
-          borderRadius: "50%",
-          background: filled ? ACCENT : "#fff",
-          border: "1.5px solid " + (filled ? ACCENT : "#9CA3AF"),
-          color: filled ? "#fff" : "#374151",
-          fontSize: 13,
-        }}
-      >
-        {state === "done" ? "✓" : number}
-      </span>
-      {label}
-    </button>
-  );
-}
-
 function DeviceToggle({ device, onChange }: { device: PreviewDevice; onChange: (device: PreviewDevice) => void }) {
   return (
     <s-button-group>
@@ -91,25 +37,14 @@ function DeviceToggle({ device, onChange }: { device: PreviewDevice; onChange: (
 }
 
 /**
- * The step-by-step page every offer type uses: a stepper, the current step's form on the left and a
- * live storefront preview on the right (desktop or mobile width). "Save as draft" saves the offer
- * switched off; the last step's button saves it as entered.
+ * The offer form: everything a merchant needs on one page (the products, then the discount) with the
+ * live storefront preview beside it. The rarely-used settings are in one closed "Advanced" section
+ * at the end. "Save as draft" saves the offer switched off.
  */
-export function OfferWizard({
-  heading,
-  subtitle,
-  backHref,
-  steps,
-  preview,
-  saving,
-  problems,
-  onSaveDraft,
-  onSave,
-}: OfferWizardProps) {
-  const [index, setIndex] = useState(0);
+export function OfferWizard({ heading, subtitle, backHref, steps, preview, saving, problems, onSaveDraft, onSave }: OfferWizardProps) {
   const [device, setDevice] = useState<PreviewDevice>("desktop");
-  const last = index === steps.length - 1;
-  const step = steps[index]!;
+  const main = steps.slice(0, -1);
+  const advanced = steps.at(-1);
 
   return (
     <s-page heading={heading}>
@@ -123,23 +58,6 @@ export function OfferWizard({
         Save offer
       </s-button>
 
-      <s-section>
-        <s-stack gap="base">
-          <s-text color="subdued">{subtitle}</s-text>
-          <nav aria-label="Offer setup steps" style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-            {steps.map((item, at) => (
-              <StepPill
-                key={item.key}
-                number={at + 1}
-                label={item.label}
-                state={at < index ? "done" : at === index ? "current" : "todo"}
-                onSelect={() => setIndex(at)}
-              />
-            ))}
-          </nav>
-        </s-stack>
-      </s-section>
-
       {problems.length > 0 && (
         <s-banner tone="critical" heading="Fix these before saving">
           <s-unordered-list>
@@ -151,24 +69,30 @@ export function OfferWizard({
       )}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 380px), 1fr))", gap: 16, alignItems: "start" }}>
-        <s-section heading={step.label}>
-          <s-stack gap="base">
-            {step.content}
-            {!last && (
-              <s-stack direction="inline">
-                <s-button variant="tertiary" onClick={() => setIndex(index + 1)}>
-                  Next: {steps[index + 1]!.label}
-                </s-button>
-              </s-stack>
-            )}
-          </s-stack>
-        </s-section>
-        <s-section heading="Live preview">
-          <s-stack gap="base">
-            <DeviceToggle device={device} onChange={setDevice} />
-            {preview(device)}
-          </s-stack>
-        </s-section>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
+          <s-text color="subdued">{subtitle}</s-text>
+          {main.map((step) => (
+            <s-section key={step.key} heading={step.label}>
+              {step.content}
+            </s-section>
+          ))}
+          {advanced && (
+            <s-section>
+              <details>
+                <summary style={{ cursor: "pointer", fontWeight: 600 }}>{advanced.label}</summary>
+                <div style={{ paddingTop: 16 }}>{advanced.content}</div>
+              </details>
+            </s-section>
+          )}
+        </div>
+        <div style={{ position: "sticky", top: 16 }}>
+          <s-section heading="Live preview">
+            <s-stack gap="base">
+              <DeviceToggle device={device} onChange={setDevice} />
+              {preview(device)}
+            </s-stack>
+          </s-section>
+        </div>
       </div>
     </s-page>
   );

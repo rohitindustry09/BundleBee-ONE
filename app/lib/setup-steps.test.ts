@@ -3,52 +3,45 @@ import { setupProgress, setupSteps } from "./setup-steps";
 import type { SetupInput } from "./setup-steps";
 
 const base: SetupInput = {
-  offerCount: 0,
   enabledCount: 0,
   discountState: "MISSING",
   themeReadable: true,
-  neededBlocks: [],
-  giftCount: 0,
   embed: "missing",
+  embedLink: "https://shop.myshopify.com/admin/themes/current/editor?context=apps",
 };
 
-const block = (name: string, status: "added" | "missing" | "disabled" | null) => ({ handle: name.toLowerCase(), name, status });
-
 describe("setupSteps", () => {
-  test("a brand-new store has three steps and nothing done", () => {
-    const steps = setupSteps(base);
-    expect(steps.map((step) => step.id)).toEqual(["offer", "enabled", "discount"]);
-    expect(setupProgress(steps)).toEqual({ done: 0, total: 3, percent: 0 });
+  test("there are always exactly three steps, in the order a merchant does them", () => {
+    expect(setupSteps(base).map((step) => step.id)).toEqual(["offer", "embed", "discount"]);
+    expect(setupProgress(setupSteps(base))).toEqual({ done: 0, total: 3, percent: 0 });
   });
 
-  test("an offer that needs no block reaches 100% without touching the theme", () => {
-    const steps = setupSteps({ ...base, offerCount: 1, enabledCount: 1, discountState: "ACTIVE" });
+  test("everything done is 100%", () => {
+    const steps = setupSteps({ ...base, enabledCount: 2, discountState: "ACTIVE", embed: "added" });
     expect(setupProgress(steps).percent).toBe(100);
   });
 
-  test("the theme step names exactly the blocks still missing, and is done when none is", () => {
-    const input = { ...base, offerCount: 2, enabledCount: 2, discountState: "ACTIVE" as const };
-    const todo = setupSteps({ ...input, neededBlocks: [block("Quantity offer", "added"), block("Bundle offer", "missing"), block("Upsell", "disabled")] });
-    expect(todo.at(-1)).toMatchObject({ id: "theme", status: "todo" });
-    expect(todo.at(-1)!.detail).toBe("Add to your product page: Bundle offer, Upsell (switched off).");
-    const done = setupSteps({ ...input, neededBlocks: [block("Quantity offer", "added")] });
-    expect(done.at(-1)).toMatchObject({ id: "theme", status: "done" });
+  test("the theme step is the one embed switch, and its button goes to the theme editor", () => {
+    const step = setupSteps(base)[1]!;
+    expect(step).toMatchObject({ status: "todo", external: true, href: base.embedLink });
+  });
+
+  test("a switched-off embed is not done", () => {
+    expect(setupSteps({ ...base, embed: "disabled" })[1]!.status).toBe("todo");
   });
 
   test("when themes cannot be read the theme step is unknown, not falsely todo or done", () => {
-    const steps = setupSteps({ ...base, themeReadable: false, neededBlocks: [block("Quantity offer", null)] });
-    expect(steps.at(-1)!.status).toBe("unknown");
+    expect(setupSteps({ ...base, themeReadable: false, embed: null })[1]!.status).toBe("unknown");
+    expect(setupSteps({ ...base, embed: null })[1]!.status).toBe("unknown");
   });
 
-  test("a free gift adds the app embed step, done once the embed is on", () => {
-    const todo = setupSteps({ ...base, giftCount: 1 });
-    expect(todo.at(-1)).toMatchObject({ id: "embed", status: "todo" });
-    expect(setupSteps({ ...base, giftCount: 1, embed: "added" }).at(-1)).toMatchObject({ id: "embed", status: "done" });
-    expect(setupSteps({ ...base, giftCount: 1, embed: null }).at(-1)).toMatchObject({ id: "embed", status: "unknown" });
+  test("an offer that is switched off does not count as created", () => {
+    expect(setupSteps({ ...base, enabledCount: 0 })[0]!.status).toBe("todo");
+    expect(setupSteps({ ...base, enabledCount: 1 })[0]!.status).toBe("done");
   });
 
   test("an expired or scheduled discount is not live", () => {
-    const steps = setupSteps({ ...base, offerCount: 1, enabledCount: 1, discountState: "EXPIRED" });
-    expect(steps.find((step) => step.id === "discount")!.status).toBe("todo");
+    expect(setupSteps({ ...base, discountState: "EXPIRED" })[2]!.status).toBe("todo");
+    expect(setupSteps({ ...base, discountState: "SCHEDULED" })[2]!.status).toBe("todo");
   });
 });

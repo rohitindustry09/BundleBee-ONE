@@ -6,8 +6,6 @@
 {%- endcomment -%}
 {%- liquid
   assign offer = null
-  assign offers = app.metafields.bundlebee.offers.value
-  assign products = app.metafields.bundlebee.products.value
   assign anchor_id = 'gid://shopify/Product/' | append: product.id
 
   if offers.offers
@@ -55,7 +53,7 @@
       assign reward_words = 'bundlebee.for' | t
     endif
   -%}
-  <div class="bundlebee-offer" data-bundlebee-quantity-offer {{ block.shopify_attributes }}>
+  <div class="bundlebee-offer" data-bundlebee-quantity-offer>
     <p class="bundlebee-offer__divider"><span>{{ offer.title | escape }}</span></p>
     {%- if same_product -%}
       {%- liquid
@@ -67,7 +65,7 @@
       -%}
       <div class="bundlebee-offer__choices" role="radiogroup" aria-label="{{ offer.title | escape }}">
         <label class="bundlebee-offer__option">
-          <input type="radio" class="bundlebee-offer__radio" name="bundlebee-bogo-{{ block.id }}" data-bundlebee-quantity="{{ offer.buyQuantity }}">
+          <input type="radio" class="bundlebee-offer__radio" name="bundlebee-bogo-{{ uid }}" data-bundlebee-quantity="{{ offer.buyQuantity }}">
           <span class="bundlebee-offer__option-main">
             <span class="bundlebee-offer__option-title">{{ 'bundlebee.buy' | t }} {{ offer.buyQuantity }}</span>
             <span class="bundlebee-offer__option-sub">{{ 'bundlebee.standard_price' | t }}</span>
@@ -75,7 +73,7 @@
           <span class="bundlebee-offer__option-price">{{ buy_total | money }}</span>
         </label>
         <label class="bundlebee-offer__option bundlebee-offer__option--highlight is-selected">
-          <input type="radio" class="bundlebee-offer__radio" name="bundlebee-bogo-{{ block.id }}" data-bundlebee-quantity="{{ set_quantity }}" checked>
+          <input type="radio" class="bundlebee-offer__radio" name="bundlebee-bogo-{{ uid }}" data-bundlebee-quantity="{{ set_quantity }}" checked>
           <span class="bundlebee-offer__option-main">
             <span class="bundlebee-offer__option-title">
               {{ 'bundlebee.buy' | t }} {{ offer.buyQuantity }}, {{ 'bundlebee.get' | t }} {{ offer.getQuantity }} {{ reward_words }}
@@ -142,20 +140,4 @@
       {%- endif -%}
     {%- endif -%}
   </div>
-{%- elsif request.design_mode -%}
-  <p class="bundlebee-offer__hint" {{ block.shopify_attributes }}>
-    {{ 'bundlebee.bogo_editor_hint' | t }}
-  </p>
 {%- endif -%}
-
-{% schema %}
-{
-  "name": "Buy X get Y",
-  "target": "section",
-  "stylesheet": "bundle-picker.css",
-  "javascript": "bundlebee-core.js",
-  "enabled_on": {
-    "templates": ["product"]
-  }
-}
-{% endschema %}

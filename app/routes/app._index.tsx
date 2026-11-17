@@ -5,10 +5,8 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import type { Analytics } from "../lib/analytics";
 import { PLANS } from "../lib/plans";
 import { setupProgress, setupSteps } from "../lib/setup-steps";
-import type { NeededBlock, StepStatus } from "../lib/setup-steps";
-import { BLOCK_FOR_TYPE, blockEditorLink, embedEditorLink } from "../lib/theme-links";
-import { TYPE_LABEL } from "../lib/offer-templates";
-import type { OfferType } from "../lib/offers";
+import type { StepStatus } from "../lib/setup-steps";
+import { embedEditorLink } from "../lib/theme-links";
 import { getDiscountIds, getOffers } from "../services/offers.server";
 import { getDiscountsStatus, getPlan } from "../services/store-status.server";
 import { listThemes } from "../services/themes.server";
@@ -31,32 +29,16 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   // eslint-disable-next-line no-undef
   const apiKey = process.env.SHOPIFY_API_KEY || "";
 
-  const typesInUse = [...new Set(enabled.map((offer) => offer.type))];
-  const neededBlocks: NeededBlock[] = [];
-  for (const type of typesInUse) {
-    const block = BLOCK_FOR_TYPE[type];
-    if (block && !neededBlocks.some((item) => item.handle === block.handle)) {
-      neededBlocks.push({ ...block, status: live ? (live.blocks[block.handle] ?? null) : null });
-    }
-  }
-  const giftCount = enabled.filter((offer) => offer.type === "gift").length;
+  const embedLink = embedEditorLink(session.shop, apiKey);
+  const embed = live?.embed ?? null;
 
   const steps = setupSteps({
-    offerCount: config.offers.length,
     enabledCount: enabled.length,
     discountState: discount.state,
     themeReadable: themes !== null,
-    neededBlocks,
-    giftCount,
-    embed: live?.embed ?? null,
+    embed,
+    embedLink,
   });
-
-  const counts = Object.fromEntries(
-    (Object.keys(TYPE_LABEL) as OfferType[]).map((type) => [
-      type,
-      { on: config.offers.filter((offer) => offer.type === type && offer.enabled).length, total: config.offers.filter((offer) => offer.type === type).length },
-    ]),
-  ) as Record<OfferType, { on: number; total: number }>;
 
   const limit = plan ? PLANS[plan].activeOffers : null;
   return {
@@ -67,12 +49,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     steps,
     progress: setupProgress(steps),
     themesReadable: themes !== null,
-    counts,
     plan: plan ? { name: PLANS[plan].name, limit, used: enabled.length } : null,
-    missingBlocks: neededBlocks
-      .filter((block) => block.status !== "added" && live?.supportsBlocks !== false)
-      .map((block) => ({ name: block.name, link: blockEditorLink(session.shop, apiKey, "current", block.handle) })),
-    embedLink: giftCount > 0 && live?.embed !== "added" ? embedEditorLink(session.shop, apiKey) : null,
+    // Offers are on but the one theme switch is not: the single thing to fix.
+    embedLink: enabled.length > 0 && themes !== null && embed !== "added" ? embedLink : null,
   };
 };
 
@@ -239,26 +218,16 @@ export default function Dashboard() {
           BundleBee checks whether its blocks are on your product page. Reopen the app and approve the updated permissions to turn this on.
         </s-banner>
       )}
-      {data.missingBlocks.length > 0 && (
-        <s-banner tone="warning" heading="Some offers are not on your product page yet">
+      {data.embedLink && (
+        <s-banner tone="warning" heading="Your offers are not showing on your product pages yet">
           <s-stack gap="small-200">
-            <s-text>Add these blocks so shoppers can see the offers:</s-text>
-            <s-stack direction="inline" gap="small-200">
-              {data.missingBlocks.map((block) => (
-                <s-button key={block.name} href={block.link} target="_blank">
-                  Add {block.name}
-                </s-button>
-              ))}
+            <s-text>Turn on BundleBee in your theme. It is one switch, and offers appear on their own.</s-text>
+            <s-stack direction="inline">
+              <s-button variant="primary" href={data.embedLink} target="_blank">
+                Turn on BundleBee
+              </s-button>
             </s-stack>
           </s-stack>
-        </s-banner>
-      )}
-      {data.embedLink && (
-        <s-banner tone="warning" heading="Turn on the BundleBee app embed">
-          Free gifts are added to the cart by the app embed.{" "}
-          <s-link href={data.embedLink} target="_blank">
-            Turn it on in your theme
-          </s-link>
         </s-banner>
       )}
       {atLimit && data.plan && (
@@ -299,7 +268,11 @@ export default function Dashboard() {
                       </s-stack>
                       <s-text color="subdued">{step.detail}</s-text>
                     </s-stack>
-                    {step.status !== "done" && <s-button href={step.href}>{step.action}</s-button>}
+                    {step.status !== "done" && (
+                      <s-button href={step.href} target={step.external ? "_blank" : undefined}>
+                        {step.action}
+                      </s-button>
+                    )}
                   </s-stack>
                 </s-box>
               );

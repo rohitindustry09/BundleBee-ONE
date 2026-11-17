@@ -13,12 +13,16 @@ price on the page that always equals the price at checkout.
 
 Three parts:
 
-1. **Admin app** (React Router + Polaris web components, `app/`). One Offers list, a template gallery, one step-by-step editor for
-   all seven offer types with a live desktop/mobile preview, a Dashboard with results and setup status, Plans, and Help.
+1. **Admin app** (React Router + Polaris web components, `app/`). One Offers list, a template gallery, one single-page editor for
+   all seven offer types (Products, Discount, and a closed Advanced section) with a live desktop/mobile preview, a Dashboard with
+   results and a three-step setup, Plans, and Help.
 2. **Discount Function** (`extensions/bundle-discount`, API `cart.lines.discounts.generate.run`, API version 2026-10). Reads the
    offers from the discount's own metafields, applies them to the cart.
-3. **Theme app extension** (`extensions/bundle-picker`): six product-page blocks and one app embed. Blocks ride on the theme's own
-   Add to cart button.
+3. **Theme app extension** (`extensions/bundle-picker`): **one app embed, "BundleBee", is the only thing a merchant must turn
+   on.** It shows every offer that applies to a product next to the theme's own Add to cart form, keeps free gifts in the cart, and
+   carries the look (accent colour, selected background, corner roundness, above/below placement) as theme-editor settings. One
+   optional block, "BundleBee offers", lets a merchant pick an exact spot; when it is on the page the embed steps aside. The offer
+   cards themselves are shared snippets (`snippets/bb_*.liquid`) used by both, and ride on the theme's own Add to cart button.
 
 ### Where offers live (no database for offers)
 

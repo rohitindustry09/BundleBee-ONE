@@ -4,8 +4,6 @@
 {%- endcomment -%}
 {%- liquid
   assign offer = null
-  assign offers = app.metafields.bundlebee.offers.value
-  assign products = app.metafields.bundlebee.products.value
   assign anchor_id = 'gid://shopify/Product/' | append: product.id
 
   if offers.offers
@@ -37,7 +35,7 @@
     data-pool="{{ pool_ids }}"
     data-message-more="{{ 'bundlebee.mix_more' | t | escape }}"
     data-message-done="{{ 'bundlebee.mix_done' | t | escape }}"
-    {{ block.shopify_attributes }}
+   
   >
     <p class="bundlebee-offer__divider"><span>{{ offer.title | escape }}</span></p>
     <p class="bundlebee-mix__lead">
@@ -79,20 +77,5 @@
       {%- endfor -%}
     </ul>
   </div>
-{%- elsif request.design_mode -%}
-  <p class="bundlebee-offer__hint" {{ block.shopify_attributes }}>
-    {{ 'bundlebee.mix_editor_hint' | t }}
-  </p>
+  <script src="{{ 'bundlebee-mix.js' | asset_url }}" defer></script>
 {%- endif -%}
-
-{% schema %}
-{
-  "name": "Mix and match",
-  "target": "section",
-  "stylesheet": "bundle-picker.css",
-  "javascript": "bundlebee-mix.js",
-  "enabled_on": {
-    "templates": ["product"]
-  }
-}
-{% endschema %}

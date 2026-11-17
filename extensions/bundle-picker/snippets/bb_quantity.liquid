@@ -7,7 +7,6 @@
 {%- endcomment -%}
 {%- liquid
   assign offer = null
-  assign offers = app.metafields.bundlebee.offers.value
   assign anchor_id = 'gid://shopify/Product/' | append: product.id
 
   if offers.offers
@@ -29,7 +28,7 @@
       assign has_variants = true
     endif
   -%}
-  <div class="bundlebee-offer" data-bundlebee-quantity-offer {{ block.shopify_attributes }}>
+  <div class="bundlebee-offer" data-bundlebee-quantity-offer>
     <p class="bundlebee-offer__divider"><span>{{ offer.title | escape }}</span></p>
     {%- if offer.timerMinutes > 0 -%}
       <p
@@ -44,7 +43,7 @@
         <input
           type="radio"
           class="bundlebee-offer__radio"
-          name="bundlebee-qty-{{ block.id }}"
+          name="bundlebee-qty-{{ uid }}"
           data-bundlebee-quantity="1"
         >
         <span class="bundlebee-offer__option-main">
@@ -81,7 +80,7 @@
           <input
             type="radio"
             class="bundlebee-offer__radio"
-            name="bundlebee-qty-{{ block.id }}"
+            name="bundlebee-qty-{{ uid }}"
             data-bundlebee-quantity="{{ tier.quantity }}"
             {% if forloop.last %}checked{% endif %}
           >
@@ -124,20 +123,4 @@
       {%- endfor -%}
     </div>
   </div>
-{%- elsif request.design_mode -%}
-  <p class="bundlebee-offer__hint" {{ block.shopify_attributes }}>
-    {{ 'bundlebee.quantity_editor_hint' | t }}
-  </p>
 {%- endif -%}
-
-{% schema %}
-{
-  "name": "Quantity offer",
-  "target": "section",
-  "stylesheet": "bundle-picker.css",
-  "javascript": "bundlebee-core.js",
-  "enabled_on": {
-    "templates": ["product"]
-  }
-}
-{% endschema %}

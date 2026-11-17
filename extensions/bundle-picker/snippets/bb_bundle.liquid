@@ -8,8 +8,6 @@
 {%- endcomment -%}
 {%- liquid
   assign bundle = null
-  assign offers = app.metafields.bundlebee.offers.value
-  assign products = app.metafields.bundlebee.products.value
   assign anchor_id = 'gid://shopify/Product/' | append: product.id
 
   if offers.offers
@@ -81,11 +79,11 @@
     endfor
     assign partner_items_json = '[' | append: partner_items_json | append: ']'
   -%}
-  <div class="bundlebee-offer" {{ block.shopify_attributes }}>
+  <div class="bundlebee-offer">
     <p class="bundlebee-offer__title">{{ offer_title | escape }}</p>
     <div class="bundlebee-offer__choices" role="radiogroup" aria-label="{{ offer_title | escape }}">
       <label class="bundlebee-offer__option">
-        <input type="radio" class="bundlebee-offer__radio" name="bundlebee-choice-{{ block.id }}">
+        <input type="radio" class="bundlebee-offer__radio" name="bundlebee-choice-{{ uid }}">
         <span class="bundlebee-offer__option-main">
           <span class="bundlebee-offer__option-title">{{ anchor_info.title | escape }}</span>
           <span class="bundlebee-offer__option-sub">{{ 'bundlebee.standard_price' | t }}</span>
@@ -96,7 +94,7 @@
         <input
           type="radio"
           class="bundlebee-offer__radio"
-          name="bundlebee-choice-{{ block.id }}"
+          name="bundlebee-choice-{{ uid }}"
           data-bundlebee-add-items="{{ partner_items_json | escape }}"
           checked
         >
@@ -130,20 +128,4 @@
       </label>
     </div>
   </div>
-{%- elsif request.design_mode -%}
-  <p class="bundlebee-offer__hint" {{ block.shopify_attributes }}>
-    {{ 'bundlebee.editor_hint' | t }}
-  </p>
 {%- endif -%}
-
-{% schema %}
-{
-  "name": "Bundle offer",
-  "target": "section",
-  "stylesheet": "bundle-picker.css",
-  "javascript": "bundlebee-core.js",
-  "enabled_on": {
-    "templates": ["product"]
-  }
-}
-{% endschema %}

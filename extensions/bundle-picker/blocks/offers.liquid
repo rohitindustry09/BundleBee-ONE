@@ -1,0 +1,34 @@
+{%- comment -%}
+  Optional. BundleBee shows offers on the product page by itself once its app embed is on; add this
+  block only to choose exactly where they appear. When this block is on the page, the automatic
+  placement steps aside.
+{%- endcomment -%}
+{%- liquid
+  assign offers = app.metafields.bundlebee.offers.value
+  assign products = app.metafields.bundlebee.products.value
+-%}
+{%- capture content -%}
+  {%- render 'bb_offers', product: product, offers: offers, products: products, uid: block.id -%}
+{%- endcapture -%}
+
+{%- if content contains 'bundlebee-' -%}
+  <div class="bundlebee-slot" data-bundlebee-slot {{ block.shopify_attributes }}>
+    {{ content }}
+  </div>
+{%- elsif request.design_mode -%}
+  <p class="bundlebee-offer__hint" {{ block.shopify_attributes }}>
+    {{ 'bundlebee.editor_hint' | t }}
+  </p>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "BundleBee offers",
+  "target": "section",
+  "stylesheet": "bundle-picker.css",
+  "javascript": "bundlebee-core.js",
+  "enabled_on": {
+    "templates": ["product"]
+  }
+}
+{% endschema %}

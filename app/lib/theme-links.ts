@@ -1,29 +1,19 @@
-import type { OfferType } from "./offers";
+/**
+ * BundleBee reaches a theme in two ways, and a merchant only ever needs the first:
+ *
+ *  1. The app embed ("BundleBee"): one switch. It shows every offer on the product page, next to
+ *     the theme's own Add to cart form, and keeps free gifts in the cart.
+ *  2. An optional block ("BundleBee offers"): add it to the product page only to choose exactly
+ *     where the offers appear. When it is on the page, the embed's automatic placement steps aside.
+ */
 
-/** The handle of the Bundle offer app block (the file name of blocks/bundle_offer.liquid). */
-export const BLOCK_HANDLE = "bundle_offer";
-
-/** The handle of the Quantity offer app block (blocks/quantity_offer.liquid). */
-export const QUANTITY_BLOCK_HANDLE = "quantity_offer";
-
-/** The handle of the app embed that keeps free gifts in the cart (blocks/bundlebee_embed.liquid). */
+/** The handle and name of the app embed (blocks/bundlebee_embed.liquid). */
 export const EMBED_HANDLE = "bundlebee_embed";
+export const EMBED_NAME = "BundleBee";
 
-/** The theme block each offer type is shown with. Free gifts have none: they use the app embed. */
-export const BLOCK_FOR_TYPE: Record<OfferType, { handle: string; name: string } | null> = {
-  quantity: { handle: QUANTITY_BLOCK_HANDLE, name: "Quantity offer" },
-  bundle: { handle: BLOCK_HANDLE, name: "Bundle offer" },
-  bogo: { handle: "bogo_offer", name: "Buy X get Y" },
-  mix_match: { handle: "mix_offer", name: "Mix and match" },
-  fbt: { handle: "fbt_offer", name: "Bought together" },
-  gift: null,
-  checkbox_upsell: { handle: "upsell_offer", name: "Checkbox upsell" },
-};
-
-/** Every block that goes on the product page, once each, for the Help page. */
-export const PRODUCT_BLOCKS: { handle: string; name: string }[] = [
-  ...new Map(Object.values(BLOCK_FOR_TYPE).filter((block): block is { handle: string; name: string } => block !== null).map((block) => [block.handle, block])).values(),
-];
+/** The handle and name of the optional placement block (blocks/offers.liquid). */
+export const OFFERS_BLOCK_HANDLE = "offers";
+export const OFFERS_BLOCK_NAME = "BundleBee offers";
 
 /** The number at the end of a theme's id (gid://shopify/OnlineStoreTheme/123), or null if it has none. */
 export function themeNumber(gid: string): string | null {
@@ -31,18 +21,15 @@ export function themeNumber(gid: string): string | null {
   return /^\d+$/.test(last) ? last : null;
 }
 
-/**
- * The theme editor on a product page, with an app block ready to add to the main section. Needs no
- * API access: it is a plain admin URL the merchant's own browser opens.
- */
-export function blockEditorLink(shop: string, apiKey: string, themeId = "current", handle: string = BLOCK_HANDLE): string {
+/** The theme editor on a product page with the "BundleBee offers" block ready to add. A plain admin URL: no API access needed. */
+export function blockEditorLink(shop: string, apiKey: string, themeId = "current", handle: string = OFFERS_BLOCK_HANDLE): string {
   return (
     `https://${shop}/admin/themes/${themeId}/editor?template=product` +
     `&addAppBlockId=${encodeURIComponent(apiKey)}/${handle}&target=mainSection`
   );
 }
 
-/** The theme editor's App embeds panel with BundleBee's embed switched on, ready to save. */
+/** The theme editor's App embeds panel with the BundleBee embed switched on, ready to save. */
 export function embedEditorLink(shop: string, apiKey: string, themeId = "current"): string {
   return `https://${shop}/admin/themes/${themeId}/editor?context=apps&activateAppId=${encodeURIComponent(apiKey)}/${EMBED_HANDLE}`;
 }

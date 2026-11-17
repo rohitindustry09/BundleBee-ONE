@@ -134,7 +134,7 @@ function quantitySteps(api: FormApi): WizardStep[] {
             <s-text-field label="Badge on the best tier" details="For example: Most popular. Leave empty for none." value={asText(api.input.badge)} maxLength={LIMITS.badge} onInput={(event) => api.set({ badge: event.currentTarget.value })} />
             <s-number-field label="Countdown (minutes)" details="0 for none. Display only: the discount does not actually end." min={0} max={LIMITS.timerMinutes} step={1} value={asText(api.input.timerMinutes)} onInput={(event) => api.set({ timerMinutes: event.currentTarget.value })} />
           </s-grid>
-          <OnSwitch api={api} block="Add the Quantity offer block once in your theme to show this on the product page (see Help)." />
+          <OnSwitch api={api} block="Shown on the product page automatically once BundleBee is turned on in your theme (see Help)." />
           <s-divider />
           <ConditionsStep api={api} />
         </s-stack>
@@ -193,7 +193,7 @@ function bundleSteps(api: FormApi): WizardStep[] {
       content: (
         <s-stack gap="base">
           <DiscountFields kind={asText(api.input.kind)} value={api.input.value} kinds={SET_KINDS} unit="bundle" onKind={(kind) => api.set({ kind, value: kind === "none" ? 0 : api.input.value })} onValue={(value) => api.set({ value })} />
-          <OnSwitch api={api} block="Add the Bundle offer block once in your theme to show this on the main product's page (see Help)." />
+          <OnSwitch api={api} block="Shown on the product page automatically once BundleBee is turned on in your theme (see Help)." />
         </s-stack>
       ),
     },
@@ -235,7 +235,7 @@ function bogoSteps(api: FormApi): WizardStep[] {
         <s-stack gap="base">
           <DiscountFields kind={asText(reward.kind)} value={reward.value} kinds={REWARD_KINDS} unit="reward item" onKind={(kind) => nested(api, "reward", { kind, value: kind === "free" ? 0 : reward.value })} onValue={(value) => nested(api, "reward", { value })} />
           <s-number-field label="Limit per order" details="The most times the deal applies in one order. 0 for no limit." min={0} step={1} value={asText(api.input.limit)} onInput={(event) => api.set({ limit: event.currentTarget.value })} />
-          <OnSwitch api={api} block="Add the Buy X get Y block once in your theme to show this on the product page (see Help)." />
+          <OnSwitch api={api} block="Shown on the product page automatically once BundleBee is turned on in your theme (see Help)." />
         </s-stack>
       ),
     },
@@ -264,7 +264,7 @@ function mixSteps(api: FormApi): WizardStep[] {
       content: (
         <s-stack gap="base">
           <DiscountFields kind={asText(api.input.kind)} value={api.input.value} kinds={SET_KINDS} unit="group" onKind={(kind) => api.set({ kind, value: kind === "none" ? 0 : api.input.value })} onValue={(value) => api.set({ value })} />
-          <OnSwitch api={api} block="Add the Mix and match block once in your theme to show this on the product page (see Help)." />
+          <OnSwitch api={api} block="Shown on the product page automatically once BundleBee is turned on in your theme (see Help)." />
         </s-stack>
       ),
     },
@@ -296,7 +296,14 @@ function fbtSteps(api: FormApi): WizardStep[] {
         <s-stack gap="base">
           <s-text color="subdued">The discount applies when the main product and every suggestion are bought together.</s-text>
           <DiscountFields kind={asText(api.input.kind)} value={api.input.value} kinds={SET_KINDS} unit="set" onKind={(kind) => api.set({ kind, value: kind === "none" ? 0 : api.input.value })} onValue={(value) => api.set({ value })} />
-          <OnSwitch api={api} block="Add the Frequently bought together block once in your theme; its layout is chosen there (see Help)." />
+          <s-select label="Layout on the product page" value={asText(api.input.layout) || "classic"} onChange={(event) => api.set({ layout: event.currentTarget.value })}>
+            <s-option value="classic">Classic row: pictures joined by plus signs</s-option>
+            <s-option value="stacked">Stacked list</s-option>
+            <s-option value="compact">Compact: one line each</s-option>
+            <s-option value="grid">Grid of cards</s-option>
+            <s-option value="carousel">Carousel</s-option>
+          </s-select>
+          <OnSwitch api={api} block="Shown on the product page automatically once BundleBee is turned on in your theme (see Help)." />
         </s-stack>
       ),
     },
@@ -326,10 +333,10 @@ function giftSteps(api: FormApi): WizardStep[] {
             <s-number-field label={trigger.kind === "quantity" ? "Items" : "Cart total"} min={1} value={asText(trigger.value)} onInput={(event) => nested(api, "trigger", { value: event.currentTarget.value })} />
           </s-grid>
           <s-text color="subdued">
-            The gift is added to the cart automatically when the cart reaches this, and removed if it drops below. Turn on the
-            &quot;BundleBee core&quot; app embed in your theme for this (see Help).
+            The gift is added to the cart automatically when the cart reaches this, and removed if it drops below. This works once
+            BundleBee is turned on in your theme (see Help).
           </s-text>
-          <OnSwitch api={api} block="The gift product itself is not affected: only the gift line in the cart is free." />
+          <OnSwitch api={api} block="Only the gift line in the cart is free; the product itself is not changed." />
         </s-stack>
       ),
     },
@@ -362,7 +369,7 @@ function upsellSteps(api: FormApi): WizardStep[] {
       content: (
         <s-stack gap="base">
           <DiscountFields kind={asText(reward.kind)} value={reward.value} kinds={REWARD_KINDS} unit="item" onKind={(kind) => nested(api, "reward", { kind, value: kind === "free" ? 0 : reward.value })} onValue={(value) => nested(api, "reward", { value })} />
-          <OnSwitch api={api} block="Add the Checkbox upsell block once in your theme to show this on the product page (see Help)." />
+          <OnSwitch api={api} block="Shown on the product page automatically once BundleBee is turned on in your theme (see Help)." />
         </s-stack>
       ),
     },

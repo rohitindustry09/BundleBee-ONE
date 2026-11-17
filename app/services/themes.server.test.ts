@@ -16,17 +16,24 @@ const node = (id: number, role: string, files: { filename: string; content?: str
 });
 
 describe("toThemeChoices", () => {
-  test("reports each block as added or missing, and the embed as switched on", () => {
+  test("reports the embed as switched on and the optional block as placed", () => {
     const [live] = toThemeChoices([
       node(1, "MAIN", [
-        { filename: "templates/product.json", content: template("quantity_offer", "fbt_offer") },
+        { filename: "templates/product.json", content: template("offers") },
         { filename: "config/settings_data.json", content: settings("bundlebee_embed") },
       ]),
     ]);
-    expect(live).toMatchObject({ live: true, supportsBlocks: true, embed: "added" });
-    expect(live!.blocks.quantity_offer).toBe("added");
-    expect(live!.blocks.fbt_offer).toBe("added");
-    expect(live!.blocks.bundle_offer).toBe("missing");
+    expect(live).toMatchObject({ live: true, supportsBlocks: true, embed: "added", offersBlock: "added" });
+  });
+
+  test("the block is optional: missing is a normal state, not a problem", () => {
+    const [theme] = toThemeChoices([
+      node(1, "MAIN", [
+        { filename: "templates/product.json", content: template() },
+        { filename: "config/settings_data.json", content: settings("bundlebee_embed") },
+      ]),
+    ]);
+    expect(theme).toMatchObject({ embed: "added", offersBlock: "missing" });
   });
 
   test("a switched-off embed is not on", () => {
@@ -39,11 +46,9 @@ describe("toThemeChoices", () => {
     expect(choices.map((choice) => choice.id)).toEqual(["2", "1"]);
   });
 
-  test("a theme without a JSON product template cannot take blocks, and its blocks cannot be told", () => {
+  test("a theme without a JSON product template cannot take blocks, and nothing can be told", () => {
     const [theme] = toThemeChoices([node(1, "MAIN", [])]);
-    expect(theme!.supportsBlocks).toBe(false);
-    expect(theme!.blocks.quantity_offer).toBeNull();
-    expect(theme!.embed).toBeNull();
+    expect(theme).toMatchObject({ supportsBlocks: false, embed: null, offersBlock: null });
   });
 });
 

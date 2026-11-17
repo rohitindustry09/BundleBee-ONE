@@ -116,8 +116,13 @@ export interface MixMatchOffer extends OfferBase {
   value: number;
 }
 
+/** How the frequently-bought-together suggestions are laid out on the product page. */
+export type FbtLayout = "classic" | "stacked" | "compact" | "grid" | "carousel";
+export const FBT_LAYOUTS: readonly FbtLayout[] = ["classic", "stacked", "compact", "grid", "carousel"];
+
 export interface FbtOffer extends OfferBase {
   type: "fbt";
+  layout: FbtLayout;
   /** The product whose page shows the suggestions. */
   mainProductId: string;
   /** The products suggested with it. */
@@ -386,7 +391,8 @@ export function cleanOffer(input: unknown): Offer | null {
       const kind = kindOf(input.kind);
       const value = kind ? cleanValue(kind, input.value) : null;
       if (!mainProductId || productIds.length === 0 || kind === null || value === null) return null;
-      return { ...base, type, mainProductId, productIds, kind, value };
+      const layout = FBT_LAYOUTS.find((item) => item === input.layout) ?? "classic";
+      return { ...base, type, layout, mainProductId, productIds, kind, value };
     }
     case "gift": {
       const giftProductId = productIdOf(input.giftProductId);

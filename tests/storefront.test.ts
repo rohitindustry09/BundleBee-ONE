@@ -56,6 +56,8 @@ const shopProduct = (n: number, price: number) => ({
 });
 
 function load(script: string) {
+  // Each script runs once per page; every test is a new page, so forget that it already ran.
+  for (const key of Object.keys(window).filter((name) => name.startsWith("__bb_"))) delete (window as unknown as Record<string, unknown>)[key];
   // The script is plain browser code; run it in the test page's global scope.
   (0, eval)(read(script));
 }
@@ -83,14 +85,14 @@ describe("frequently bought together in the page", () => {
 
   async function draw(offer: Record<string, unknown>) {
     const html = await liquid.parseAndRender(
-      readFileSync(resolve(root, "extensions/bundle-picker/blocks/fbt_offer.liquid"), "utf8").replace(/\{% schema %\}[\s\S]*\{% endschema %\}/, ""),
+      readFileSync(resolve(root, "extensions/bundle-picker/snippets/bb_fbt.liquid"), "utf8").replace(/\{% schema %\}[\s\S]*\{% endschema %\}/, ""),
       {
         product: shopProduct(1, 2000),
-        request: { design_mode: false },
         shop: { money_format: "${{amount}}" },
         all_products: { p2: shopProduct(2, 1500), p3: shopProduct(3, 1000) },
-        app: { metafields: { bundlebee: { offers: { value: { v: 2, offers: [offer] } }, products: { value: { [P(2)]: info(2, 1500), [P(3)]: info(3, 1000) } } } } },
-        block: { id: "b", shopify_attributes: "", settings: { layout: "classic", heading: "", go_to_cart: false } },
+        offers: { v: 2, offers: [offer] } ,
+        products: { [P(2)]: info(2, 1500), [P(3)]: info(3, 1000) } ,
+        uid: "b",
       },
     );
     document.body.innerHTML = html;

@@ -1,4 +1,4 @@
-import { EMBED_HANDLE, PRODUCT_BLOCKS, themeNumber } from "../lib/theme-links";
+import { EMBED_HANDLE, OFFERS_BLOCK_HANDLE, themeNumber } from "../lib/theme-links";
 import { detectBlock } from "../lib/theme-status";
 import type { BlockStatus } from "../lib/theme-status";
 import { gql } from "./admin.server";
@@ -12,10 +12,10 @@ export interface ThemeChoice {
   live: boolean;
   /** Whether the theme uses JSON templates (Online Store 2.0), which app blocks need. */
   supportsBlocks: boolean;
-  /** For each block handle: whether it is on the product page already, or null when it cannot be told. */
-  blocks: Record<string, BlockStatus | null>;
-  /** Whether the BundleBee core app embed is switched on, or null when it cannot be told. */
+  /** Whether the BundleBee app embed is switched on, or null when it cannot be told. */
   embed: BlockStatus | null;
+  /** Whether the optional "BundleBee offers" block is on the product page, or null when it cannot be told. */
+  offersBlock: BlockStatus | null;
 }
 
 interface ThemeNode {
@@ -45,8 +45,8 @@ export function toThemeChoices(nodes: readonly ThemeNode[]): ThemeChoice[] {
       name: node.name,
       live: node.role === "MAIN",
       supportsBlocks: node.files.nodes.some((file) => file.filename === PRODUCT_TEMPLATE),
-      blocks: Object.fromEntries(PRODUCT_BLOCKS.map((block) => [block.handle, template ? detectBlock(template, block.handle) : null])),
       embed: settings ? detectBlock(settings, EMBED_HANDLE) : null,
+      offersBlock: template ? detectBlock(template, OFFERS_BLOCK_HANDLE) : null,
     });
   }
   return choices.sort((a, b) => Number(b.live) - Number(a.live));

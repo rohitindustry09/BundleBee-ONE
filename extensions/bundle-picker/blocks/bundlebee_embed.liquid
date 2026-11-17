@@ -1,8 +1,9 @@
 {%- comment -%}
-  App embed: runs on every page of the store. It keeps free gifts in the cart in step with the cart:
-  a gift is added when the cart reaches the amount (or quantity) the merchant set, and taken out
-  again if the cart drops below it. Each gift line carries its offer's reference, which is what makes
-  checkout price it as free. An optional bar shows how close the shopper is to the gift.
+  The one switch that turns BundleBee on in a theme. On a product page it shows every offer that
+  applies to the product, placed next to the theme's own Add to cart form (unless the merchant has
+  placed the "BundleBee offers" block by hand, which then wins). On every page it keeps free gifts
+  in the cart in step with the cart. The look (colours, corners) is set here, in the theme editor.
+  Nothing is loaded on pages that have no offer and no gift.
 {%- endcomment -%}
 {%- liquid
   assign offers = app.metafields.bundlebee.offers.value
@@ -11,11 +12,66 @@
   if offers.offers
     for candidate in offers.offers
       if candidate.type == 'gift' and candidate.enabled != false
-        assign has_gift = true
+        assign gift_info = products[candidate.giftProductId]
+        if gift_info.variantId != blank and gift_info.available
+          assign has_gift = true
+        endif
       endif
     endfor
   endif
+  assign content = ''
 -%}
+{%- if request.page_type == 'product' and product -%}
+  {%- capture content -%}
+    {%- render 'bb_offers', product: product, offers: offers, products: products, uid: 'auto' -%}
+  {%- endcapture -%}
+{%- endif -%}
+{%- assign has_offers = false -%}
+{%- if content contains 'bundlebee-' -%}
+  {%- assign has_offers = true -%}
+{%- endif -%}
+
+{%- if has_offers or has_gift -%}
+  {{ 'bundle-picker.css' | asset_url | stylesheet_tag }}
+  <style>
+    html .bundlebee-offer,
+    html .bundlebee-fbt {
+      --bb-primary: {{ block.settings.accent }};
+      --bb-soft: {{ block.settings.soft }};
+      --bb-radius: {{ block.settings.radius }}px;
+    }
+  </style>
+{%- endif -%}
+
+{%- if has_offers -%}
+  <div class="bundlebee-slot" data-bundlebee-auto data-placement="{{ block.settings.placement }}" hidden>
+    {{ content }}
+  </div>
+  <script>
+    (function () {
+      var auto = document.querySelector("[data-bundlebee-auto]");
+      if (!auto) return;
+      // A block placed by hand wins: this copy steps aside.
+      if (document.querySelector("[data-bundlebee-slot]")) {
+        auto.parentNode.removeChild(auto);
+        return;
+      }
+      var forms = document.querySelectorAll('form[action*="/cart/add"]');
+      var form = null;
+      for (var i = 0; i < forms.length; i += 1) {
+        if (forms[i].querySelector('[type="submit"]')) {
+          form = forms[i];
+          break;
+        }
+      }
+      if (!form) return;
+      if (auto.getAttribute("data-placement") === "below") form.parentNode.insertBefore(auto, form.nextSibling);
+      else form.parentNode.insertBefore(auto, form);
+      auto.hidden = false;
+    })();
+  </script>
+  <script src="{{ 'bundlebee-core.js' | asset_url }}" defer></script>
+{%- endif -%}
 
 {%- if has_gift -%}
   <script type="application/json" data-bundlebee-gifts data-money-format="{{ shop.money_format | escape }}" data-bar="{{ block.settings.show_bar }}" data-position="{{ block.settings.position }}" data-more="{{ 'bundlebee.gift_more' | t | escape }}" data-done="{{ 'bundlebee.gift_done' | t | escape }}">
@@ -41,19 +97,63 @@
       {%- endfor -%}
     ]
   </script>
+  <script src="{{ 'bundlebee-gifts.js' | asset_url }}" defer></script>
 {%- endif -%}
 
 {% schema %}
 {
-  "name": "BundleBee core",
+  "name": "BundleBee",
   "target": "body",
-  "javascript": "bundlebee-gifts.js",
-  "stylesheet": "bundle-picker.css",
   "settings": [
+    {
+      "type": "header",
+      "content": "Look"
+    },
+    {
+      "type": "color",
+      "id": "accent",
+      "label": "Accent colour",
+      "default": "#7A3DFF"
+    },
+    {
+      "type": "color",
+      "id": "soft",
+      "label": "Selected background",
+      "default": "#F3EEFF"
+    },
+    {
+      "type": "range",
+      "id": "radius",
+      "label": "Corner roundness",
+      "min": 0,
+      "max": 20,
+      "step": 2,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "header",
+      "content": "Product page"
+    },
+    {
+      "type": "select",
+      "id": "placement",
+      "label": "Where offers appear",
+      "info": "To choose an exact spot, add the BundleBee offers block to the product page instead.",
+      "default": "above",
+      "options": [
+        { "value": "above", "label": "Above Add to cart" },
+        { "value": "below", "label": "Below Add to cart" }
+      ]
+    },
+    {
+      "type": "header",
+      "content": "Free gifts"
+    },
     {
       "type": "checkbox",
       "id": "show_bar",
-      "label": "Show the free gift progress bar",
+      "label": "Show the gift progress bar",
       "default": true
     },
     {

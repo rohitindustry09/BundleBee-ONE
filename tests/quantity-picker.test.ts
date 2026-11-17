@@ -5,7 +5,7 @@ import { describe, expect, test } from "vitest";
 
 // Renders the real Quantity offer block with stand-ins for Shopify's objects.
 const root = resolve(__dirname, "../extensions/bundle-picker");
-const source = readFileSync(resolve(root, "blocks/quantity_offer.liquid"), "utf8").replace(
+const source = readFileSync(resolve(root, "snippets/bb_quantity.liquid"), "utf8").replace(
   /\{% schema %\}[\s\S]*\{% endschema %\}/,
   "",
 );
@@ -47,12 +47,12 @@ const multiVariantProduct = {
   ],
 };
 
-async function render(product: unknown, offers: unknown, designMode = false) {
+async function render(product: unknown, offers: unknown) {
   return engine.parseAndRender(source, {
     product,
-    request: { design_mode: designMode },
-    app: { metafields: { bundlebee: { offers: { value: offers } } } },
-    block: { id: "blk1", shopify_attributes: "" },
+    offers,
+    products: {},
+    uid: "blk1",
   });
 }
 
@@ -117,10 +117,6 @@ describe("the quantity offer block", () => {
     expect((await render(singleVariantProduct, { offers: [{ ...quantityOffer(), type: "bundle" }] })).trim()).toBe("");
   });
 
-  test("gives a hint in the theme editor only", async () => {
-    expect(await render(singleVariantProduct, null, true)).toContain("bundlebee-offer__hint");
-    expect((await render(singleVariantProduct, null, false)).trim()).toBe("");
-  });
 
   test("the offer title and badge are escaped", async () => {
     const html = await render(singleVariantProduct, { offers: [quantityOffer({ title: "<b>x</b>", badge: "<i>y</i>" })] });

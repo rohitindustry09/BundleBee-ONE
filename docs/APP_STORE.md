@@ -28,7 +28,7 @@ Status of each item is honest: **done** is built and tested in this repository; 
 | Minimum scopes | **you**: trim the three unused scopes (see above) |
 | Discounts through Shopify Functions only; no draft orders, fake products or client-side prices | done |
 | Storefront UI through theme app extension only; no theme files edited | done |
-| App block scripts under 10,000 bytes, loaded deferred | done (checked by a test) |
+| Theme scripts under 10,000 bytes each, loaded deferred, one app embed and one optional block | done (checked by a test) |
 | Theme check clean | done (`shopify theme check --path extensions/bundle-picker`) |
 | Accessibility: keyboard, focus styles, 44px targets, labels | done on storefront blocks; admin uses Polaris |
 | Price shown on the product page equals checkout price | done (tests across every discount kind, bundle and FBT) |
@@ -42,10 +42,10 @@ Provide these with the submission.
 
 1. Install the app on a development store that has an Online Store 2.0 theme (for example Dawn) and at least three products.
 2. Open **Templates** and choose **Volume discount**. Choose a product, then **Save offer**. The Dashboard shows the discount as Live.
-3. Open **Help** and press **Add to theme** for *Quantity offer*. Drag the block under the product's price and save.
-4. Open that product on the storefront: the quantity rows show. Choose "2 pack", press the theme's own **Add to cart**, and go to
-   checkout. The discount is applied by the app's Shopify Function and matches the price shown.
-5. For a free gift: create **Free gift over an amount**, turn on the **BundleBee core** app embed (Help has a button), and add
+3. Open **Help** and press **Turn on BundleBee in my theme**. Your theme editor opens with the BundleBee app embed ready: press Save.
+4. Open that product on the storefront: the quantity rows show above the theme's Add to cart button. Choose "2 pack", press the
+   theme's own **Add to cart**, and go to checkout. The discount is applied by the app's Shopify Function and matches the price shown.
+5. For a free gift: create **Free gift over an amount** (the same BundleBee embed adds the gift), and add
    products to the cart until the amount is reached: the gift line is added free, and removed again if the cart drops below.
 
 No account, payment or customer data is needed to review the app.
