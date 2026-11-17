@@ -24,9 +24,20 @@ export function Page({ title, subtitle, back, actions, children }: PageProps) {
       <header className="bx-head">
         <div>
           {back && (
-            <Link className="bx-back" to={back.to}>
-              <span aria-hidden="true">←</span> {back.label}
-            </Link>
+            <nav className="bx-crumbs" aria-label="Breadcrumb">
+              <Link className="bx-back" to={back.to}>
+                <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M7.5 2.5L4 6l3.5 3.5" />
+                </svg>
+                {back.label}
+              </Link>
+              <span className="bx-crumb-sep" aria-hidden="true">
+                /
+              </span>
+              <span className="bx-crumb-here" aria-current="page">
+                {title}
+              </span>
+            </nav>
           )}
           <h1 className="bx-title">{title}</h1>
           {subtitle && <p className="bx-sub">{subtitle}</p>}

@@ -83,19 +83,44 @@ body {
   max-width: 64ch;
 }
 
+.bx-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  min-width: 0;
+}
+
 .bx-back {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 8px;
-  color: var(--mute) !important;
-  font-weight: 500;
+  gap: 4px;
+  padding: 3px 10px 3px 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink-2) !important;
+  font-weight: 600;
   text-decoration: none;
-  transition: color 0.2s;
+  transition: border-color 0.2s, background-color 0.2s;
 }
 
 .bx-back:hover {
-  color: var(--ink) !important;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.bx-crumb-sep {
+  color: var(--line-2);
+}
+
+.bx-crumb-here {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mute);
 }
 
 .bx-actions {
