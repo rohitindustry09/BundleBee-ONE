@@ -38,7 +38,7 @@ async function embed(offers: unknown[], options: { page?: string; productId?: nu
     all_products: { p1: shopProduct(1, 2000), p2: shopProduct(2, 1500) },
     app: { metafields: { bundlebee: { offers: { value: { v: 2, offers } }, products: { value: options.products ?? { [P(2)]: info(2), [P(9)]: info(9) } } } } },
     block: { id: "e", settings: { ...settings } },
-  })).replace(/<!-- bundlebee:[sS]*?-->/, "");
+  })).replace(/<!-- bundlebee:[\s\S]*?-->/, "");
 }
 
 async function slot(offers: unknown[], designMode = false, productId = 1) {
