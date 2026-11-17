@@ -74,8 +74,6 @@ function updateFbt(root) {
     save.hidden = off <= 0;
     setText(save, (root.getAttribute("data-save-label") || "Save") + " " + formatMoney(off, format));
   }
-  var add = root.querySelector("[data-bundlebee-fbt-add]");
-  if (add) add.disabled = chosen.length === 0;
 }
 
 function fbtStatus(root, message, isError) {
@@ -86,56 +84,17 @@ function fbtStatus(root, message, isError) {
   node.classList.toggle("is-error", Boolean(isError));
 }
 
-function fbtAdd(root, items, button) {
-  if (!items.length) return;
-  if (items.length > 1) {
-    var gid = newGroup(items.length);
-    items.forEach(function (item) {
-      withGroup(item, gid);
-    });
-  }
-  if (button) button.disabled = true;
-  fbtStatus(root, "", false);
-  addToCart(items)
-    .then(function () {
-      fbtStatus(root, root.getAttribute("data-added") || "", false);
-      if (button) {
-        button.classList.add("is-added");
-        window.setTimeout(function () {
-          button.classList.remove("is-added");
-        }, 1800);
-      }
-      return announceCartChange();
-    })
-    .then(function () {
-      if (root.getAttribute("data-redirect") === "true") window.location.href = "/cart";
-    })
-    .catch(function () {
-      fbtStatus(root, root.getAttribute("data-failed") || "", true);
-    })
-    .then(function () {
-      if (button) button.disabled = false;
-      updateFbt(root);
-    });
-}
-
-/** The theme's own Add to cart button on its product form, or null when the page has none. */
-function themeSubmit() {
-  var forms = document.querySelectorAll('form[action*="/cart/add"]');
-  for (var i = 0; i < forms.length; i += 1) {
-    var button = forms[i].querySelector('[type="submit"], button[name="add"]');
-    if (button) return button;
-  }
-  return null;
-}
-
 /**
- * Add the selected items the way the theme adds a product: the other products go in first, then the
- * theme's own Add to cart button is pressed for this page's product, so the theme does whatever it
- * always does (opens its cart drawer, shows its notice, goes to the cart) with everything already
- * in the cart. Without a theme button on the page, the items are added directly.
+ * The shopper adds with the theme's own Add to cart button, as always. When they press it and other products
+ * are ticked, those go into the cart first, then the press carries on exactly as the theme would have handled
+ * it, so its drawer, notice or redirect shows everything already in the cart. Nothing here draws a button.
  */
-function addSelected(root, button) {
+var passing = false;
+
+function holdForPartners(event, resume) {
+  if (passing) return;
+  var root = document.querySelector("[data-bundlebee-fbt]");
+  if (!root) return;
   var chosen = fbtItems(root).filter(function (entry) {
     return entry.on;
   });
@@ -149,61 +108,36 @@ function addSelected(root, button) {
     .map(function (entry) {
       return { id: entry.variant, quantity: 1 };
     });
-  var themeButton = themeSubmit();
-
-  if (!main || !themeButton || themeButton.disabled) {
-    fbtAdd(
-      root,
-      chosen.map(function (entry) {
-        return { id: entry.variant, quantity: 1 };
-      }),
-      button,
-    );
-    return;
-  }
-
   var current = themeFields("id")[0];
-  if (current && String(current.value) !== String(main.variant)) setThemeVariant(main.variant);
-  button.disabled = true;
+  if (main && current && String(current.value) !== String(main.variant)) setThemeVariant(main.variant);
+  if (!others.length) return;
+
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  var gid = newGroup(others.length + 1);
+  others.forEach(function (item) {
+    withGroup(item, gid);
+  });
+  tagThemeForm(gid);
   fbtStatus(root, "", false);
-  if (others.length) {
-    var group = newGroup(others.length + 1);
-    others.forEach(function (item) {
-      withGroup(item, group);
-    });
-    tagThemeForm(group);
-  }
-  (others.length ? addToCart(others) : Promise.resolve())
+  addToCart(others)
     .then(function () {
-      themeButton.click();
+      passing = true;
+      try {
+        resume();
+      } finally {
+        passing = false;
+      }
     })
     .catch(function () {
       fbtStatus(root, root.getAttribute("data-failed") || "", true);
-    })
-    .then(function () {
-      button.disabled = false;
     });
 }
 
 function initFbt(root) {
   updateFbt(root);
-  // Look like the theme's own Add to cart button, so the card belongs on the page.
-  var themed = themeSubmit();
-  var add = root.querySelector("[data-bundlebee-fbt-add]");
-  if (themed && add && themed.className) add.className = themed.className + " bundlebee-fbt__add bundlebee-fbt__add--themed";
   root.addEventListener("change", function () {
     updateFbt(root);
-  });
-  root.addEventListener("click", function (event) {
-    var button = event.target.closest && event.target.closest("button");
-    if (!button || !root.contains(button)) return;
-    if (button.hasAttribute("data-bundlebee-fbt-add")) {
-      addSelected(root, button);
-    } else if (button.hasAttribute("data-bundlebee-fbt-add-one")) {
-      var li = button.closest("[data-bundlebee-fbt-item]");
-      var control = li && li.querySelector("[data-bundlebee-fbt-variant]");
-      if (control) fbtAdd(root, [{ id: Number(control.value), quantity: 1 }], button);
-    }
   });
   // Follow the theme's own variant picker for the product on this page.
   document.addEventListener("change", function (event) {
@@ -217,6 +151,31 @@ function initFbt(root) {
   });
 }
 
+document.addEventListener(
+  "click",
+  function (event) {
+    var button = event.target.closest && event.target.closest('button, input[type="submit"]');
+    if (!button || !button.form || !isCartForm(button.form) || button.disabled) return;
+    if (button.type && button.type !== "submit") return;
+    holdForPartners(event, function () {
+      button.click();
+    });
+  },
+  true,
+);
+
+document.addEventListener(
+  "submit",
+  function (event) {
+    var form = event.target;
+    if (!isCartForm(form)) return;
+    holdForPartners(event, function () {
+      if (form.requestSubmit) form.requestSubmit(event.submitter || undefined);
+      else form.submit();
+    });
+  },
+  true,
+);
 
 function start() {
   each(document.querySelectorAll("[data-bundlebee-fbt]"), initFbt);

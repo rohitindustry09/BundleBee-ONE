@@ -62,13 +62,22 @@ function load(script: string) {
   (0, eval)(read(script));
 }
 
+const documentListeners: [string, EventListenerOrEventListenerObject, boolean | AddEventListenerOptions | undefined][] = [];
+const addToDocument = document.addEventListener.bind(document);
+
 beforeEach(() => {
   document.body.innerHTML = "";
   vi.useFakeTimers();
+  document.addEventListener = ((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
+    documentListeners.push([type, listener, options]);
+    addToDocument(type, listener, options);
+  }) as typeof document.addEventListener;
 });
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  for (const [type, listener, options] of documentListeners.splice(0)) document.removeEventListener(type, listener, options);
+  document.addEventListener = addToDocument as typeof document.addEventListener;
 });
 
 describe("frequently bought together in the page", () => {
@@ -129,98 +138,93 @@ describe("frequently bought together in the page", () => {
     expect(document.querySelector("[data-bundlebee-fbt-save]")!.hasAttribute("hidden")).toBe(true);
   });
 
-  test("Add selected sends every ticked item in one request and tells the theme the cart changed", async () => {
-    const calls: { url: string; body?: unknown }[] = [];
-    window.fetch = vi.fn(async (url: string, init?: RequestInit) => {
-      calls.push({ url: String(url), body: init?.body ? JSON.parse(String(init.body)) : undefined });
-      const body = String(url).includes("/cart.js") ? { item_count: 3, items: [] } : { items: [] };
-      return new Response(JSON.stringify(body), { status: 200 });
-    }) as typeof window.fetch;
-    const events: string[] = [];
-    document.addEventListener("bundlebee:cart-updated", () => events.push("updated"));
-
+  test("the card has no add button of its own: the theme's Add to cart does the adding", async () => {
     await draw(fbt("percent", 10));
-    document.querySelector<HTMLButtonElement>("[data-bundlebee-fbt-add]")!.click();
-    await vi.runAllTimersAsync();
-
-    const add = calls.find((call) => call.url.includes("/cart/add.js"))!;
-    const items = (add.body as { items: { id: number; properties: Record<string, string> }[] }).items;
-    expect(items.map((item) => item.id)).toEqual([10, 20, 30]);
-    // lines added together share one tag ("id-size") so the cart can show them as one block
-    const tags = new Set(items.map((item) => item.properties._bb_group));
-    expect(tags.size).toBe(1);
-    expect([...tags][0]).toMatch(/-3$/);
-    expect(events).toEqual(["updated"]);
-    expect(document.querySelector("[data-bundlebee-fbt-status]")!.textContent).toBe("bundlebee.added");
-  });
-
-  test("a failed add shows the error and leaves the ticks alone", async () => {
-    window.fetch = vi.fn(async () => new Response("{}", { status: 422 })) as typeof window.fetch;
-    await draw(fbt("percent", 10));
-    document.querySelector<HTMLButtonElement>("[data-bundlebee-fbt-add]")!.click();
-    await vi.runAllTimersAsync();
-    const status = document.querySelector("[data-bundlebee-fbt-status]")!;
-    expect(status.textContent).toBe("bundlebee.add_failed");
-    expect(status.classList.contains("is-error")).toBe(true);
-    expect(document.querySelectorAll("[data-bundlebee-fbt-toggle]:checked")).toHaveLength(2);
+    expect(document.querySelector("[data-bundlebee-fbt-add]")).toBeNull();
+    expect(document.querySelector("[data-bundlebee-fbt-add-one]")).toBeNull();
+    expect(document.querySelectorAll("[data-bundlebee-fbt-toggle]")).toHaveLength(2);
   });
 
   describe("with the theme's own Add to cart button on the page", () => {
     const form = (extra = "") =>
       `<form action="/cart/add" method="post"><input name="id" value="10">${extra}<button type="submit" class="button button--primary">Add to cart</button></form>`;
 
-    /** The order things happen in: our requests and the theme button being pressed. */
+    /** The order things happen in: our requests and the theme's add. */
     function record(options: { failAdd?: boolean } = {}) {
       const events: string[] = [];
+      const bodies: { items: { id: number; properties?: Record<string, string> }[] }[] = [];
       window.fetch = vi.fn(async (url: string, init?: RequestInit) => {
         const body = init?.body ? JSON.parse(String(init.body)) : undefined;
-        if (String(url).includes("/cart/add.js")) events.push(`add ${body.items.map((item: { id: number }) => item.id).join(",")}`);
+        if (String(url).includes("/cart/add.js")) {
+          events.push(`add ${body.items.map((item: { id: number }) => item.id).join(",")}`);
+          bodies.push(body);
+        }
         if (options.failAdd && String(url).includes("/cart/add.js")) return new Response("{}", { status: 422 });
         return new Response(JSON.stringify({ item_count: 1, items: [] }), { status: 200 });
       }) as typeof window.fetch;
-      return events;
+      return { events, bodies };
     }
 
-    const press = () => document.querySelector<HTMLButtonElement>("[data-bundlebee-fbt-add]")!.click();
-
-    test("adds the other products first, then presses the theme's button, so the theme reacts as it always does", async () => {
-      const events = record();
-      await draw(fbt("percent", 10), form());
+    /** The theme's own handler: it records that it ran and what the form carried. */
+    function themeHandler(events: string[]) {
+      const seen: { group: string | null } = { group: null };
       document.querySelector("form")!.addEventListener("submit", (event) => {
         event.preventDefault();
+        seen.group = (document.querySelector('form [name="properties[_bb_group]"]') as HTMLInputElement | null)?.value ?? null;
         events.push("theme add-to-cart");
       });
+      return seen;
+    }
+
+    const press = () => document.querySelector<HTMLButtonElement>("form button")!.click();
+
+    test("the other products go in first, then the theme's add carries on as it always does", async () => {
+      const { events, bodies } = record();
+      await draw(fbt("percent", 10), form());
+      const seen = themeHandler(events);
       press();
+      await vi.runAllTimersAsync();
+      expect(events).toEqual(["add 20,30", "theme add-to-cart"]);
+      // everything added together shares one tag, on the products we add and on the theme's own line
+      const tags = new Set(bodies[0]!.items.map((item) => item.properties?._bb_group));
+      expect(tags.size).toBe(1);
+      expect([...tags][0]).toMatch(/-3$/);
+      expect(seen.group).toBe([...tags][0]);
+    });
+
+    test("pressing Enter in the form (a submit with no click) works the same way", async () => {
+      const { events } = record();
+      await draw(fbt("percent", 10), form());
+      themeHandler(events);
+      document.querySelector("form")!.requestSubmit();
       await vi.runAllTimersAsync();
       expect(events).toEqual(["add 20,30", "theme add-to-cart"]);
     });
 
-    test("does not add this page's product itself: the theme's button does that", async () => {
-      const events = record();
+    test("does not add this page's product itself: the theme does that", async () => {
+      const { events } = record();
       await draw(fbt("percent", 10), form());
-      document.querySelector("form")!.addEventListener("submit", (event) => event.preventDefault());
+      themeHandler(events);
       press();
       await vi.runAllTimersAsync();
       expect(events.join("|")).not.toContain("10");
     });
 
-    test("untick every other product and only the theme's button is pressed", async () => {
-      const events = record();
+    test("untick every other product and only the theme's add happens, with no tag", async () => {
+      const { events } = record();
       await draw(fbt("percent", 10), form());
-      document.querySelector("form")!.addEventListener("submit", (event) => {
-        event.preventDefault();
-        events.push("theme add-to-cart");
-      });
+      const seen = themeHandler(events);
       for (const toggle of document.querySelectorAll<HTMLInputElement>("[data-bundlebee-fbt-toggle]")) toggle.checked = false;
       press();
       await vi.runAllTimersAsync();
       expect(events).toEqual(["theme add-to-cart"]);
+      expect(seen.group).toBeNull();
     });
 
     test("the theme gets the variant chosen on the card", async () => {
-      record();
+      const { events } = record();
       await draw(fbt("percent", 10), form());
-      document.querySelector("form")!.addEventListener("submit", (event) => event.preventDefault());
+      themeHandler(events);
       const main = document.querySelector<HTMLInputElement>("[data-main] [data-bundlebee-fbt-variant]")!;
       main.value = "55";
       press();
@@ -228,36 +232,25 @@ describe("frequently bought together in the page", () => {
       expect(document.querySelector<HTMLInputElement>('form [name="id"]')!.value).toBe("55");
     });
 
-    test("if the other products cannot be added, the theme's button is not pressed and the shopper is told", async () => {
-      const events = record({ failAdd: true });
+    test("if the other products cannot be added, the theme's add does not run and the shopper is told", async () => {
+      const { events } = record({ failAdd: true });
       await draw(fbt("percent", 10), form());
-      document.querySelector("form")!.addEventListener("submit", (event) => {
-        event.preventDefault();
-        events.push("theme add-to-cart");
-      });
+      themeHandler(events);
       press();
       await vi.runAllTimersAsync();
       expect(events).toEqual(["add 20,30"]);
       expect(document.querySelector("[data-bundlebee-fbt-status]")!.textContent).toBe("bundlebee.add_failed");
     });
 
-    test("when the theme's button is disabled (sold out), everything is added directly instead", async () => {
-      const events = record();
-      await draw(fbt("percent", 10), form().replace("<button", "<button disabled"));
-      press();
+    test("a press that is not on the product form is left alone", async () => {
+      const { events } = record();
+      await draw(fbt("percent", 10), form() + '<form action="/search"><button type="submit" id="other">Search</button></form>');
+      document.querySelector('form[action="/search"]')!.addEventListener("submit", (event) => event.preventDefault());
+      document.querySelector<HTMLButtonElement>("#other")!.click();
       await vi.runAllTimersAsync();
-      expect(events).toEqual(["add 10,20,30"]);
-    });
-
-    test("the card's button wears the theme's own button classes", async () => {
-      record();
-      await draw(fbt("percent", 10), form());
-      const add = document.querySelector("[data-bundlebee-fbt-add]")!;
-      expect(add.className).toContain("button button--primary");
-      expect(add.className).toContain("bundlebee-fbt__add--themed");
+      expect(events).toEqual([]);
     });
   });
-
 });
 
 describe("free gifts in the cart", () => {

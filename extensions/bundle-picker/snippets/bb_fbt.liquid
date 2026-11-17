@@ -94,7 +94,6 @@
               {%- endif -%}
             </span>
             <span class="bundlebee-fbt__price" data-bundlebee-fbt-price>{{ first.price | money }}</span>
-            <button type="button" class="bundlebee-fbt__add-one" data-bundlebee-fbt-add-one>{{ 'bundlebee.add' | t }}</button>
           </li>
         {%- endif -%}
       {%- endfor -%}
@@ -107,7 +106,6 @@
       </span>
       <span class="bundlebee-offer__pill" data-bundlebee-fbt-save hidden></span>
     </div>
-    <button type="button" class="bundlebee-fbt__add" data-bundlebee-fbt-add>{{ 'bundlebee.add_selected' | t }}</button>
     <p class="bundlebee-fbt__status" data-bundlebee-fbt-status role="status" hidden></p>
   </div>
   <script src="{{ 'bundlebee-fbt.js' | asset_url }}" defer></script>

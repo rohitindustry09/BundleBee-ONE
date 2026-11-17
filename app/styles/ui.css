@@ -116,65 +116,17 @@ body {
   animation-delay: calc(var(--i, 0) * 70ms);
 }
 
-/* Hover on cards, offers and steps: a 1px amber line draws itself around the border, starting at the top left
-   and running clockwise. Nothing moves, grows or casts a shadow. */
-@property --bx-t {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 0%;
-}
-
-@property --bx-r {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 0%;
-}
-
-@property --bx-b {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 0%;
-}
-
-@property --bx-l {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 0%;
-}
-
+/* Hover on cards, offers and steps: the border takes the amber colour, smoothly. Nothing moves, grows or casts a shadow. */
 .bx-card--lift,
 .bx-offer,
 .bx-step {
-  position: relative;
+  transition: border-color 0.3s ease, opacity 0.3s;
 }
 
-.bx-card--lift::after,
-.bx-offer::after,
-.bx-step::after {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  pointer-events: none;
-  background:
-    linear-gradient(var(--amber), var(--amber)) top left / var(--bx-t) 1px no-repeat,
-    linear-gradient(var(--amber), var(--amber)) top right / 1px var(--bx-r) no-repeat,
-    linear-gradient(var(--amber), var(--amber)) bottom right / var(--bx-b) 1px no-repeat,
-    linear-gradient(var(--amber), var(--amber)) bottom left / 1px var(--bx-l) no-repeat;
-  transition: --bx-t 0.2s linear 0s, --bx-r 0.2s linear 0.20s, --bx-b 0.2s linear 0.40s, --bx-l 0.2s linear 0.60s;
-}
-
-.bx-card--lift:hover::after,
-.bx-offer:hover::after,
-.bx-step:hover::after {
-  --bx-t: 100%;
-  --bx-r: 100%;
-  --bx-b: 100%;
-  --bx-l: 100%;
-}
-
-.bx-tpl::after {
-  inset: 0;
+.bx-card--lift:hover,
+.bx-offer:hover,
+.bx-step:hover {
+  border-color: var(--amber);
 }
 
 .bx-card h2,

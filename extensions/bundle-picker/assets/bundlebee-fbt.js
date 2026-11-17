@@ -62,27 +62,6 @@ if (!response.ok) throw new Error("Cart request failed");
 return response.json();
 });
 }
-function getCart() {
-var send = nativeFetch || window.fetch;
-return send("/cart.js", { headers: { Accept: "application/json" } }).then(function (response) {
-if (!response.ok) throw new Error("Cart request failed");
-return response.json();
-});
-}
-function announceCartChange() {
-return getCart()
-.then(function (cart) {
-["cart:updated", "cart:refresh", "cart-drawer:refresh", "bundlebee:cart-updated"].forEach(function (name) {
-document.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: { cart: cart } }));
-});
-var counters = document.querySelectorAll(".cart-count-bubble span, [data-cart-count], .cart-count, #CartCount");
-for (var i = 0; i < counters.length; i += 1) counters[i].textContent = String(cart.item_count);
-return cart;
-})
-.catch(function () {
-return null;
-});
-}
 function addToCart(items) {
 return post("/cart/add.js", { items: items });
 }
@@ -171,8 +150,6 @@ if (save) {
 save.hidden = off <= 0;
 setText(save, (root.getAttribute("data-save-label") || "Save") + " " + formatMoney(off, format));
 }
-var add = root.querySelector("[data-bundlebee-fbt-add]");
-if (add) add.disabled = chosen.length === 0;
 }
 function fbtStatus(root, message, isError) {
 var node = root.querySelector("[data-bundlebee-fbt-status]");
@@ -181,47 +158,11 @@ node.hidden = !message;
 node.textContent = message || "";
 node.classList.toggle("is-error", Boolean(isError));
 }
-function fbtAdd(root, items, button) {
-if (!items.length) return;
-if (items.length > 1) {
-var gid = newGroup(items.length);
-items.forEach(function (item) {
-withGroup(item, gid);
-});
-}
-if (button) button.disabled = true;
-fbtStatus(root, "", false);
-addToCart(items)
-.then(function () {
-fbtStatus(root, root.getAttribute("data-added") || "", false);
-if (button) {
-button.classList.add("is-added");
-window.setTimeout(function () {
-button.classList.remove("is-added");
-}, 1800);
-}
-return announceCartChange();
-})
-.then(function () {
-if (root.getAttribute("data-redirect") === "true") window.location.href = "/cart";
-})
-.catch(function () {
-fbtStatus(root, root.getAttribute("data-failed") || "", true);
-})
-.then(function () {
-if (button) button.disabled = false;
-updateFbt(root);
-});
-}
-function themeSubmit() {
-var forms = document.querySelectorAll('form[action*="/cart/add"]');
-for (var i = 0; i < forms.length; i += 1) {
-var button = forms[i].querySelector('[type="submit"], button[name="add"]');
-if (button) return button;
-}
-return null;
-}
-function addSelected(root, button) {
+var passing = false;
+function holdForPartners(event, resume) {
+if (passing) return;
+var root = document.querySelector("[data-bundlebee-fbt]");
+if (!root) return;
 var chosen = fbtItems(root).filter(function (entry) {
 return entry.on;
 });
@@ -235,57 +176,34 @@ return !entry.item.hasAttribute("data-main");
 .map(function (entry) {
 return { id: entry.variant, quantity: 1 };
 });
-var themeButton = themeSubmit();
-if (!main || !themeButton || themeButton.disabled) {
-fbtAdd(
-root,
-chosen.map(function (entry) {
-return { id: entry.variant, quantity: 1 };
-}),
-button,
-);
-return;
-}
 var current = themeFields("id")[0];
-if (current && String(current.value) !== String(main.variant)) setThemeVariant(main.variant);
-button.disabled = true;
-fbtStatus(root, "", false);
-if (others.length) {
-var group = newGroup(others.length + 1);
+if (main && current && String(current.value) !== String(main.variant)) setThemeVariant(main.variant);
+if (!others.length) return;
+event.preventDefault();
+event.stopImmediatePropagation();
+var gid = newGroup(others.length + 1);
 others.forEach(function (item) {
-withGroup(item, group);
+withGroup(item, gid);
 });
-tagThemeForm(group);
-}
-(others.length ? addToCart(others) : Promise.resolve())
+tagThemeForm(gid);
+fbtStatus(root, "", false);
+addToCart(others)
 .then(function () {
-themeButton.click();
+passing = true;
+try {
+resume();
+} finally {
+passing = false;
+}
 })
 .catch(function () {
 fbtStatus(root, root.getAttribute("data-failed") || "", true);
-})
-.then(function () {
-button.disabled = false;
 });
 }
 function initFbt(root) {
 updateFbt(root);
-var themed = themeSubmit();
-var add = root.querySelector("[data-bundlebee-fbt-add]");
-if (themed && add && themed.className) add.className = themed.className + " bundlebee-fbt__add bundlebee-fbt__add--themed";
 root.addEventListener("change", function () {
 updateFbt(root);
-});
-root.addEventListener("click", function (event) {
-var button = event.target.closest && event.target.closest("button");
-if (!button || !root.contains(button)) return;
-if (button.hasAttribute("data-bundlebee-fbt-add")) {
-addSelected(root, button);
-} else if (button.hasAttribute("data-bundlebee-fbt-add-one")) {
-var li = button.closest("[data-bundlebee-fbt-item]");
-var control = li && li.querySelector("[data-bundlebee-fbt-variant]");
-if (control) fbtAdd(root, [{ id: Number(control.value), quantity: 1 }], button);
-}
 });
 document.addEventListener("change", function (event) {
 var target = event.target;
@@ -297,6 +215,30 @@ updateFbt(root);
 }
 });
 }
+document.addEventListener(
+"click",
+function (event) {
+var button = event.target.closest && event.target.closest('button, input[type="submit"]');
+if (!button || !button.form || !isCartForm(button.form) || button.disabled) return;
+if (button.type && button.type !== "submit") return;
+holdForPartners(event, function () {
+button.click();
+});
+},
+true,
+);
+document.addEventListener(
+"submit",
+function (event) {
+var form = event.target;
+if (!isCartForm(form)) return;
+holdForPartners(event, function () {
+if (form.requestSubmit) form.requestSubmit(event.submitter || undefined);
+else form.submit();
+});
+},
+true,
+);
 function start() {
 each(document.querySelectorAll("[data-bundlebee-fbt]"), initFbt);
 }
