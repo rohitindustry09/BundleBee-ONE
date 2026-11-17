@@ -106,6 +106,68 @@ function reconcile(cart) {
   });
 }
 
+var before = null;
+
+function remember(cart) {
+  before = {};
+  (cart.items || []).forEach(function (item) {
+    before[item.key] = item.quantity;
+  });
+  try {
+    window.sessionStorage.setItem("bb_q", JSON.stringify(before));
+  } catch (error) {
+    /* private mode */
+  }
+}
+
+/** One line of a block changed quantity: the other lines of the block change by the same factor. */
+function rescale(cart) {
+  if (!before) {
+    try {
+      before = JSON.parse(window.sessionStorage.getItem("bb_q") || "null");
+    } catch (error) {
+      before = null;
+    }
+  }
+  var updates = {};
+  if (!before) return updates;
+  var groups = groupsOf(cart);
+  Object.keys(groups).forEach(function (tag) {
+    var lines = groups[tag].lines;
+    if (lines.length < groups[tag].size) return;
+    var changed = lines.filter(function (entry) {
+      return before[entry.item.key] !== undefined && before[entry.item.key] !== entry.item.quantity;
+    });
+    if (changed.length !== 1) return;
+    var factor = changed[0].item.quantity / before[changed[0].item.key];
+    lines.forEach(function (entry) {
+      var was = before[entry.item.key];
+      if (entry === changed[0] || was === undefined) return;
+      var next = Math.max(1, Math.round(was * factor));
+      if (next !== entry.item.quantity) updates[entry.item.key] = next;
+    });
+  });
+  return updates;
+}
+
+function redraw() {
+  if (/^\/cart\/?$/.test(window.location.pathname)) {
+    return getCart().then(function (cart) {
+      remember(cart);
+      window.location.reload();
+    });
+  }
+  return announceCartChange().then(function (fresh) {
+    each(document.querySelectorAll(".bb-g"), function (row) {
+      if (row.style.opacity === "0") row.remove();
+    });
+    if (fresh) {
+      remember(fresh);
+      decorate(fresh);
+    }
+  });
+}
+
 function refresh() {
   if (busy) return;
   busy = true;
@@ -113,17 +175,13 @@ function refresh() {
     .then(function (cart) {
       lastCart = cart;
       return reconcile(cart).then(function (changed) {
-        if (!changed) return decorate(cart);
-        if (/^\/cart\/?$/.test(window.location.pathname)) {
-          window.location.reload();
-          return null;
+        if (changed) return redraw();
+        var updates = rescale(cart);
+        if (!Object.keys(updates).length) {
+          remember(cart);
+          return decorate(cart);
         }
-        return announceCartChange().then(function (fresh) {
-          each(document.querySelectorAll(".bb-g"), function (row) {
-            if (row.style.opacity === "0") row.remove();
-          });
-          if (fresh) decorate(fresh);
-        });
+        return post("/cart/update.js", { updates: updates }).then(redraw);
       });
     })
     .catch(function () {

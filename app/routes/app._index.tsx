@@ -3,6 +3,7 @@ import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useFetcher, useLoaderData, useRevalidator, useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import type { Analytics } from "../lib/analytics";
+import { TYPE_LABEL } from "../lib/offer-templates";
 import { PLANS } from "../lib/plans";
 import { setupProgress, setupSteps } from "../lib/setup-steps";
 import type { StepStatus } from "../lib/setup-steps";
@@ -45,6 +46,14 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const info = await fetchProductInfo(admin, storefrontProductIds(enabled)).catch(() => null);
   const needAttention = info ? enabled.filter((offer) => offerWarnings(offer, info).length > 0).length : 0;
 
+  const recent = config.offers.slice(-6).reverse().map((offer) => ({
+    id: offer.id,
+    title: offer.title,
+    type: TYPE_LABEL[offer.type],
+    enabled: offer.enabled,
+    warned: info ? offerWarnings(offer, info).length > 0 : false,
+  }));
+
   const limit = plan ? PLANS[plan].activeOffers : null;
   return {
     // Shown to ask for a review, but only once an offer has actually been used in an order.
@@ -52,6 +61,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     reviewUrl: process.env.APP_STORE_REVIEW_URL ?? null,
     discount,
     needAttention,
+    recent,
+    totalOffers: config.offers.length,
     steps,
     progress: setupProgress(steps),
     themesReadable: themes !== null,
@@ -251,6 +262,27 @@ export default function Dashboard() {
       <s-section heading="Results, last 30 days">
         <Results reviewUrl={data.reviewUrl} />
       </s-section>
+
+      {data.recent.length > 0 && (
+        <s-section heading="Your offers">
+          <s-stack gap="small-300">
+            {data.recent.map((offer) => (
+              <s-box key={offer.id} padding="small-200" borderWidth="base" borderRadius="base">
+                <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="base">
+                  <s-stack direction="inline" gap="small-200" alignItems="center">
+                    <s-badge tone={offer.warned ? "warning" : offer.enabled ? "success" : "neutral"}>{offer.warned ? "Needs attention" : offer.enabled ? "Active" : "Paused"}</s-badge>
+                    <s-link href={`/app/offers/${offer.id}`}>{offer.title}</s-link>
+                  </s-stack>
+                  <s-text color="subdued">{offer.type}</s-text>
+                </s-stack>
+              </s-box>
+            ))}
+            <s-stack direction="inline">
+              <s-link href="/app/offers">{data.totalOffers > data.recent.length ? `See all ${data.totalOffers} offers` : "Manage offers"}</s-link>
+            </s-stack>
+          </s-stack>
+        </s-section>
+      )}
 
       <s-section>
         <s-stack gap="base">

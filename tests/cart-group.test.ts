@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const script = readFileSync(resolve(__dirname, "../extensions/bundle-picker/assets/bundlebee-cart.js"), "utf8");
 
-type Line = { key: string; handle: string; properties?: Record<string, string> };
-const line = (key: string, handle: string, group?: string): Line => ({ key, handle, properties: group ? { _bb_group: group } : {} });
+type Line = { key: string; handle: string; quantity?: number; properties?: Record<string, string> };
+const line = (key: string, handle: string, group?: string, quantity = 1): Line => ({ key, handle, quantity, properties: group ? { _bb_group: group } : {} });
 
 let cart: { items: Line[]; item_count: number };
 let updates: Record<string, number>[];
@@ -16,7 +16,12 @@ function run() {
     if (String(url).includes("/cart/update.js")) {
       const body = JSON.parse(String(init?.body));
       updates.push(body.updates);
-      cart = { items: cart.items.filter((item) => body.updates[item.key] !== 0), item_count: 0 };
+      cart = {
+        items: cart.items
+          .filter((item) => body.updates[item.key] !== 0)
+          .map((item) => (body.updates[item.key] ? { ...item, quantity: body.updates[item.key] } : item)),
+        item_count: 0,
+      };
     }
     return new Response(JSON.stringify({ ...cart, item_count: cart.items.length }), { status: 200 });
   }) as typeof window.fetch;
@@ -44,6 +49,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   window.localStorage.clear();
+  window.sessionStorage.clear();
 });
 
 describe("cart lines added together", () => {
@@ -87,5 +93,28 @@ describe("cart lines added together", () => {
     await window.fetch("/cart/change.js", { method: "POST", body: "{}" });
     await flush();
     expect(updates).toEqual([{ b: 0 }]);
+  });
+
+  test("changing one line's quantity changes the rest of its block by the same factor", async () => {
+    cart = { items: [line("a", "ring", "x1-2", 1), line("b", "pendant", "x1-2", 2)], item_count: 3 };
+    run();
+    await flush();
+    expect(updates).toEqual([]);
+    // the shopper raises the ring from 1 to 3 in the theme
+    cart = { items: [line("a", "ring", "x1-2", 3), line("b", "pendant", "x1-2", 2)], item_count: 5 };
+    await window.fetch("/cart/change.js", { method: "POST", body: "{}" });
+    await flush();
+    expect(updates).toEqual([{ b: 6 }]);
+    expect(cart.items.map((item) => item.quantity)).toEqual([3, 6]);
+  });
+
+  test("nothing is rescaled when the change is not on a block", async () => {
+    cart = { items: [line("a", "ring", undefined, 1), line("c", "chain", undefined, 1)], item_count: 2 };
+    run();
+    await flush();
+    cart = { items: [line("a", "ring", undefined, 4), line("c", "chain", undefined, 1)], item_count: 5 };
+    await window.fetch("/cart/change.js", { method: "POST", body: "{}" });
+    await flush();
+    expect(updates).toEqual([]);
   });
 });
