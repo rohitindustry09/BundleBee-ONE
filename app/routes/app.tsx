@@ -3,6 +3,7 @@ import { Outlet, useLoaderData, useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 
+import { PLANS_ENABLED } from "../lib/plans";
 import { authenticate } from "../shopify.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -21,7 +22,7 @@ export default function App() {
         <s-link href="/app">Dashboard</s-link>
         <s-link href="/app/offers">Offers</s-link>
         <s-link href="/app/templates">Templates</s-link>
-        <s-link href="/app/plans">Plans</s-link>
+        {PLANS_ENABLED && <s-link href="/app/plans">Plans</s-link>}
         <s-link href="/app/guide">Help</s-link>
       </s-app-nav>
       <Outlet />

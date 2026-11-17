@@ -1,5 +1,5 @@
 import type { Offer } from "../lib/offers";
-import { limitProblem, planFromSubscriptions } from "../lib/plans";
+import { limitProblem, PLANS_ENABLED, planFromSubscriptions } from "../lib/plans";
 import type { PlanKey, Subscription } from "../lib/plans";
 import { gql } from "./admin.server";
 import type { AdminGraphql } from "./admin.server";
@@ -82,6 +82,7 @@ export async function getDiscountsStatus(admin: AdminGraphql, discountIds: reado
 
 /** The store's plan, from its active subscription. Null when it cannot be told (then nothing is blocked). */
 export async function getPlan(admin: AdminGraphql): Promise<PlanKey | null> {
+  if (!PLANS_ENABLED) return null;
   try {
     const data = await gql<{ currentAppInstallation: { activeSubscriptions: Subscription[] } }>(
       admin,

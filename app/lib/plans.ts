@@ -6,6 +6,12 @@ import type { Offer } from "./offers";
  */
 export type PlanKey = "free" | "paid";
 
+/**
+ * Plans are switched off while the app is being tested: no Plans page, no limits, nothing blocked.
+ * Turn this on (and nothing else) to bring them back.
+ */
+export const PLANS_ENABLED = false;
+
 export interface PlanInfo {
   key: PlanKey;
   name: string;

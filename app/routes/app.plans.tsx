@@ -1,7 +1,7 @@
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
-import { useLoaderData, useRouteError } from "react-router";
+import { redirect, useLoaderData, useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
-import { PLANS } from "../lib/plans";
+import { PLANS, PLANS_ENABLED } from "../lib/plans";
 import type { PlanKey } from "../lib/plans";
 import { getOffers } from "../services/offers.server";
 import { getPlan } from "../services/store-status.server";
@@ -9,6 +9,7 @@ import { authenticate } from "../shopify.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
+  if (!PLANS_ENABLED) throw redirect("/app");
   const [plan, config] = await Promise.all([getPlan(admin), getOffers(admin)]);
   // eslint-disable-next-line no-undef
   const appHandle = process.env.SHOPIFY_APP_HANDLE ?? "";
