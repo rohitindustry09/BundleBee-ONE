@@ -164,20 +164,27 @@ describe("saveOffers", () => {
     expect(savedDiscounts()["11"]).toBe("gid://shopify/DiscountAutomaticNode/101");
   });
 
-  test("offers that must not combine get their own discount with the matching settings", async () => {
-    await saveOffers(store.admin, {
-      v: 2,
-      offers: [quantity, { ...bundle, combine: { discounts: false, shipping: true } }],
-    });
-    expect(Object.keys(savedDiscounts()).sort()).toEqual(["01", "11"]);
-    const alone = store.state.createdWith.find((discount) => (discount.title as string).includes("no other discounts"))!;
-    expect(alone.combinesWith).toEqual({ productDiscounts: false, orderDiscounts: false, shippingDiscounts: true });
-    const normal = store.state.createdWith.find((discount) => discount.title === "BundleBee offers")!;
-    expect(normal.combinesWith).toEqual({ productDiscounts: true, orderDiscounts: true, shippingDiscounts: true });
-    // Each discount carries only its own offers.
-    const idOf = (preset: string) => savedDiscounts()[preset]!;
-    expect(parseShards(store.state.shardsByOwner[idOf("11")]!).offers.map((offer) => offer.id)).toEqual(["q1"]);
-    expect(parseShards(store.state.shardsByOwner[idOf("01")]!).offers.map((offer) => offer.id)).toEqual(["b1"]);
+  test("every active offer goes into ONE discount, so the checkout weighs them together", async () => {
+    await saveOffers(store.admin, { v: 2, offers: [quantity, bundle] });
+    expect(store.state.createdWith).toHaveLength(1);
+    const id = Object.values(savedDiscounts())[0]!;
+    expect(parseShards(store.state.shardsByOwner[id]!).offers.map((offer) => offer.id).sort()).toEqual(["b1", "q1"]);
+  });
+
+  test("one offer that must not combine makes the whole discount not combine", async () => {
+    await saveOffers(store.admin, { v: 2, offers: [quantity, { ...bundle, combine: { discounts: false, shipping: true } }] });
+    expect(Object.keys(savedDiscounts())).toEqual(["01"]);
+    const only = store.state.createdWith[0]!;
+    expect(only.title).toContain("no other discounts");
+    expect(only.combinesWith).toEqual({ productDiscounts: false, orderDiscounts: false, shippingDiscounts: true });
+  });
+
+  test("when the choice changes, the old discount is emptied so its offers cannot stack on the new one", async () => {
+    await saveOffers(store.admin, { v: 2, offers: [quantity] });
+    const first = savedDiscounts()["11"]!;
+    await saveOffers(store.admin, { v: 2, offers: [quantity, { ...bundle, combine: { discounts: false, shipping: true } }] });
+    expect(parseShards(store.state.shardsByOwner[first]!).offers).toHaveLength(0);
+    expect(Object.keys(savedDiscounts())).toEqual(["01"]);
   });
 
   test("a preset that is no longer used is emptied, so its old offers stop applying", async () => {

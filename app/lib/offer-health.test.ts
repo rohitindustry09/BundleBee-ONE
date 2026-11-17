@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { offerWarnings, warningsByOffer } from "./offer-health";
+import { offerWarnings, overlapWarnings, warningsByOffer } from "./offer-health";
 import type { ProductInfo } from "./offer-products";
 import { cleanOffers } from "./offers";
 
@@ -33,5 +33,23 @@ describe("offer warnings", () => {
 
   test("lists only the offers that have warnings", () => {
     expect(Object.keys(warningsByOffer([gift, fbt], { [P(9)]: info(9, false), [P(1)]: info(1), [P(2)]: info(2), [P(3)]: info(3) }))).toEqual(["g"]);
+  });
+});
+
+describe("overlapWarnings", () => {
+  const bogoOf = (id: string, products: number[], extra: Record<string, unknown> = {}) =>
+    cleanOffers({ offers: [{ id, type: "bogo", title: `Deal ${id}`, enabled: true, buyProductIds: products.map(P), buyQuantity: 1, getProductIds: [], getQuantity: 1, reward: { kind: "free", value: 0 }, ...extra }] }).offers[0]!;
+
+  test("two switched-on offers on the same product warn each other, by name", () => {
+    const out = overlapWarnings([bogoOf("a", [1]), bogoOf("b", [1, 2])]);
+    expect(out.a![0]).toContain('"Deal b"');
+    expect(out.b![0]).toContain('"Deal a"');
+  });
+
+  test("different products, a paused offer, a gift and an add-on do not overlap", () => {
+    expect(overlapWarnings([bogoOf("a", [1]), bogoOf("b", [2])])).toEqual({});
+    expect(overlapWarnings([bogoOf("a", [1]), bogoOf("b", [1], { enabled: false })])).toEqual({});
+    const gift = cleanOffers({ offers: [{ id: "g", type: "gift", title: "G", enabled: true, giftProductId: P(1), quantity: 1, trigger: { kind: "quantity", value: 1 } }] }).offers[0]!;
+    expect(overlapWarnings([bogoOf("a", [1]), gift])).toEqual({});
   });
 });

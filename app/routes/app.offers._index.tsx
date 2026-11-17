@@ -7,7 +7,7 @@ import { newOfferId } from "../lib/offer-form";
 import { TYPE_LABEL } from "../lib/offer-templates";
 import { LIMITS, tierLabel } from "../lib/offers";
 import type { Offer, OfferType } from "../lib/offers";
-import { offerWarnings } from "../lib/offer-health";
+import { offerWarnings, overlapWarnings } from "../lib/offer-health";
 import { fetchProductInfo, getOffers, saveOffers, storefrontProductIds } from "../services/offers.server";
 import { planProblem } from "../services/store-status.server";
 import { authenticate } from "../shopify.server";
@@ -23,11 +23,10 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   // Products that are gone or out of stock quietly shrink or hide an offer: say so next to it.
   const info = await fetchProductInfo(admin, storefrontProductIds(config.offers.filter((offer) => offer.enabled))).catch(() => null);
   const warnings: Record<string, string[]> = {};
-  if (info) {
-    for (const offer of config.offers) {
-      const found = offerWarnings(offer, info);
-      if (found.length > 0) warnings[offer.id] = found;
-    }
+  const overlaps = overlapWarnings(config.offers);
+  for (const offer of config.offers) {
+    const found = [...(info ? offerWarnings(offer, info) : []), ...(overlaps[offer.id] ?? [])];
+    if (found.length > 0) warnings[offer.id] = found;
   }
   return { offers: config.offers, warnings, initialType: (known ? type : "all") as TypeFilter };
 };

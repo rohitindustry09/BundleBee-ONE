@@ -32,7 +32,8 @@ Three parts:
   Function if it is 10,000 bytes or less, so offers are packed into short keys, split into shards of at most 9,000 bytes, and a save
   that cannot fit is refused with a clear message (`app/lib/offer-compact.ts`). 50 ordinary offers were 19.6 KB as one setting and
   fit in about a third of that now. The older single `$app:offers` setting is still read until the first save after an upgrade.
-- One discount per **combining preset** (may combine with discounts / with shipping), because `combinesWith` is per discount.
+- **One discount for every active offer.** Offers are weighed together in one checkout run, so an item gets at most one offer (lowest priority number first, then the bigger set, then list order) and offers never stack on the same item. Separate discounts would each see the whole cart and double-discount the same items, which is what a shopper sees as "everything is free". The discount combines with other discounts / shipping only if every active offer allows it (`combinesWith` is per discount). Saving removes leftover BundleBee discounts, and the Dashboard offers a one-click "Remove the extras".
+- **Overlap rule (product requirement).** Two switched-on offers that discount the same product compete. The Offers list and Dashboard say so by name on both offers; the page shows the first matching offer in list order, which is the same one checkout prefers on a tie, so what the shopper picks is what they get.
 - The database holds only login sessions (SQLite). A host needs a persistent volume or sessions reset on each deploy.
 
 ### One rule for prices

@@ -297,27 +297,32 @@ async function publishPreset(
  */
 export async function saveOffers(admin: AdminGraphql, input: unknown): Promise<OffersConfig> {
   const config = cleanOffers(input);
+  // Every active offer goes into ONE discount, so the checkout weighs them together: an item gets at most one
+  // offer, whichever has the priority. Separate discounts would each look at the whole cart and stack on the
+  // same items. The discount combines with other discounts only if every offer in it says it may.
+  const active = config.offers.filter((offer) => offer.enabled);
+  const preset: Preset | null = active.length > 0 ? `${active.every((offer) => offer.combine.discounts) ? 1 : 0}${active.every((offer) => offer.combine.shipping) ? 1 : 0}` : null;
   // Compile first: if it will not fit, nothing has been written yet.
-  const byPreset = new Map<Preset, Offer[]>();
-  for (const offer of config.offers.filter((item) => item.enabled)) {
-    const key = presetOf(offer);
-    byPreset.set(key, [...(byPreset.get(key) ?? []), offer]);
-  }
-  const compiled = new Map<Preset, string[]>([...byPreset].map(([preset, offers]) => [preset, compileOffers({ v: 2, offers })]));
+  const compiled = preset ? compileOffers({ v: 2, offers: active }) : null;
 
   const installation = await readInstallation(admin);
   const known = discountsOf(installation);
   const empty = compileOffers({ v: 2, offers: [] });
-  const ids: Record<Preset, string> = { ...known };
+  let ids: Record<Preset, string> = { ...known };
 
-  // Presets in use get their offers; presets that were used before get emptied.
-  for (const preset of new Set([...compiled.keys(), ...Object.keys(known)])) {
-    const shards = compiled.get(preset) ?? empty;
-    if (!compiled.has(preset) && !known[preset]) continue;
-    ids[preset] = await publishPreset(admin, preset, known[preset], shards);
+  // The one discount gets the offers; any other discount from before is emptied so its old offers stop applying.
+  if (preset && compiled) ids[preset] = await publishPreset(admin, preset, known[preset], compiled);
+  for (const other of Object.keys(known)) {
+    if (other !== preset) ids[other] = await publishPreset(admin, other, known[other], empty);
   }
 
-  await removeStrayDiscounts(admin, Object.values(ids));
+  if (preset) {
+    // ...and then removed, along with any leftover copies the store still has.
+    await removeStrayDiscounts(admin, [ids[preset]!]);
+    ids = { [preset]: ids[preset]! };
+  } else {
+    await removeStrayDiscounts(admin, Object.values(ids));
+  }
 
   const products = JSON.stringify(await fetchProductInfo(admin, storefrontProductIds(config.offers)));
   await gql(

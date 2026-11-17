@@ -9,7 +9,7 @@ import { PLANS } from "../lib/plans";
 import { setupProgress, setupSteps } from "../lib/setup-steps";
 import type { StepStatus } from "../lib/setup-steps";
 import { embedEditorLink } from "../lib/theme-links";
-import { offerWarnings } from "../lib/offer-health";
+import { offerWarnings, overlapWarnings } from "../lib/offer-health";
 import { fetchProductInfo, findStrayDiscounts, getDiscountIds, getOffers, removeStrayDiscounts, storefrontProductIds } from "../services/offers.server";
 import { getDiscountsStatus, getPlan } from "../services/store-status.server";
 import { listThemes } from "../services/themes.server";
@@ -54,14 +54,15 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
   // Offers with a product that is gone or out of stock quietly show less: count them for a banner.
   const info = await fetchProductInfo(admin, storefrontProductIds(enabled)).catch(() => null);
-  const needAttention = info ? enabled.filter((offer) => offerWarnings(offer, info).length > 0).length : 0;
+  const overlaps = overlapWarnings(config.offers);
+  const needAttention = enabled.filter((offer) => (info ? offerWarnings(offer, info).length > 0 : false) || (overlaps[offer.id]?.length ?? 0) > 0).length;
 
   const recent = config.offers.slice(-6).reverse().map((offer) => ({
     id: offer.id,
     title: offer.title,
     type: TYPE_LABEL[offer.type],
     enabled: offer.enabled,
-    warned: info ? offerWarnings(offer, info).length > 0 : false,
+    warned: (info ? offerWarnings(offer, info).length > 0 : false) || (overlaps[offer.id]?.length ?? 0) > 0,
   }));
 
   const limit = plan ? PLANS[plan].activeOffers : null;
@@ -335,7 +336,7 @@ export default function Dashboard() {
             </Button>
           }
         >
-          A product in {data.needAttention === 1 ? "it is" : "them is"} out of stock or deleted, so {data.needAttention === 1 ? "it shows" : "they show"} less than you set up.
+          A product in {data.needAttention === 1 ? "it is" : "them is"} out of stock or deleted, or it overlaps another offer, so {data.needAttention === 1 ? "it does" : "they do"} less than you set up.
         </Notice>
       )}
       {atLimit && data.plan && (
