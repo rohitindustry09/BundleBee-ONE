@@ -324,6 +324,11 @@ function giftSteps(api: FormApi): WizardStep[] {
         <s-stack gap="base">
           <NameField api={api} />
           <ProductsField api={api} heading="Gift product" multiple={false} ids={gift ? [gift] : []} onIds={(ids) => api.set({ giftProductId: ids[0] ?? "" })} />
+          {gift && api.products[gift]?.soldOut && (
+            <s-banner tone="warning" heading="This product is out of stock">
+              Shoppers will not get this gift until it is back in stock (or its stock tracking is turned off), because an out-of-stock product cannot be added to the cart.
+            </s-banner>
+          )}
           <s-number-field label="How many are free" min={1} max={LIMITS.giftQuantity} step={1} value={asText(api.input.quantity)} onInput={(event) => api.set({ quantity: event.currentTarget.value })} />
           <s-grid gridTemplateColumns="1fr 1fr" gap="base">
             <s-select label="The gift is unlocked when the cart reaches" value={asText(trigger.kind) || "subtotal"} onChange={(event) => nested(api, "trigger", { kind: event.currentTarget.value })}>

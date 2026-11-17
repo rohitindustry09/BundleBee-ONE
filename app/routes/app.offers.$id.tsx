@@ -21,7 +21,7 @@ const typeOf = (value: unknown): OfferType => TYPES.find((type) => type === valu
 async function productsFor(admin: Parameters<typeof fetchProductInfo>[0], ids: string[]): Promise<Record<string, PickedProduct>> {
   if (ids.length === 0) return {};
   const found = await fetchProductInfo(admin, ids).catch(() => ({}));
-  return Object.fromEntries(Object.values(found).map((product) => [product.id, { id: product.id, title: product.title, image: product.image }]));
+  return Object.fromEntries(Object.values(found).map((product) => [product.id, { id: product.id, title: product.title, image: product.image, ...(product.available ? {} : { soldOut: true }) }]));
 }
 
 export const loader = async ({ request, params }: LoaderFunctionArgs) => {

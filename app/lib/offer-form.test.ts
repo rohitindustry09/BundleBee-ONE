@@ -94,6 +94,9 @@ describe("inputFromOffer and productIdsOfInput", () => {
   test("a picked product keeps its first picture, or an empty one", () => {
     expect(pickedFromPicker({ id: P(1), title: "A", images: [{ originalSrc: "https://cdn/a.png" }] })).toEqual({ id: P(1), title: "A", image: "https://cdn/a.png" });
     expect(pickedFromPicker({ id: P(2), title: "B" })).toEqual({ id: P(2), title: "B", image: "" });
+    expect(pickedFromPicker({ id: P(3), title: "C", tracksInventory: true, totalInventory: 0 })).toMatchObject({ soldOut: true });
+    expect(pickedFromPicker({ id: P(3), title: "C", tracksInventory: true, totalInventory: 0, variants: [{ inventoryPolicy: "CONTINUE" }] }).soldOut).toBeUndefined();
+    expect(pickedFromPicker({ id: P(3), title: "C", tracksInventory: false, totalInventory: 0 }).soldOut).toBeUndefined();
   });
 });
 

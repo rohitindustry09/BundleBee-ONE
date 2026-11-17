@@ -14,6 +14,8 @@ export interface PickedProduct {
   id: string;
   title: string;
   image?: string;
+  /** True when Shopify says it cannot be bought right now (no stock). */
+  soldOut?: boolean;
 }
 
 /** What the Shopify product picker hands back for one product (only the parts used here). */
@@ -21,11 +23,20 @@ export interface PickerProduct {
   id: string;
   title: string;
   images?: { originalSrc?: string; src?: string }[];
+  tracksInventory?: boolean;
+  totalInventory?: number;
+  variants?: { inventoryPolicy?: string }[];
+}
+
+/** Stock is tracked, none is left, and no variant keeps selling when out of stock. */
+function pickerSoldOut(product: PickerProduct): boolean {
+  if (!product.tracksInventory || typeof product.totalInventory !== "number" || product.totalInventory > 0) return false;
+  return !(product.variants ?? []).some((variant) => String(variant.inventoryPolicy).toUpperCase() === "CONTINUE");
 }
 
 export function pickedFromPicker(product: PickerProduct): PickedProduct {
   const first = product.images?.[0];
-  return { id: product.id, title: product.title, image: first?.originalSrc ?? first?.src ?? "" };
+  return { id: product.id, title: product.title, image: first?.originalSrc ?? first?.src ?? "", ...(pickerSoldOut(product) ? { soldOut: true } : {}) };
 }
 
 /** The form's state: the offer, and what is known about each product it names. */
