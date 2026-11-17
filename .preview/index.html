@@ -190,10 +190,30 @@ h1{font-weight:400;margin:0 0 8px}
 .bundlebee-offer__option:nth-child(5) { animation-delay: 0.24s; }
 .bundlebee-offer__option:nth-child(6) { animation-delay: 0.3s; }
 
-.bundlebee-offer__option:hover {
-  border-color: var(--bb-primary);
-  transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(17, 24, 39, 0.08);
+/* Hover: the border fills with the accent colour, drawn from left to right. Nothing moves, grows or casts a shadow. */
+.bundlebee-offer__option,
+.bundlebee-fbt__item,
+.bundlebee-upsell {
+  position: relative;
+}
+
+.bundlebee-offer__option::before,
+.bundlebee-fbt__item::before,
+.bundlebee-upsell::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border: 1.5px solid var(--bb-primary);
+  border-radius: inherit;
+  pointer-events: none;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.55s var(--bb-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.bundlebee-offer__option:hover::before,
+.bundlebee-fbt__item:hover::before,
+.bundlebee-upsell:hover::before {
+  clip-path: inset(0 0 0 0);
 }
 
 .bundlebee-offer__option.is-selected {
@@ -330,7 +350,6 @@ h1{font-weight:400;margin:0 0 8px}
 }
 
 .bundlebee-offer__item-chip:hover {
-  transform: translateY(-1px);
   background: rgba(0, 0, 0, 0.1);
 }
 
@@ -439,12 +458,6 @@ h1{font-weight:400;margin:0 0 8px}
 .bundlebee-fbt__item:nth-child(5) { animation-delay: 0.28s; }
 .bundlebee-fbt__item:nth-child(6) { animation-delay: 0.35s; }
 
-.bundlebee-fbt__item:hover {
-  border-color: var(--bb-primary);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(17, 24, 39, 0.09);
-}
-
 .bundlebee-fbt__item.is-main {
   background: var(--bb-soft);
   border-color: var(--bb-primary);
@@ -484,10 +497,6 @@ h1{font-weight:400;margin:0 0 8px}
   object-fit: cover;
   background: #f3f4f6;
   transition: transform 0.35s var(--bb-ease), filter 0.25s ease;
-}
-
-.bundlebee-fbt__item:hover .bundlebee-fbt__image {
-  transform: scale(1.05);
 }
 
 .bundlebee-fbt__info {
@@ -795,11 +804,6 @@ a.bundlebee-fbt__title:hover {
   transition: background-color 0.25s ease, border-style 0.25s ease, box-shadow 0.25s ease, transform 0.2s var(--bb-ease);
 }
 
-.bundlebee-upsell:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(17, 24, 39, 0.08);
-}
-
 .bundlebee-upsell:has(:checked) {
   border-style: solid;
   background: #fff;
@@ -956,10 +960,82 @@ a.bundlebee-fbt__title:hover {
   width: 100%;
   margin-top: 4px;
 }
+
+/* ---- designs: a merchant picks one per offer (cards is the default look above) ---- */
+
+/* Soft: no outlines, tinted rows, the chosen one filled and ringed. */
+[data-design="soft"] .bundlebee-offer__option,
+[data-design="soft"] .bundlebee-fbt__item,
+[data-design="soft"].bundlebee-upsell,
+[data-design="soft"] .bundlebee-gift__card {
+  border-color: transparent;
+  background: #f5f5f7;
+}
+
+[data-design="soft"] .bundlebee-offer__option:hover,
+[data-design="soft"] .bundlebee-fbt__item:hover {
+  background: #ededf1;
+}
+
+[data-design="soft"] .bundlebee-offer__option.is-selected,
+[data-design="soft"] .bundlebee-fbt__item.is-main {
+  background: var(--bb-soft);
+  border-color: transparent;
+  box-shadow: inset 0 0 0 2px var(--bb-primary);
+}
+
+/* Minimal: flat lines, a thin rule between rows, an accent bar on the chosen one. */
+[data-design="minimal"] .bundlebee-offer__choices,
+[data-design="minimal"] .bundlebee-fbt__items {
+  gap: 0;
+}
+
+[data-design="minimal"] .bundlebee-offer__option,
+[data-design="minimal"] .bundlebee-fbt__item,
+[data-design="minimal"].bundlebee-upsell,
+[data-design="minimal"] .bundlebee-gift__card {
+  border: 0;
+  border-bottom: 1px solid var(--bb-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 12px 6px;
+}
+
+[data-design="minimal"] .bundlebee-offer__option:hover,
+[data-design="minimal"] .bundlebee-fbt__item:hover {
+  background: rgba(0, 0, 0, 0.02);
+}
+
+/* Minimal fills only its bottom rule. */
+[data-design="minimal"] .bundlebee-offer__option::before,
+[data-design="minimal"] .bundlebee-fbt__item::before,
+[data-design="minimal"].bundlebee-upsell::before {
+  inset: 0;
+  border-width: 0 0 2px;
+  border-radius: 0;
+}
+
+[data-design="minimal"] .bundlebee-offer__option.is-selected,
+[data-design="minimal"] .bundlebee-fbt__item.is-main {
+  background: transparent;
+  border-bottom-color: var(--bb-primary);
+  box-shadow: inset 3px 0 0 var(--bb-primary);
+  padding-left: 14px;
+}
+
+[data-design="minimal"] .bundlebee-offer__divider::before,
+[data-design="minimal"] .bundlebee-offer__divider::after {
+  display: none;
+}
+
+[data-design="minimal"] .bundlebee-offer__divider {
+  justify-content: flex-start;
+}
 </style><style>.bb-g{background:var(--bb-soft,rgba(0,0,0,.04))!important;box-shadow:inset 3px 0 0 var(--bb-primary,#111);transition:background .3s}.bb-g>td,.bb-g td{border-color:transparent!important}.bb-g-tag{display:flex;width:fit-content;align-items:center;margin:0 0 8px;padding:2px 10px;border-radius:99px;background:var(--bb-primary,#111);color:#fff;font:600 11px/1.6 inherit;letter-spacing:.02em;animation:bb-g-in .35s ease both}@keyframes bb-g-in{from{opacity:0;transform:translateY(-4px)}}@media(prefers-reduced-motion:reduce){.bb-g-tag{animation:none}}</style></head><body>
 <div class="page"><div class="shot"></div><div>
 <h1>Gold Solitaire Ring</h1><p>$309.00</p>
-<div class="bundlebee-slot"><div class="bundlebee-offer" data-bundlebee-quantity-offer>
+<div class="bundlebee-slot"><div class="bundlebee-offer" data-bundlebee-quantity-offer data-design="soft" style="--bb-primary:#0f9d6b;--bb-soft:#e6f7f0;--bb-radius:16px;">
     <p class="bundlebee-offer__divider"><span>Buy more, save more</span></p><div class="bundlebee-offer__choices" role="radiogroup" aria-label="Buy more, save more">
       <label class="bundlebee-offer__option">
         <input
@@ -1017,7 +1093,7 @@ a.bundlebee-fbt__title:hover {
             $741.60<s class="bundlebee-offer__option-was">$927.00</s></span>
         </label></div>
   </div>
-<div class="bundlebee-offer" data-bundlebee-quantity-offer>
+<div class="bundlebee-offer" data-bundlebee-quantity-offer data-design="minimal" style="--bb-primary:#111827;">
     <p class="bundlebee-offer__divider"><span>Buy 1, get 1 free</span></p><div class="bundlebee-offer__choices" role="radiogroup" aria-label="Buy 1, get 1 free">
         <label class="bundlebee-offer__option">
           <input type="radio" class="bundlebee-offer__radio" name="bundlebee-bogo-u1" data-bundlebee-quantity="1">
@@ -1037,7 +1113,7 @@ a.bundlebee-fbt__title:hover {
             $309.00<s class="bundlebee-offer__option-was">$618.00</s></span>
         </label>
       </div></div>
-<div class="bundlebee-offer">
+<div class="bundlebee-offer" data-design="cards">
     <p class="bundlebee-offer__title">Complete the set</p>
     <div class="bundlebee-offer__choices" role="radiogroup" aria-label="Complete the set">
       <label class="bundlebee-offer__option">
@@ -1067,7 +1143,7 @@ a.bundlebee-fbt__title:hover {
       </label>
     </div>
   </div>
-<label class="bundlebee-offer bundlebee-upsell">
+<label class="bundlebee-offer bundlebee-upsell" data-design="cards">
       <input
         type="checkbox"
         class="bundlebee-upsell__check"
@@ -1079,7 +1155,7 @@ a.bundlebee-fbt__title:hover {
       <span class="bundlebee-offer__option-price">
         $7.50<s class="bundlebee-offer__option-was">$15.00</s></span>
     </label>
-<div class="bundlebee-offer bundlebee-gift">
+<div class="bundlebee-offer bundlebee-gift" data-design="cards">
     <p class="bundlebee-offer__title">gift heading</p>
     <div class="bundlebee-gift__card"><img class="bundlebee-gift__image" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2080%2080%22%3E%3Crect%20width%3D%2280%22%20height%3D%2280%22%20fill%3D%22%23f4efe6%22%2F%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2240%22%20r%3D%2226%22%20fill%3D%22none%22%20stroke%3D%22%23a07a2a%22%20stroke-width%3D%229%22%2F%3E%3C%2Fsvg%3E" width="56" height="56" alt="" loading="lazy"><span class="bundlebee-gift__text">
         <span class="bundlebee-gift__name">Gold Stud Earrings</span>
@@ -1090,6 +1166,7 @@ a.bundlebee-fbt__title:hover {
   </div>
 <div
     class="bundlebee-fbt bundlebee-fbt--classic"
+    data-design="cards"
     data-bundlebee-fbt
     data-offer="f1"
     data-kind="percent"

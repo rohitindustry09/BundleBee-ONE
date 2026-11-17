@@ -15,7 +15,7 @@ const root = resolve(__dirname, "../extensions/bundle-picker");
 const load = (file: string) =>
   readFileSync(resolve(root, "snippets", file), "utf8").replace(/\{% schema %\}[\s\S]*\{% endschema %\}/, "");
 
-const engine = new Liquid({ jsTruthy: false });
+const engine = new Liquid({ root: [`${__dirname}/../extensions/bundle-picker/snippets`], extname: ".liquid", jsTruthy: false });
 engine.registerFilter("t", (key: string) => key);
 engine.registerFilter("money", (cents: number) => `$${(cents / 100).toFixed(2)}`);
 

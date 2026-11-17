@@ -30,6 +30,7 @@
   -%}
   <div
     class="bundlebee-offer bundlebee-mix"
+    {% render 'bb_look', offer: offer %}
     data-bundlebee-mix
     data-choose="{{ offer.choose }}"
     data-pool="{{ pool_ids }}"

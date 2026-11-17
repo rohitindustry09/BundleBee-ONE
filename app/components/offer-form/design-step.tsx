@@ -1,0 +1,139 @@
+import type { FormApi } from "./fields";
+import type { WizardStep } from "../wizard/OfferWizard";
+import { cleanAppearance, DESIGNS } from "../../lib/offers";
+import type { Design } from "../../lib/offers";
+
+/** Ready-made colour schemes: one click sets the accent and the selected-row background. */
+const SCHEMES = [
+  { name: "Violet", accent: "#7a3dff", soft: "#f3eeff" },
+  { name: "Ink", accent: "#111827", soft: "#f1f2f4" },
+  { name: "Emerald", accent: "#0f9d6b", soft: "#e6f7f0" },
+  { name: "Amber", accent: "#d98e00", soft: "#fff4d4" },
+  { name: "Rose", accent: "#e11d63", soft: "#fde8ef" },
+  { name: "Ocean", accent: "#1d6fe0", soft: "#e8f0ff" },
+] as const;
+
+const DESIGN_INFO: Record<Design, { label: string; note: string }> = {
+  cards: { label: "Cards", note: "Outlined cards, the chosen one highlighted" },
+  soft: { label: "Soft", note: "Tinted rows with no outlines" },
+  minimal: { label: "Minimal", note: "Flat lines with an accent bar" },
+};
+
+/** A tiny drawing of a design: three rows, the middle one chosen. */
+function Sketch({ design }: { design: Design }) {
+  const row = (chosen: boolean) => {
+    const base = { height: 14, borderRadius: 5, display: "block" } as const;
+    if (design === "soft") return { ...base, background: chosen ? "#e3dcff" : "#f1f1f4", boxShadow: chosen ? "inset 0 0 0 1.5px #7a3dff" : "none" };
+    if (design === "minimal") return { ...base, borderRadius: 0, background: "transparent", borderBottom: `1.5px solid ${chosen ? "#7a3dff" : "#e3e3e8"}`, boxShadow: chosen ? "inset 2px 0 0 #7a3dff" : "none" };
+    return { ...base, background: chosen ? "#f3eeff" : "#fff", border: `1.5px solid ${chosen ? "#7a3dff" : "#e3e3e8"}` };
+  };
+  return (
+    <span aria-hidden="true" style={{ display: "grid", gap: 4, width: "100%" }}>
+      <span style={row(false)} />
+      <span style={row(true)} />
+      <span style={row(false)} />
+    </span>
+  );
+}
+
+export function designStep(api: FormApi): WizardStep {
+  const look = cleanAppearance(api.input.appearance);
+  const set = (patch: Record<string, unknown>) => api.set({ appearance: { ...look, ...patch } });
+  const custom = look.accent !== "" || look.soft !== "" || look.radius !== null;
+
+  return {
+    key: "design",
+    label: "Design",
+    content: (
+      <s-stack gap="base">
+        <s-stack gap="small-200">
+          <s-text type="strong">Layout style</s-text>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 10 }}>
+            {DESIGNS.map((design) => {
+              const chosen = look.design === design;
+              return (
+                <button
+                  key={design}
+                  type="button"
+                  aria-pressed={chosen}
+                  onClick={() => set({ design })}
+                  style={{
+                    display: "grid",
+                    gap: 8,
+                    padding: 12,
+                    textAlign: "left",
+                    font: "inherit",
+                    cursor: "pointer",
+                    background: chosen ? "#f6f1ff" : "#fff",
+                    border: `2px solid ${chosen ? "#7a3dff" : "#e5e7eb"}`,
+                    borderRadius: 12,
+                    transition: "border-color 0.25s, background 0.25s",
+                  }}
+                >
+                  <Sketch design={design} />
+                  <strong style={{ fontSize: 13 }}>{DESIGN_INFO[design].label}</strong>
+                  <span style={{ fontSize: 12, color: "#6b7280" }}>{DESIGN_INFO[design].note}</span>
+                </button>
+              );
+            })}
+          </div>
+        </s-stack>
+
+        <s-stack gap="small-200">
+          <s-text type="strong">Colour scheme</s-text>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {SCHEMES.map((scheme) => {
+              const chosen = look.accent === scheme.accent;
+              return (
+                <button
+                  key={scheme.name}
+                  type="button"
+                  aria-pressed={chosen}
+                  onClick={() => set({ accent: scheme.accent, soft: scheme.soft })}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "6px 12px 6px 8px",
+                    font: "inherit",
+                    fontSize: 13,
+                    cursor: "pointer",
+                    background: chosen ? scheme.soft : "#fff",
+                    border: `2px solid ${chosen ? scheme.accent : "#e5e7eb"}`,
+                    borderRadius: 999,
+                    transition: "border-color 0.25s, background 0.25s",
+                  }}
+                >
+                  <span aria-hidden="true" style={{ width: 18, height: 18, borderRadius: "50%", background: scheme.accent, display: "block" }} />
+                  {scheme.name}
+                </button>
+              );
+            })}
+          </div>
+        </s-stack>
+
+        <s-grid gridTemplateColumns="1fr 1fr" gap="base">
+          <s-color-field label="Accent colour" value={look.accent || "#7a3dff"} onChange={(event) => set({ accent: event.currentTarget.value })} />
+          <s-color-field label="Chosen row background" value={look.soft || "#f3eeff"} onChange={(event) => set({ soft: event.currentTarget.value })} />
+        </s-grid>
+        <s-number-field
+          label="Corner roundness (pixels)"
+          min={0}
+          max={28}
+          step={1}
+          value={look.radius === null ? "" : String(look.radius)}
+          placeholder="Use the theme setting"
+          onInput={(event) => set({ radius: event.currentTarget.value === "" ? null : event.currentTarget.value })}
+        />
+        <s-text color="subdued">
+          {custom ? "These colours and corners apply to this offer only." : "Colours and corners follow your theme's BundleBee settings until you change them here."}
+        </s-text>
+        {custom && (
+          <s-stack direction="inline">
+            <s-button onClick={() => set({ accent: "", soft: "", radius: null })}>Use the theme settings</s-button>
+          </s-stack>
+        )}
+      </s-stack>
+    ),
+  };
+}

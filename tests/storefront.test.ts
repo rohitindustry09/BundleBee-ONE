@@ -37,7 +37,7 @@ describe("the built storefront scripts", () => {
 
 // ---- running the real scripts against the real blocks, in a browser-like page ----------------
 
-const liquid = new Liquid({ jsTruthy: false });
+const liquid = new Liquid({ root: [`${__dirname}/../extensions/bundle-picker/snippets`], extname: ".liquid", jsTruthy: false });
 liquid.registerFilter("t", (key: string) => key);
 liquid.registerFilter("money", (cents: number) => `$${(cents / 100).toFixed(2)}`);
 liquid.registerFilter("image_url", (image: string) => String(image));

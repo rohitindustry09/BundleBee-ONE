@@ -6,7 +6,7 @@ import { calcDiscounts } from "../app/lib/offer-math";
 import type { CartLine } from "../app/lib/offer-math";
 import { cleanOffers } from "../app/lib/offers";
 
-const liquid = new Liquid({ jsTruthy: false });
+const liquid = new Liquid({ root: [`${__dirname}/../extensions/bundle-picker/snippets`], extname: ".liquid", jsTruthy: false });
 liquid.registerFilter("t", (key: string, args?: Record<string, unknown>) => (args?.count !== undefined ? `${key}:${args.count}` : key));
 liquid.registerFilter("money", (cents: number) => `$${(cents / 100).toFixed(2)}`);
 liquid.registerFilter("image_url", (image: string) => String(image));

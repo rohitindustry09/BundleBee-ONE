@@ -11,7 +11,7 @@ const source = readFileSync(resolve(root, "snippets/bb_bundle.liquid"), "utf8").
   "",
 );
 
-const engine = new Liquid({ jsTruthy: false });
+const engine = new Liquid({ root: [`${__dirname}/../extensions/bundle-picker/snippets`], extname: ".liquid", jsTruthy: false });
 engine.registerFilter("t", (key: string) => key);
 // A close stand-in for Shopify's `money` filter: cents to a dollar string.
 engine.registerFilter("money", (cents: number) => `$${(cents / 100).toFixed(2)}`);

@@ -1,3 +1,4 @@
+import { designStep } from "./design-step";
 import { CollectionsField, DiscountFields, NameField, OnSwitch, ProductsField } from "./fields";
 import type { FormApi } from "./fields";
 import type { WizardStep } from "../wizard/OfferWizard";
@@ -413,4 +414,8 @@ const BUILDERS: Record<OfferType, (api: FormApi) => WizardStep[]> = {
 };
 
 /** The steps of the form for an offer type. */
-export const stepsFor = (type: OfferType, api: FormApi): WizardStep[] => BUILDERS[type](api);
+/** The steps of a type with the shared Design step placed before the closing "Advanced" part. */
+export const stepsFor = (type: OfferType, api: FormApi): WizardStep[] => {
+  const steps = BUILDERS[type](api);
+  return [...steps.slice(0, -1), designStep(api), ...steps.slice(-1)];
+};

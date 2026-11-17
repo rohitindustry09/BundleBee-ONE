@@ -10,7 +10,7 @@ const source = readFileSync(resolve(root, "snippets/bb_quantity.liquid"), "utf8"
   "",
 );
 
-const engine = new Liquid({ jsTruthy: false });
+const engine = new Liquid({ root: [`${__dirname}/../extensions/bundle-picker/snippets`], extname: ".liquid", jsTruthy: false });
 engine.registerFilter("t", (key: string) => key);
 engine.registerFilter("money", (cents: number) => `$${(cents / 100).toFixed(2)}`);
 

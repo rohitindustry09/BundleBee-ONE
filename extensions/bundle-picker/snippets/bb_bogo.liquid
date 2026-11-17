@@ -53,7 +53,7 @@
       assign reward_words = 'bundlebee.for' | t
     endif
   -%}
-  <div class="bundlebee-offer" data-bundlebee-quantity-offer>
+  <div class="bundlebee-offer" data-bundlebee-quantity-offer {% render 'bb_look', offer: offer %}>
     <p class="bundlebee-offer__divider"><span>{{ offer.title | escape }}</span></p>
     {%- if same_product -%}
       {%- liquid

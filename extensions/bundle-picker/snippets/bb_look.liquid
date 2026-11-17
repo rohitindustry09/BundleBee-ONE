@@ -1,0 +1,15 @@
+{%- comment -%}
+  The look one offer asks for, as attributes for its outer tag: its design (cards, soft or minimal) and
+  any colours or corner roundness the merchant set for just this offer. Colours are checked as hex when
+  the offer is saved; they are escaped here as well. Takes: offer.
+{%- endcomment -%}
+{%- liquid
+  assign look = offer.appearance
+  assign design = look.design | default: 'cards'
+-%}
+data-design="{{ design | escape }}"
+{%- if look.accent != blank or look.soft != blank or look.radius != blank %} style="
+  {%- if look.accent != blank -%}--bb-primary:{{ look.accent | escape }};{%- endif -%}
+  {%- if look.soft != blank -%}--bb-soft:{{ look.soft | escape }};{%- endif -%}
+  {%- if look.radius != blank -%}--bb-radius:{{ look.radius | plus: 0 }}px;{%- endif -%}
+"{%- endif -%}

@@ -64,6 +64,36 @@ interface OfferBase {
   schedule: Schedule;
   conditions: Conditions;
   combine: Combine;
+  /** How this offer looks in the store: its design and, optionally, its own colours and corners. */
+  appearance?: Appearance;
+}
+
+export const DESIGNS = ["cards", "soft", "minimal"] as const;
+export type Design = (typeof DESIGNS)[number];
+
+export interface Appearance {
+  design: Design;
+  /** Accent colour as #RRGGBB, or empty to use the theme embed's colour. */
+  accent: string;
+  /** Selected-row background as #RRGGBB, or empty for the embed's. */
+  soft: string;
+  /** Corner roundness in pixels, or null for the embed's. */
+  radius: number | null;
+}
+
+const HEX_COLOUR = /^#[0-9a-fA-F]{6}$/;
+
+/** A design and optional colours; anything unreadable falls back to the defaults (the theme's settings). */
+export function cleanAppearance(value: unknown): Appearance {
+  const input = isRecord(value) ? value : {};
+  const colour = (raw: unknown) => (typeof raw === "string" && HEX_COLOUR.test(raw.trim()) ? raw.trim().toLowerCase() : "");
+  const radius = input.radius === null || input.radius === "" || input.radius === undefined ? null : whole(input.radius, 0, 28);
+  return {
+    design: DESIGNS.find((item) => item === input.design) ?? "cards",
+    accent: colour(input.accent),
+    soft: colour(input.soft),
+    radius,
+  };
 }
 
 export interface QuantityOffer extends OfferBase {
@@ -353,6 +383,7 @@ export function cleanOffer(input: unknown): Offer | null {
     schedule: cleanSchedule(input.schedule),
     conditions: cleanConditions(input.conditions),
     combine: cleanCombine(input.combine),
+    appearance: cleanAppearance(input.appearance),
   };
 
   switch (type) {

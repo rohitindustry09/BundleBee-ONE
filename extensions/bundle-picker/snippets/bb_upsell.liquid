@@ -41,7 +41,7 @@
     endif
   -%}
   {%- if info.variantId != blank and info.available -%}
-    <label class="bundlebee-offer bundlebee-upsell">
+    <label class="bundlebee-offer bundlebee-upsell" {% render 'bb_look', offer: offer %}>
       <input
         type="checkbox"
         class="bundlebee-upsell__check"

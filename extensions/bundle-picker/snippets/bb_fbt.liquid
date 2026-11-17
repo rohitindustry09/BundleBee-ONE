@@ -29,6 +29,7 @@
   -%}
   <div
     class="bundlebee-fbt bundlebee-fbt--{{ layout }}"
+    {% render 'bb_look', offer: offer %}
     data-bundlebee-fbt
     data-offer="{{ offer.id }}"
     data-kind="{{ offer.kind }}"

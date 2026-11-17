@@ -28,14 +28,14 @@ const info = (n) => ({ id: P(n), title: names[n - 1], handle: `p${n}`, image: ar
 
 const offers = [
   {
-    id: "q1", type: "quantity", title: "Buy more, save more", enabled: true, productIds: [P(1)], badge: "Most popular", timerMinutes: 0,
+    id: "q1", appearance: { design: "soft", accent: "#0f9d6b", soft: "#e6f7f0", radius: 16 }, type: "quantity", title: "Buy more, save more", enabled: true, productIds: [P(1)], badge: "Most popular", timerMinutes: 0,
     tiers: [
       { quantity: 1, kind: "percent", value: 0, label: "Single" },
       { quantity: 2, kind: "percent", value: 10, label: "Duo" },
       { quantity: 3, kind: "percent", value: 20, label: "Trio" },
     ],
   },
-  { id: "g1", type: "bogo", title: "Buy 1, get 1 free", enabled: true, buyProductIds: [P(1)], buyQuantity: 1, getProductIds: [], getQuantity: 1, reward: { kind: "free", value: 0 } },
+  { id: "g1", appearance: { design: "minimal", accent: "#111827", soft: "", radius: null }, type: "bogo", title: "Buy 1, get 1 free", enabled: true, buyProductIds: [P(1)], buyQuantity: 1, getProductIds: [], getQuantity: 1, reward: { kind: "free", value: 0 } },
   { id: "b1", type: "bundle", title: "Complete the set", enabled: true, anchorProductId: P(1), kind: "percent", value: 15, items: [{ productId: P(1), quantity: 1 }, { productId: P(2), quantity: 1 }] },
   { id: "up", type: "checkbox_upsell", title: "Gift box", enabled: true, hostProductIds: [P(1)], productId: P(5), reward: { kind: "percent", value: 50 }, label: "Add a gift box" },
   { id: "gf", type: "gift", title: "", enabled: true, giftProductId: P(4), quantity: 1, trigger: { kind: "quantity", value: 1 }, showOn: { kind: "all", collectionIds: [], productIds: [] } },

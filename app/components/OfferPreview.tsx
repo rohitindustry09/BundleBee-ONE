@@ -28,8 +28,9 @@ export interface PreviewPartner extends PreviewProduct {
 export const money = (cents: number) => `$${(Math.max(0, cents) / 100).toFixed(2)}`;
 
 /** The default storefront look (the "Default" theme in the design settings). */
-export const ACCENT = "#7A3DFF";
-export const ACCENT_SOFT = "#F3EEFF";
+/** The chosen colours reach the preview as CSS variables (see renderPreview); these are the defaults. */
+export const ACCENT = "var(--bb-primary, #7A3DFF)";
+export const ACCENT_SOFT = "var(--bb-soft, #F3EEFF)";
 export const INK = "#111827";
 
 export type PreviewDevice = "desktop" | "mobile";
@@ -123,13 +124,15 @@ interface OptionRowProps {
 export function OptionRow({ title, sub, save, image, badge, chips, priceCents, wasCents, selected }: OptionRowProps) {
   return (
     <div
+      className="bxp-row"
+      data-selected={selected ? "true" : "false"}
       style={{
         display: "flex",
         alignItems: "center",
         gap: 12,
         padding: "11px 13px",
         border: selected ? `2px solid ${ACCENT}` : "1px solid #E5E7EB",
-        borderRadius: 12,
+        borderRadius: "var(--bb-radius, 12px)",
         background: selected ? ACCENT_SOFT : "#fff",
       }}
     >

@@ -8,6 +8,7 @@ import { OfferWizard } from "./wizard/OfferWizard";
 import { asText, checkInput } from "../lib/offer-form";
 import type { FormState, OfferInput, PickedProduct } from "../lib/offer-form";
 import { TYPE_LABEL } from "../lib/offer-templates";
+import { cleanAppearance } from "../lib/offers";
 import type { OfferType } from "../lib/offers";
 
 interface OfferFormProps {
@@ -30,7 +31,21 @@ const SUBTITLE: Record<OfferType, string> = {
   checkbox_upsell: "Offer a second product with a single tick.",
 };
 
+/** The preview, wearing the design and colours chosen for the offer. */
 export function renderPreview(type: OfferType, api: FormApi, device: PreviewDevice) {
+  const look = cleanAppearance(api.input.appearance);
+  const style: Record<string, string> = {};
+  if (look.accent) style["--bb-primary"] = look.accent;
+  if (look.soft) style["--bb-soft"] = look.soft;
+  if (look.radius !== null) style["--bb-radius"] = `${look.radius}px`;
+  return (
+    <div data-design={look.design} style={style}>
+      {renderPreviewBody(type, api, device)}
+    </div>
+  );
+}
+
+function renderPreviewBody(type: OfferType, api: FormApi, device: PreviewDevice) {
   const lookup = (id: string): PickedProduct | undefined => api.products[id];
   const input = api.input;
   const props = { input, lookup, device };

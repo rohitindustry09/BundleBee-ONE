@@ -56,7 +56,7 @@
     assign amount_cents = shown.trigger.value | times: 100
     assign amount_text = amount_cents | money
   -%}
-  <div class="bundlebee-offer bundlebee-gift">
+  <div class="bundlebee-offer bundlebee-gift" {% render 'bb_look', offer: shown %}>
     <p class="bundlebee-offer__title">{{ heading | escape }}</p>
     <div class="bundlebee-gift__card">
       {%- if gift.image != blank -%}

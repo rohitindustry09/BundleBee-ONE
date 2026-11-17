@@ -79,7 +79,7 @@
     endfor
     assign partner_items_json = '[' | append: partner_items_json | append: ']'
   -%}
-  <div class="bundlebee-offer">
+  <div class="bundlebee-offer" {% render 'bb_look', offer: bundle %}>
     <p class="bundlebee-offer__title">{{ offer_title | escape }}</p>
     <div class="bundlebee-offer__choices" role="radiogroup" aria-label="{{ offer_title | escape }}">
       <label class="bundlebee-offer__option">

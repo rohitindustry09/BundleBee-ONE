@@ -5,7 +5,7 @@ import { describe, expect, test } from "vitest";
 import { checkInput } from "../app/lib/offer-form";
 import { cleanOffers } from "../app/lib/offers";
 
-const liquid = new Liquid({ jsTruthy: false });
+const liquid = new Liquid({ root: [`${__dirname}/../extensions/bundle-picker/snippets`], extname: ".liquid", jsTruthy: false });
 // liquidjs hands keyword arguments over as [name, value] pairs
 liquid.registerFilter("t", (key: string, pair?: [string, unknown]) => `${key}${pair ? JSON.stringify({ [pair[0]]: pair[1] }) : ""}`);
 liquid.registerFilter("money", (cents: number) => `$${(cents / 100).toFixed(2)}`);
