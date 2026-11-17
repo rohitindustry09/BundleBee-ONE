@@ -16,7 +16,7 @@ export function SCheckbox({ checked, onChange, children, disabled }: { checked: 
     <label className="bx-check">
       <input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => onChange(event.currentTarget.checked)} />
       <span className="bx-check-box" aria-hidden="true">
-        <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg viewBox="0 0 12 12" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M2.5 6.5l2.2 2.2 4.8-5" />
         </svg>
       </span>
