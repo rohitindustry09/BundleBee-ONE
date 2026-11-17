@@ -28,10 +28,9 @@
       assign pool_ids = pool_ids | append: number | append: ','
     endfor
   -%}
-  {%- capture look_attrs -%}{%- render 'bb_look', offer: offer -%}{%- endcapture -%}
+  {%- render 'bb_look', offer: offer -%}
   <div
-    class="bundlebee-offer bundlebee-mix"
-    {{ look_attrs }}
+    class="bundlebee-offer bundlebee-mix bundlebee-design--{{ offer.appearance.design | default: 'cards' | handleize }} bundlebee-layout--{{ offer.appearance.arrangement | default: 'list' | handleize }} bundlebee-look-{{ offer.id | handleize }}"
     data-bundlebee-mix
     data-choose="{{ offer.choose }}"
     data-pool="{{ pool_ids }}"

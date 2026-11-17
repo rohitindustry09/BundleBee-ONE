@@ -1,15 +1,15 @@
 {%- comment -%}
-  The look one offer asks for, as attributes for its outer tag: its design (cards, soft or minimal) and
-  any colours or corner roundness the merchant set for just this offer. Colours are checked as hex when
-  the offer is saved; they are escaped here as well. Takes: offer.
+  The colours and corner roundness one offer asks for, as a small style rule for just that offer (its
+  elements carry the class bundlebee-look-<id>). Prints nothing when the offer uses the theme's settings.
+  Colours are #RRGGBB, checked when the offer is saved and escaped here as well. Takes: offer.
 {%- endcomment -%}
-{%- liquid
-  assign look = offer.appearance
-  assign design = look.design | default: 'cards'
--%}
-data-design="{{ design | escape }}" data-layout="{{ look.arrangement | default: 'list' | escape }}"
-{%- if look.accent != blank or look.soft != blank or look.radius != blank %} style="
-  {%- if look.accent != blank -%}--bb-primary:{{ look.accent | escape }};{%- endif -%}
-  {%- if look.soft != blank -%}--bb-soft:{{ look.soft | escape }};{%- endif -%}
-  {%- if look.radius != blank -%}--bb-radius:{{ look.radius | plus: 0 }}px;{%- endif -%}
-"{%- endif -%}
+{%- assign look = offer.appearance -%}
+{%- if look.accent != blank or look.soft != blank or look.radius != blank -%}
+<style>
+  html body .bundlebee-look-{{ offer.id | handleize }} {
+    {%- if look.accent != blank %} --bb-primary: {{ look.accent | escape }};{% endif -%}
+    {%- if look.soft != blank %} --bb-soft: {{ look.soft | escape }};{% endif -%}
+    {%- if look.radius != blank %} --bb-radius: {{ look.radius | plus: 0 }}px;{% endif %}
+  }
+</style>
+{%- endif -%}

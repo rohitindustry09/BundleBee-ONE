@@ -56,8 +56,8 @@
     assign amount_cents = shown.trigger.value | times: 100
     assign amount_text = amount_cents | money
   -%}
-  {%- capture look_attrs -%}{%- render 'bb_look', offer: shown -%}{%- endcapture -%}
-  <div class="bundlebee-offer bundlebee-gift" {{ look_attrs }}>
+  {%- render 'bb_look', offer: shown -%}
+  <div class="bundlebee-offer bundlebee-gift bundlebee-design--{{ shown.appearance.design | default: 'cards' | handleize }} bundlebee-layout--{{ shown.appearance.arrangement | default: 'list' | handleize }} bundlebee-look-{{ shown.id | handleize }}">
     <p class="bundlebee-offer__title">{{ heading | escape }}</p>
     <div class="bundlebee-gift__card">
       {%- if gift.image != blank -%}
