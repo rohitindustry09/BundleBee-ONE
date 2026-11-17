@@ -135,13 +135,61 @@ document.addEventListener(
     var button = event.target.closest && event.target.closest('button, input[type="submit"]');
     if (!button || !button.form || !isCartForm(button.form) || button.disabled) return;
     if (button.type && button.type !== "submit") return;
+    var wanted = 0;
     each(document.querySelectorAll("[data-bundlebee-quantity-offer]"), function (card) {
       var quantity = checkedQuantity(card);
-      if (quantity && unitVariants(checkedRow(card)).length === 0) setThemeQuantity(quantity);
+      if (quantity && unitVariants(checkedRow(card)).length === 0) {
+        setThemeQuantity(quantity);
+        if (!wanted) wanted = quantity;
+      }
     });
+    if (wanted > 1) makeSureOfQuantity(button.form, wanted);
   },
   true,
 );
+
+function quantityOf(cart, variant) {
+  var total = 0;
+  each(cart.items || [], function (item) {
+    if (String(item.variant_id) === String(variant)) total += item.quantity;
+  });
+  return total;
+}
+
+/**
+ * Some themes read the quantity from somewhere BundleBee cannot reach. So after the theme has added the product,
+ * the cart is checked, and if fewer arrived than the shopper chose, the rest is added.
+ */
+function makeSureOfQuantity(form, wanted) {
+  var field = form.querySelector('[name="id"]');
+  var variant = field && field.value;
+  if (!variant) return;
+  getCart()
+    .then(function (cart) {
+      var before = quantityOf(cart, variant);
+      var check = function (attempt) {
+        window.setTimeout(function () {
+          getCart()
+            .then(function (now) {
+              var gained = quantityOf(now, variant) - before;
+              if (gained >= wanted) return null;
+              if (gained <= 0) {
+                if (attempt < 3) check(attempt + 1);
+                return null;
+              }
+              return addToCart([{ id: Number(variant), quantity: wanted - gained }]).then(announceCartChange);
+            })
+            .catch(function () {
+              /* the cart stays as the theme made it */
+            });
+        }, 900);
+      };
+      check(1);
+    })
+    .catch(function () {
+      /* the cart stays as the theme makes it */
+    });
+}
 
 // Whenever the theme's own add-to-cart form is submitted, finish what the cards need. Nothing is
 // prevented or delayed, so the theme's own behaviour is untouched.

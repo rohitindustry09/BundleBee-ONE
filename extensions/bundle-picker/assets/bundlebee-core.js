@@ -31,19 +31,15 @@ function setThemeQuantity(quantity) {
 var fields = themeFields("quantity");
 if (!fields.length) {
 var forms = document.querySelectorAll('form[action*="/cart/add"]');
-var form = null;
+fields = [];
 for (var i = 0; i < forms.length; i += 1) {
-if (isCartForm(forms[i])) {
-form = forms[i];
-break;
-}
-}
-if (!form) return;
+if (!isCartForm(forms[i]) || !forms[i].querySelector('[name="id"]')) continue;
 var input = document.createElement("input");
 input.type = "hidden";
 input.name = "quantity";
-form.appendChild(input);
-fields = [input];
+forms[i].appendChild(input);
+fields.push(input);
+}
 }
 fields.forEach(function (field) {
 setField(field, quantity);
@@ -71,6 +67,50 @@ input.name = "properties[" + GROUP + "]";
 input.value = gid;
 field.form.appendChild(input);
 window.setTimeout(function () { input.remove(); }, 1500);
+}
+function post(url, body) {
+var send = nativeFetch || window.fetch;
+return send(url, {
+method: "POST",
+headers: { "Content-Type": "application/json", Accept: "application/json" },
+body: JSON.stringify(body),
+}).then(function (response) {
+if (!response.ok) {
+return response.json().then(
+function (problem) {
+throw new Error(problem.description || problem.message || "Cart request failed");
+},
+function () {
+throw new Error("Cart request failed");
+},
+);
+}
+return response.json();
+});
+}
+function getCart() {
+var send = nativeFetch || window.fetch;
+return send("/cart.js", { headers: { Accept: "application/json" } }).then(function (response) {
+if (!response.ok) throw new Error("Cart request failed");
+return response.json();
+});
+}
+function announceCartChange() {
+return getCart()
+.then(function (cart) {
+["cart:updated", "cart:refresh", "cart-drawer:refresh", "bundlebee:cart-updated"].forEach(function (name) {
+document.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: { cart: cart } }));
+});
+var counters = document.querySelectorAll(".cart-count-bubble span, [data-cart-count], .cart-count, #CartCount");
+for (var i = 0; i < counters.length; i += 1) counters[i].textContent = String(cart.item_count);
+return cart;
+})
+.catch(function () {
+return null;
+});
+}
+function addToCart(items) {
+return post("/cart/add.js", { items: items });
 }
 function checkedRow(card) {
 var radio = card.querySelector("[data-bundlebee-quantity]:checked");
@@ -189,13 +229,53 @@ function (event) {
 var button = event.target.closest && event.target.closest('button, input[type="submit"]');
 if (!button || !button.form || !isCartForm(button.form) || button.disabled) return;
 if (button.type && button.type !== "submit") return;
+var wanted = 0;
 each(document.querySelectorAll("[data-bundlebee-quantity-offer]"), function (card) {
 var quantity = checkedQuantity(card);
-if (quantity && unitVariants(checkedRow(card)).length === 0) setThemeQuantity(quantity);
+if (quantity && unitVariants(checkedRow(card)).length === 0) {
+setThemeQuantity(quantity);
+if (!wanted) wanted = quantity;
+}
 });
+if (wanted > 1) makeSureOfQuantity(button.form, wanted);
 },
 true,
 );
+function quantityOf(cart, variant) {
+var total = 0;
+each(cart.items || [], function (item) {
+if (String(item.variant_id) === String(variant)) total += item.quantity;
+});
+return total;
+}
+function makeSureOfQuantity(form, wanted) {
+var field = form.querySelector('[name="id"]');
+var variant = field && field.value;
+if (!variant) return;
+getCart()
+.then(function (cart) {
+var before = quantityOf(cart, variant);
+var check = function (attempt) {
+window.setTimeout(function () {
+getCart()
+.then(function (now) {
+var gained = quantityOf(now, variant) - before;
+if (gained >= wanted) return null;
+if (gained <= 0) {
+if (attempt < 3) check(attempt + 1);
+return null;
+}
+return addToCart([{ id: Number(variant), quantity: wanted - gained }]).then(announceCartChange);
+})
+.catch(function () {
+});
+}, 900);
+};
+check(1);
+})
+.catch(function () {
+});
+}
 document.addEventListener(
 "submit",
 function (event) {

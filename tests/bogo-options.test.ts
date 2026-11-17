@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { Liquid } from "liquidjs";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { calcDiscounts } from "../app/lib/offer-math";
 import type { CartLine } from "../app/lib/offer-math";
 import { compileOffers, parseShards } from "../app/lib/offer-compact";
@@ -147,5 +147,56 @@ describe("a theme with no quantity box", () => {
     });
     document.querySelector<HTMLButtonElement>("form button")!.click();
     expect(sentWith).toBe("2");
+  });
+
+  describe("when the theme ignores the quantity BundleBee sets", () => {
+    const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+
+    function page(variant = 10) {
+      document.body.innerHTML =
+        `<form action="/cart/add" method="post"><input name="id" value="${variant}"><button type="submit">Add</button></form>` +
+        '<div class="bundlebee-offer" data-bundlebee-quantity-offer><label class="bundlebee-offer__option"><input type="radio" class="bundlebee-offer__radio" data-bundlebee-quantity="2" checked></label></div>';
+      document.querySelector("form button")!.addEventListener("click", (event) => event.preventDefault());
+    }
+
+    function load(carts: unknown[]) {
+      const adds: unknown[] = [];
+      let call = 0;
+      window.fetch = vi.fn(async (url: string, init?: RequestInit) => {
+        if (String(url).includes("/cart.js")) return json(carts[Math.min(call++, carts.length - 1)]);
+        if (String(url).includes("/cart/add.js")) adds.push(JSON.parse(String(init?.body)));
+        return json({ items: [] });
+      }) as typeof window.fetch;
+      for (const key of Object.keys(window).filter((name) => name.startsWith("__bb_"))) delete (window as unknown as Record<string, unknown>)[key];
+      (0, eval)(readFileSync(`${__dirname}/../extensions/bundle-picker/assets/bundlebee-core.js`, "utf8"));
+      return adds;
+    }
+
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    test("the rest of the chosen quantity is added after the theme's own add", async () => {
+      page();
+      const adds = load([{ items: [] }, { items: [{ variant_id: 10, quantity: 1 }] }]);
+      document.querySelector<HTMLButtonElement>("form button")!.click();
+      await vi.advanceTimersByTimeAsync(1200);
+      expect(adds).toEqual([{ items: [{ id: 10, quantity: 1 }] }]);
+    });
+
+    test("nothing is added when the theme already added the whole quantity", async () => {
+      page();
+      const adds = load([{ items: [] }, { items: [{ variant_id: 10, quantity: 2 }] }]);
+      document.querySelector<HTMLButtonElement>("form button")!.click();
+      await vi.advanceTimersByTimeAsync(1200);
+      expect(adds).toEqual([]);
+    });
+
+    test("what was already in the cart before is not counted as the new add", async () => {
+      page();
+      const adds = load([{ items: [{ variant_id: 10, quantity: 3 }] }, { items: [{ variant_id: 10, quantity: 5 }] }]);
+      document.querySelector<HTMLButtonElement>("form button")!.click();
+      await vi.advanceTimersByTimeAsync(1200);
+      expect(adds).toEqual([]);
+    });
   });
 });

@@ -15,7 +15,7 @@ const root = resolve(here, "..");
 
 const BUNDLES = {
   "bundlebee-core.js": {
-    helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeQuantity", "setThemeVariant", "group"],
+    helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeQuantity", "setThemeVariant", "group", "post", "getCart", "announceCartChange", "addToCart"],
     source: "core",
   },
   "bundlebee-fbt.js": {
