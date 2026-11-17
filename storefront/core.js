@@ -126,6 +126,23 @@ document.addEventListener("change", function (event) {
   });
 });
 
+// Many themes add to the cart from the button's click and never send a submit, and some redraw their
+// form when the variant changes and put the quantity back to 1. So the moment the shopper presses the
+// theme's Add to cart, the chosen option's quantity is put on the form again, before the theme reads it.
+document.addEventListener(
+  "click",
+  function (event) {
+    var button = event.target.closest && event.target.closest('button, input[type="submit"]');
+    if (!button || !button.form || !isCartForm(button.form) || button.disabled) return;
+    if (button.type && button.type !== "submit") return;
+    each(document.querySelectorAll("[data-bundlebee-quantity-offer]"), function (card) {
+      var quantity = checkedQuantity(card);
+      if (quantity && unitVariants(checkedRow(card)).length === 0) setThemeQuantity(quantity);
+    });
+  },
+  true,
+);
+
 // Whenever the theme's own add-to-cart form is submitted, finish what the cards need. Nothing is
 // prevented or delayed, so the theme's own behaviour is untouched.
 document.addEventListener(

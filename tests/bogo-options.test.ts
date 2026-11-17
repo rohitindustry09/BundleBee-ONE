@@ -129,4 +129,23 @@ describe("a theme with no quantity box", () => {
     const field = document.querySelector<HTMLInputElement>('form [name="quantity"]');
     expect(field?.value).toBe("5");
   });
+
+  test("a theme that redraws its form and puts the quantity back to 1 gets the chosen quantity again when Add to cart is pressed", () => {
+    document.body.innerHTML =
+      '<form action="/cart/add" method="post"><input name="id" value="10"><input name="quantity" value="1"><button type="submit">Add</button></form>' +
+      '<div class="bundlebee-offer" data-bundlebee-quantity-offer><label class="bundlebee-offer__option"><input type="radio" class="bundlebee-offer__radio" data-bundlebee-quantity="2" checked></label></div>';
+    for (const key of Object.keys(window).filter((name) => name.startsWith("__bb_"))) delete (window as unknown as Record<string, unknown>)[key];
+    (0, eval)(readFileSync(`${__dirname}/../extensions/bundle-picker/assets/bundlebee-core.js`, "utf8"));
+    const quantity = document.querySelector<HTMLInputElement>('form [name="quantity"]')!;
+    // the theme redraws the form after a variant change: the quantity is 1 again, with no event
+    quantity.value = "1";
+    let sentWith = "";
+    // the theme's own click handler reads the quantity when the button is pressed (it runs after ours)
+    document.querySelector("form button")!.addEventListener("click", (event) => {
+      event.preventDefault();
+      sentWith = quantity.value;
+    });
+    document.querySelector<HTMLButtonElement>("form button")!.click();
+    expect(sentWith).toBe("2");
+  });
 });

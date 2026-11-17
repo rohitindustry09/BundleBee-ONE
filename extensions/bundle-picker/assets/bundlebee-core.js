@@ -184,6 +184,19 @@ option.classList.toggle("is-selected", option.contains(input));
 });
 });
 document.addEventListener(
+"click",
+function (event) {
+var button = event.target.closest && event.target.closest('button, input[type="submit"]');
+if (!button || !button.form || !isCartForm(button.form) || button.disabled) return;
+if (button.type && button.type !== "submit") return;
+each(document.querySelectorAll("[data-bundlebee-quantity-offer]"), function (card) {
+var quantity = checkedQuantity(card);
+if (quantity && unitVariants(checkedRow(card)).length === 0) setThemeQuantity(quantity);
+});
+},
+true,
+);
+document.addEventListener(
 "submit",
 function (event) {
 if (!isCartForm(event.target)) return;
