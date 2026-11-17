@@ -207,13 +207,16 @@ export function storefrontProductIds(offers: readonly Offer[]): string[] {
 
 interface AppDiscountNode {
   id: string;
-  discount: { __typename: string; appDiscountType?: { functionId: string } | null };
+  discount: { __typename: string; title?: string; appDiscountType?: { functionId: string } | null };
 }
+
+/** The names BundleBee gives its discounts (and gave them in older versions). */
+const OWN_TITLE = /^bundlebee/i;
 
 const tailOf = (id: string) => id.split("/").pop() ?? id;
 
 /**
- * Any other discount that runs BundleBee's own Function is a leftover (an older single discount, or one made
+ * Any other discount that runs BundleBee's own Function, or carries its name, is a leftover (an older single discount, or one made
  * again after a reinstall). It keeps discounting from its stale copy of the offers, even for offers paused here,
  * and it stacks on top of the real one: the shopper gets more free than the offer says. Finds them by the
  * Function they run. Returns their ids, or none if the store cannot be read.
@@ -230,7 +233,7 @@ export async function findStrayDiscounts(admin: AdminGraphql, keep: readonly str
             id
             discount {
               __typename
-              ... on DiscountAutomaticApp { appDiscountType { functionId } }
+              ... on DiscountAutomaticApp { title appDiscountType { functionId } }
             }
           }
         }
@@ -242,7 +245,13 @@ export async function findStrayDiscounts(admin: AdminGraphql, keep: readonly str
       nodes.filter((node) => keepTails.has(tailOf(node.id))).map((node) => node.discount.appDiscountType?.functionId).filter((id): id is string => Boolean(id)),
     );
     return nodes
-      .filter((node) => node.discount.__typename === "DiscountAutomaticApp" && !keepTails.has(tailOf(node.id)) && ours.has(node.discount.appDiscountType?.functionId ?? ""))
+      .filter(
+        (node) =>
+          node.discount.__typename === "DiscountAutomaticApp" &&
+          !keepTails.has(tailOf(node.id)) &&
+          // It runs our Function, or it carries our name (an older version's discount runs an older Function).
+          (ours.has(node.discount.appDiscountType?.functionId ?? "") || OWN_TITLE.test(node.discount.title ?? "")),
+      )
       .map((node) => `gid://shopify/DiscountAutomaticNode/${tailOf(node.id)}`);
   } catch {
     return [];

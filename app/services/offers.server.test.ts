@@ -308,7 +308,7 @@ describe("refreshProductInfo", () => {
 });
 
 describe("removeStrayDiscounts", () => {
-  const node = (id: number, functionId: string, type = "DiscountAutomaticApp") => ({ id: `gid://shopify/DiscountNode/${id}`, discount: { __typename: type, appDiscountType: { functionId } } });
+  const node = (id: number, functionId: string, type = "DiscountAutomaticApp", title = "Some other discount") => ({ id: `gid://shopify/DiscountNode/${id}`, discount: { __typename: type, title, appDiscountType: { functionId } } });
 
   function pretendDiscounts(nodes: unknown[]) {
     const deleted: string[] = [];
@@ -327,6 +327,12 @@ describe("removeStrayDiscounts", () => {
     const removed = await removeStrayDiscounts(admin, ["gid://shopify/DiscountAutomaticNode/1"]);
     expect(removed).toBe(2);
     expect(deleted.sort()).toEqual(["gid://shopify/DiscountAutomaticNode/2", "gid://shopify/DiscountAutomaticNode/3"]);
+  });
+
+  test("also deletes an older BundleBee discount that runs an older Function, found by its name", async () => {
+    const { admin, deleted } = pretendDiscounts([node(1, "fn-ours", "DiscountAutomaticApp", "BundleBee offers"), node(2, "fn-old-version", "DiscountAutomaticApp", "BundleBee discount"), node(3, "fn-other", "DiscountAutomaticApp", "Summer sale")]);
+    expect(await removeStrayDiscounts(admin, ["gid://shopify/DiscountAutomaticNode/1"])).toBe(1);
+    expect(deleted).toEqual(["gid://shopify/DiscountAutomaticNode/2"]);
   });
 
   test("leaves everything alone when the app has no discount of its own yet", async () => {
