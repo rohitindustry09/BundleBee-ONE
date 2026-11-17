@@ -127,6 +127,98 @@ function setPrice(kind: DiscountKind, value: number, total: number): number {
   return total;
 }
 
+/** One picture in a frequently-bought-together preview. */
+function Thumb({ src, size, radius = 10 }: { src?: string; size: number; radius?: number }) {
+  return (
+    <span style={{ flex: "none", width: size, height: size, borderRadius: radius, background: "#F3F4F6", overflow: "hidden", display: "block" }}>
+      {src && <img src={src} alt="" width={size} height={size} style={{ objectFit: "cover", width: size, height: size }} />}
+    </span>
+  );
+}
+
+const CARD_BORDER = "1.5px solid #E5E7EB";
+
+function FbtItems({ layout, ids, lookup }: { layout: string; ids: string[]; lookup: PreviewProps["lookup"] }) {
+  const price = money(2000);
+  const tick = (on: boolean) => (
+    <span aria-hidden="true" style={{ flex: "none", width: 18, height: 18, borderRadius: 5, background: on ? ACCENT : "#fff", border: `1.5px solid ${on ? ACCENT : "#D1D5DB"}`, color: "#fff", fontSize: 12, lineHeight: "15px", textAlign: "center" }}>
+      {on ? "✓" : ""}
+    </span>
+  );
+
+  if (layout === "stacked") {
+    return (
+      <div style={{ display: "grid", gap: 8 }}>
+        {ids.map((id, index) => (
+          <div key={id} style={{ display: "flex", alignItems: "center", gap: 12, padding: 10, border: CARD_BORDER, borderRadius: 12, background: index === 0 ? ACCENT_SOFT : "#fff" }}>
+            {tick(true)}
+            <Thumb src={lookup(id)?.image} size={52} />
+            <span style={{ flex: 1, minWidth: 0, fontSize: 13 }}>
+              {index === 0 && <strong>This item </strong>}
+              {nameOf(lookup, id)}
+            </span>
+            <strong style={{ fontSize: 13 }}>{price}</strong>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (layout === "compact") {
+    return (
+      <div style={{ display: "grid", gap: 2 }}>
+        {ids.map((id, index) => (
+          <div key={id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 2px", borderTop: index ? "1px solid #F3F4F6" : undefined, fontSize: 13 }}>
+            {tick(true)}
+            <Thumb src={lookup(id)?.image} size={28} radius={6} />
+            <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nameOf(lookup, id)}</span>
+            <span style={{ color: "#4B5563" }}>{price}</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (layout === "grid" || layout === "carousel") {
+    const scroll = layout === "carousel";
+    return (
+      <div
+        style={
+          scroll
+            ? { display: "flex", gap: 10, overflowX: "auto", paddingBottom: 6 }
+            : { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(104px, 1fr))", gap: 10 }
+        }
+      >
+        {ids.map((id, index) => (
+          <div key={id} style={{ position: "relative", flex: scroll ? "0 0 120px" : undefined, display: "grid", gap: 6, padding: 10, border: `1.5px solid ${index === 0 ? ACCENT : "#E5E7EB"}`, borderRadius: 12, background: index === 0 ? ACCENT_SOFT : "#fff", textAlign: "center", fontSize: 12 }}>
+            <span style={{ position: "absolute", top: 8, left: 8 }}>{tick(true)}</span>
+            <span style={{ display: "grid", justifyItems: "center" }}>
+              <Thumb src={lookup(id)?.image} size={64} />
+            </span>
+            <span style={{ lineHeight: 1.3 }}>{nameOf(lookup, id)}</span>
+            <strong>{price}</strong>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  // classic: pictures joined by plus signs
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+      {ids.map((id, index) => (
+        <span key={id} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+          {index > 0 && <strong aria-hidden="true">+</strong>}
+          <span style={{ display: "grid", justifyItems: "center", gap: 4, width: 84, textAlign: "center", fontSize: 11 }}>
+            <Thumb src={lookup(id)?.image} size={64} />
+            {nameOf(lookup, id)}
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function FbtPreview({ input, lookup, device }: PreviewProps) {
   const main = asText(input.mainProductId);
   const rest = asList(input.productIds);
@@ -134,21 +226,10 @@ export function FbtPreview({ input, lookup, device }: PreviewProps) {
   const ids = [main, ...rest];
   const gross = ids.length * 2000;
   const total = setPrice(asText(input.kind) as DiscountKind, num(input.value), gross);
+  const layout = asText(input.layout) || "classic";
   return (
     <Frame device={device} title={asText(input.title) || "Frequently bought together"}>
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-        {ids.map((id, index) => (
-          <span key={id} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-            {index > 0 && <strong aria-hidden="true">+</strong>}
-            <span style={{ display: "grid", justifyItems: "center", gap: 4, width: 84, textAlign: "center", fontSize: 11 }}>
-              <span style={{ width: 64, height: 64, borderRadius: 10, background: "#F3F4F6", overflow: "hidden", display: "block" }}>
-                {lookup(id)?.image && <img src={lookup(id)!.image} alt="" width={64} height={64} style={{ objectFit: "cover" }} />}
-              </span>
-              {nameOf(lookup, id)}
-            </span>
-          </span>
-        ))}
-      </div>
+      <FbtItems layout={layout} ids={ids} lookup={lookup} />
       <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
         <span>Total:</span>
         <strong>{money(total)}</strong>
