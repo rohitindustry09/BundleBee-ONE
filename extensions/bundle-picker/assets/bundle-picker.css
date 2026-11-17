@@ -410,9 +410,9 @@
   color: var(--bb-ink);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   min-width: 0;
-  padding: 10px 12px;
+  padding: 12px 16px;
   border: 1.5px solid var(--bb-line);
   border-radius: var(--bb-radius);
   background: #fff;
@@ -444,9 +444,9 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  margin: -8px 0 -8px -8px;
+  min-width: 20px;
+  min-height: 20px;
+  margin: 0;
 }
 
 .bundlebee-fbt__check input {
@@ -763,8 +763,8 @@ a.bundlebee-fbt__title:hover {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
+  gap: 14px;
+  padding: 12px 16px;
   border: 1.5px solid var(--bb-line);
   border-radius: var(--bb-radius);
   background: #fff;
@@ -1220,4 +1220,17 @@ a.bundlebee-fbt__title:hover {
 .bundlebee-fbt.is-dd-open {
   position: relative;
   z-index: 60;
+}
+
+/* ---- the add-on's picture and price match the bought-together rows ---- */
+
+.bundlebee-upsell .bundlebee-fbt__image {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+}
+
+.bundlebee-upsell .bundlebee-offer__option-price {
+  min-width: 64px;
+  text-align: right;
 }
