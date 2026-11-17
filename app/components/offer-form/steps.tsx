@@ -204,10 +204,54 @@ function bundleSteps(api: FormApi): WizardStep[] {
 
 // ---- buy X get Y ------------------------------------------------------------------------------
 
+interface DealInput {
+  buyQuantity: unknown;
+  getQuantity: unknown;
+  reward: Record<string, unknown>;
+}
+
+/** The offer's options as rows: the first lives on the offer itself, the others in its deals list. */
+function dealRows(api: FormApi): DealInput[] {
+  const extra = Array.isArray(api.input.deals) ? (api.input.deals as Record<string, unknown>[]) : [];
+  return [
+    { buyQuantity: api.input.buyQuantity, getQuantity: api.input.getQuantity, reward: asRecord(api.input.reward) },
+    ...extra.map((deal) => ({ buyQuantity: deal.buyQuantity, getQuantity: deal.getQuantity, reward: asRecord(deal.reward) })),
+  ];
+}
+
+/** Writes the rows back: the first becomes the offer's own deal, the rest the list. */
+function setDealRows(api: FormApi, rows: DealInput[]) {
+  const [first, ...rest] = rows;
+  if (!first) return;
+  api.set({ buyQuantity: first.buyQuantity, getQuantity: first.getQuantity, reward: first.reward, deals: rest });
+}
+
+function DealRow({ index, row, count, canRemove, onChange, onRemove }: { index: number; row: DealInput; count: number; canRemove: boolean; onChange: (patch: Partial<DealInput>) => void; onRemove: () => void }) {
+  const kind = asText(row.reward.kind) || "free";
+  return (
+    <div style={{ padding: 12, border: "1px solid #e5e7eb", borderRadius: 12, display: "grid", gap: 10 }}>
+      <s-stack direction="inline" justifyContent="space-between" alignItems="center">
+        <s-text type="strong">{count > 1 ? `Option ${index + 1}` : "Deal"}</s-text>
+        {canRemove && (
+          <s-button variant="tertiary" tone="critical" accessibilityLabel={`Remove option ${index + 1}`} onClick={onRemove}>
+            Remove
+          </s-button>
+        )}
+      </s-stack>
+      <s-grid gridTemplateColumns="1fr 1fr" gap="base">
+        <s-number-field label="Buy (X)" min={1} max={LIMITS.itemQuantity} step={1} value={asText(row.buyQuantity)} onInput={(event) => onChange({ buyQuantity: event.currentTarget.value })} />
+        <s-number-field label="Get (Y)" min={1} max={LIMITS.itemQuantity} step={1} value={asText(row.getQuantity)} onInput={(event) => onChange({ getQuantity: event.currentTarget.value })} />
+      </s-grid>
+      <DiscountFields kind={kind} value={row.reward.value} kinds={REWARD_KINDS} unit="reward item" onKind={(next) => onChange({ reward: { ...row.reward, kind: next, value: next === "free" ? 0 : row.reward.value } })} onValue={(value) => onChange({ reward: { ...row.reward, value } })} />
+    </div>
+  );
+}
+
 function bogoSteps(api: FormApi): WizardStep[] {
   const getIds = asList(api.input.getProductIds);
-  const reward = asRecord(api.input.reward);
   const different = getIds.length > 0;
+  const rows = different ? dealRows(api).slice(0, 1) : dealRows(api);
+  const update = (index: number, patch: Partial<DealInput>) => setDealRows(api, dealRows(api).map((row, at) => (at === index ? { ...row, ...patch } : row)));
   return [
     {
       key: "products",
@@ -216,26 +260,39 @@ function bogoSteps(api: FormApi): WizardStep[] {
         <s-stack gap="base">
           <NameField api={api} />
           <ProductsField api={api} heading="Products shoppers buy" ids={asList(api.input.buyProductIds)} onIds={(ids) => api.set({ buyProductIds: ids })} />
-          <s-grid gridTemplateColumns="1fr 1fr" gap="base">
-            <s-number-field label="Buy quantity (X)" min={1} max={LIMITS.itemQuantity} step={1} value={asText(api.input.buyQuantity)} onInput={(event) => api.set({ buyQuantity: event.currentTarget.value })} />
-            <s-number-field label="Get quantity (Y)" min={1} max={LIMITS.itemQuantity} step={1} value={asText(api.input.getQuantity)} onInput={(event) => api.set({ getQuantity: event.currentTarget.value })} />
-          </s-grid>
           <s-select label="The reward comes from" value={different ? "different" : "same"} onChange={(event) => api.set({ getProductIds: event.currentTarget.value === "same" ? [] : getIds })}>
             <s-option value="same">The same products (the cheapest are the reward)</s-option>
             <s-option value="different">A different product</s-option>
           </s-select>
           {different && <ProductsField api={api} heading="Reward products" ids={getIds} onIds={(ids) => api.set({ getProductIds: ids })} />}
-          {!different && getIds.length === 0 && null}
         </s-stack>
       ),
     },
     {
-      key: "discount",
-      label: "Discount",
+      key: "options",
+      label: "Options",
       content: (
         <s-stack gap="base">
-          <DiscountFields kind={asText(reward.kind)} value={reward.value} kinds={REWARD_KINDS} unit="reward item" onKind={(kind) => nested(api, "reward", { kind, value: kind === "free" ? 0 : reward.value })} onValue={(value) => nested(api, "reward", { value })} />
-          <s-number-field label="Limit per order" details="The most times the deal applies in one order. 0 for no limit." min={0} step={1} value={asText(api.input.limit)} onInput={(event) => api.set({ limit: event.currentTarget.value })} />
+          <s-text color="subdued">
+            {different ? "Shoppers get the reward products when they buy this many." : "Each option is a choice on the product page, such as buy 1 get 1 free next to buy 2 get 3 free. Add as many as you like."}
+          </s-text>
+          {rows.map((row, index) => (
+            <DealRow
+              key={index}
+              index={index}
+              row={row}
+              count={rows.length}
+              canRemove={!different && rows.length > 1}
+              onChange={(patch) => update(index, patch)}
+              onRemove={() => setDealRows(api, dealRows(api).filter((_, at) => at !== index))}
+            />
+          ))}
+          {!different && rows.length <= LIMITS.bogoDeals && (
+            <s-stack direction="inline">
+              <s-button onClick={() => setDealRows(api, [...dealRows(api), { buyQuantity: String(Math.max(1, Number(rows.at(-1)?.buyQuantity) || 1) + 1), getQuantity: String(Math.max(1, Number(rows.at(-1)?.getQuantity) || 1)), reward: { kind: "free", value: 0 } }])}>Add another option</s-button>
+            </s-stack>
+          )}
+          <s-number-field label="Limit per order" details="The most times each option applies in one order. 0 for no limit." min={0} step={1} value={asText(api.input.limit)} onInput={(event) => api.set({ limit: event.currentTarget.value })} />
           <OnSwitch api={api} block="Shown on the product page automatically once BundleBee is turned on in your theme (see Help)." />
         </s-stack>
       ),

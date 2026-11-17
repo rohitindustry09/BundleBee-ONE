@@ -28,7 +28,24 @@ field.dispatchEvent(new Event("input", { bubbles: true }));
 field.dispatchEvent(new Event("change", { bubbles: true }));
 }
 function setThemeQuantity(quantity) {
-themeFields("quantity").forEach(function (field) {
+var fields = themeFields("quantity");
+if (!fields.length) {
+var forms = document.querySelectorAll('form[action*="/cart/add"]');
+var form = null;
+for (var i = 0; i < forms.length; i += 1) {
+if (isCartForm(forms[i])) {
+form = forms[i];
+break;
+}
+}
+if (!form) return;
+var input = document.createElement("input");
+input.type = "hidden";
+input.name = "quantity";
+form.appendChild(input);
+fields = [input];
+}
+fields.forEach(function (field) {
 setField(field, quantity);
 });
 }

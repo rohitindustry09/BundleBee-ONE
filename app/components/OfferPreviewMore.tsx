@@ -53,44 +53,33 @@ function rewardWords(reward: Record<string, unknown>): string {
 
 export function BogoPreview({ input, lookup, device }: PreviewProps) {
   const [unit, setUnit] = useState(2000);
-  const buy = Math.max(1, num(input.buyQuantity, 1));
-  const get = Math.max(1, num(input.getQuantity, 1));
-  const reward = asRecord(input.reward);
   const buyIds = asList(input.buyProductIds);
   const getIds = asList(input.getProductIds);
   if (buyIds.length === 0) return <Hint>Choose the product shoppers buy to see a preview.</Hint>;
 
-  const each = rewardEach(reward, unit);
-  const words = rewardWords(reward);
-  const title = asText(input.title) || `Buy ${buy}, get ${get} ${words}`;
   const same = getIds.length === 0;
-  const gross = same ? unit * (buy + get) : unit * buy;
-  const dealTotal = same ? unit * buy + each * get : unit * buy;
+  const first = { buy: Math.max(1, num(input.buyQuantity, 1)), get: Math.max(1, num(input.getQuantity, 1)), reward: asRecord(input.reward) };
+  const extra = same && Array.isArray(input.deals) ? (input.deals as Record<string, unknown>[]).map((deal) => ({ buy: Math.max(1, num(deal.buyQuantity, 1)), get: Math.max(1, num(deal.getQuantity, 1)), reward: asRecord(deal.reward) })) : [];
+  const deals = [first, ...extra];
+  const title = asText(input.title) || `Buy ${first.buy}, get ${first.get} ${rewardWords(first.reward)}`;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <PriceField cents={unit} onChange={setUnit} />
       <Frame device={device} title={title}>
         <div className="bxp-list" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <OptionRow title={`Buy ${buy}`} sub="Standard price" image={lookup(buyIds[0]!)?.image} priceCents={unit * buy} />
-          {same ? (
-            <OptionRow
-              title={`Buy ${buy}, get ${get} ${words}`}
-              save={gross > dealTotal ? `Save ${money(gross - dealTotal)}` : undefined}
-              priceCents={dealTotal}
-              wasCents={gross}
-              selected
-            />
-          ) : (
-            <OptionRow
-              title={`Get ${get} × ${nameOf(lookup, getIds[0]!)} ${words}`}
-              sub={`When you buy ${buy}`}
-              image={lookup(getIds[0]!)?.image}
-              priceCents={each * get}
-              wasCents={unit * get}
-              selected
-            />
-          )}
+          <OptionRow title={`Buy ${first.buy}`} sub="Standard price" image={lookup(buyIds[0]!)?.image} priceCents={unit * first.buy} />
+          {deals.map((deal, index) => {
+            const each = rewardEach(deal.reward, unit);
+            const words = rewardWords(deal.reward);
+            const gross = same ? unit * (deal.buy + deal.get) : unit * deal.buy;
+            const dealTotal = same ? unit * deal.buy + each * deal.get : unit * deal.buy;
+            return same ? (
+              <OptionRow key={index} title={`Buy ${deal.buy}, get ${deal.get} ${words}`} save={gross > dealTotal ? `Save ${money(gross - dealTotal)}` : undefined} priceCents={dealTotal} wasCents={gross} selected={index === 0} />
+            ) : (
+              <OptionRow key={index} title={`Get ${deal.get} × ${nameOf(lookup, getIds[0]!)} ${words}`} sub={`When you buy ${deal.buy}`} image={lookup(getIds[0]!)?.image} priceCents={each * deal.get} wasCents={unit * deal.get} selected />
+            );
+          })}
         </div>
       </Frame>
     </div>

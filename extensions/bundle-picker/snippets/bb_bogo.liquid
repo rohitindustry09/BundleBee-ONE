@@ -73,23 +73,10 @@
           </span>
           <span class="bundlebee-offer__option-price">{{ buy_total | money }}</span>
         </label>
-        <label class="bundlebee-offer__option bundlebee-offer__option--highlight is-selected">
-          <input type="radio" class="bundlebee-offer__radio" name="bundlebee-bogo-{{ uid }}" data-bundlebee-quantity="{{ set_quantity }}" checked>
-          <span class="bundlebee-offer__option-main">
-            <span class="bundlebee-offer__option-title">
-              {{ 'bundlebee.buy' | t }} {{ offer.buyQuantity }}, {{ 'bundlebee.get' | t }} {{ offer.getQuantity }} {{ reward_words }}
-              {%- if set_gross > set_total -%}
-                <span class="bundlebee-offer__pill">{{ 'bundlebee.save' | t }} {{ set_gross | minus: set_total | money }}</span>
-              {%- endif -%}
-            </span>
-          </span>
-          <span class="bundlebee-offer__option-price">
-            {{ set_total | money }}
-            {%- if set_gross > set_total -%}
-              <s class="bundlebee-offer__option-was">{{ set_gross | money }}</s>
-            {%- endif -%}
-          </span>
-        </label>
+        {%- render 'bb_bogo_row', buy: offer.buyQuantity, get: offer.getQuantity, kind: reward.kind, value: reward.value, unit_cents: unit_cents, uid: uid, selected: true -%}
+        {%- for deal in offer.deals -%}
+          {%- render 'bb_bogo_row', buy: deal.buyQuantity, get: deal.getQuantity, kind: deal.reward.kind, value: deal.reward.value, unit_cents: unit_cents, uid: uid, selected: false -%}
+        {%- endfor -%}
       </div>
     {%- else -%}
       {%- liquid

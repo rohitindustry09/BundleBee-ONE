@@ -122,6 +122,37 @@ export interface BogoOffer extends OfferBase {
   reward: Reward;
   /** The most times the deal can apply in one order. 0 for no limit. */
   limit: number;
+  /** More options after the first (same-product rewards only): "buy 2, get 3 free" next to "buy 1, get 1 free". */
+  deals: BogoDeal[];
+}
+
+export interface BogoDeal {
+  buyQuantity: number;
+  getQuantity: number;
+  reward: Reward;
+}
+
+/** Every option of a buy-X-get-Y offer: the first one, then the extra ones. */
+export function dealsOf(offer: BogoOffer): BogoDeal[] {
+  return [{ buyQuantity: offer.buyQuantity, getQuantity: offer.getQuantity, reward: offer.reward }, ...(offer.deals ?? [])];
+}
+
+/** The extra options a merchant added, the unreadable ones dropped, with no more than the limit and no repeats. */
+export function cleanDeals(value: unknown, first: { buyQuantity: number; getQuantity: number }): BogoDeal[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set([`${first.buyQuantity}/${first.getQuantity}`]);
+  const out: BogoDeal[] = [];
+  for (const raw of value) {
+    if (!isRecord(raw)) continue;
+    const buyQuantity = whole(raw.buyQuantity, 1, LIMITS.itemQuantity);
+    const getQuantity = whole(raw.getQuantity, 1, LIMITS.itemQuantity);
+    const reward = cleanReward(raw.reward);
+    const key = `${buyQuantity}/${getQuantity}`;
+    if (buyQuantity === null || getQuantity === null || reward === null || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ buyQuantity, getQuantity, reward });
+  }
+  return out.slice(0, LIMITS.bogoDeals);
 }
 
 export interface BundleItem {
@@ -219,6 +250,7 @@ export interface OffersConfig {
 }
 
 export const LIMITS = {
+  bogoDeals: 4,
   offers: 50,
   productsPerOffer: 100,
   tiers: 5,
@@ -436,6 +468,8 @@ export function cleanOffer(input: unknown): Offer | null {
         getQuantity,
         reward,
         limit: whole(input.limit, 0, LIMITS.maxQuantity) ?? 0,
+        // Extra options only make sense when the reward is the same product: the page shows quantities of it.
+        deals: getProductIds.length === 0 ? cleanDeals(input.deals, { buyQuantity, getQuantity }) : [],
       };
     }
     case "mix_match": {
@@ -528,6 +562,20 @@ export function offerProblems(input: unknown): string[] {
       if (whole(input.buyQuantity, 1, LIMITS.itemQuantity) === null) problems.push("Enter how many shoppers buy (1 to 10).");
       if (whole(input.getQuantity, 1, LIMITS.itemQuantity) === null) problems.push("Enter how many shoppers get (1 to 10).");
       if (cleanReward(input.reward) === null) problems.push("Enter a valid reward for the items shoppers get.");
+      if (Array.isArray(input.deals)) {
+        const first = `${numberOf(input.buyQuantity)}/${numberOf(input.getQuantity)}`;
+        const seen = new Set([first]);
+        input.deals.forEach((raw: unknown, index: number) => {
+          const deal = isRecord(raw) ? raw : {};
+          const label = `Option ${index + 2}`;
+          const buy = whole(deal.buyQuantity, 1, LIMITS.itemQuantity);
+          const get = whole(deal.getQuantity, 1, LIMITS.itemQuantity);
+          if (buy === null || get === null || cleanReward(deal.reward) === null) problems.push(`${label}: enter the quantities (1 to 10) and a valid reward.`);
+          else if (seen.has(`${buy}/${get}`)) problems.push(`${label}: another option already buys ${buy} and gets ${get}.`);
+          else seen.add(`${buy}/${get}`);
+        });
+        if (input.deals.length > LIMITS.bogoDeals) problems.push(`Use at most ${LIMITS.bogoDeals + 1} options.`);
+      }
       break;
     }
     case "mix_match":

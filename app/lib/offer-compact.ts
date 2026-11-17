@@ -75,6 +75,7 @@ export function packOffer(offer: Offer): Packed {
       out.gq = offer.getQuantity;
       out.rw = reward(offer.reward);
       if (offer.limit) out.l = offer.limit;
+      if (offer.deals?.length) out.dl = offer.deals.map((deal) => [deal.buyQuantity, deal.getQuantity, reward(deal.reward)]);
       break;
     case "mix_match":
       out.r = shorts(offer.productIds);
@@ -145,6 +146,11 @@ export function unpackOffer(packed: unknown): Offer | null {
       input.getQuantity = p.gq;
       input.reward = unreward(p.rw);
       input.limit = p.l ?? 0;
+      input.deals = (Array.isArray(p.dl) ? p.dl : []).map((deal: unknown[]) => ({
+        buyQuantity: deal[0],
+        getQuantity: deal[1],
+        reward: unreward(deal[2]),
+      }));
       break;
     case "mix_match":
       input.productIds = longs(p.r);

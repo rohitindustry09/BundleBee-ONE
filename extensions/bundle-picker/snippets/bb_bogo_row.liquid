@@ -1,0 +1,51 @@
+{%- comment -%}
+  One option of a buy-X-get-Y offer on the page of the product it is for: "Buy X, get Y free" with the price
+  of the set. Choosing it sets the theme's own quantity to X + Y, so the theme's Add to cart adds it, and the
+  checkout Function takes the reward off. Takes: buy, get, kind, value (the reward), unit_cents, uid, selected.
+{%- endcomment -%}
+{%- liquid
+  assign reward_each_cents = 0
+  assign reward_words = ''
+  if kind == 'free'
+    assign reward_words = 'bundlebee.free' | t
+  elsif kind == 'percent'
+    assign reward_each_cents = 100 | minus: value | times: unit_cents | divided_by: 100.0 | round
+    assign reward_words = value | append: '% ' | append: 'bundlebee.off' | t
+  elsif kind == 'amount'
+    assign off_each = value | times: 100 | round
+    if off_each > unit_cents
+      assign off_each = unit_cents
+    endif
+    assign reward_each_cents = unit_cents | minus: off_each
+    assign reward_words = 'bundlebee.save' | t
+  else
+    assign reward_each_cents = value | times: 100 | round
+    if reward_each_cents > unit_cents
+      assign reward_each_cents = unit_cents
+    endif
+    assign reward_words = 'bundlebee.for' | t
+  endif
+
+  assign set_quantity = buy | plus: get
+  assign set_gross = unit_cents | times: set_quantity
+  assign set_total = unit_cents | times: buy
+  assign reward_units_cents = reward_each_cents | times: get
+  assign set_total = set_total | plus: reward_units_cents
+-%}
+<label class="bundlebee-offer__option bundlebee-offer__option--highlight{% if selected %} is-selected{% endif %}">
+  <input type="radio" class="bundlebee-offer__radio" name="bundlebee-bogo-{{ uid }}" data-bundlebee-quantity="{{ set_quantity }}"{% if selected %} checked{% endif %}>
+  <span class="bundlebee-offer__option-main">
+    <span class="bundlebee-offer__option-title">
+      {{ 'bundlebee.buy' | t }} {{ buy }}, {{ 'bundlebee.get' | t }} {{ get }} {{ reward_words }}
+      {%- if set_gross > set_total -%}
+        <span class="bundlebee-offer__pill">{{ 'bundlebee.save' | t }} {{ set_gross | minus: set_total | money }}</span>
+      {%- endif -%}
+    </span>
+  </span>
+  <span class="bundlebee-offer__option-price">
+    {{ set_total | money }}
+    {%- if set_gross > set_total -%}
+      <s class="bundlebee-offer__option-was">{{ set_gross | money }}</s>
+    {%- endif -%}
+  </span>
+</label>

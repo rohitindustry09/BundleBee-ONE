@@ -1,5 +1,6 @@
-import { bestTier, tierLabel } from "./offers";
+import { bestTier, dealsOf, tierLabel } from "./offers";
 import type {
+  BogoDeal,
   BogoOffer,
   BundleOffer,
   DiscountKind,
@@ -245,26 +246,35 @@ function applyQuantity(cart: Cart, offer: QuantityOffer): void {
   }
 }
 
-/** Buy X, get Y: the cheapest items are the reward, the dearest are what was bought. */
+/**
+ * Buy X, get Y: the cheapest items are the reward, the dearest are what was bought. With several options the
+ * biggest one goes first and the smaller ones take what is left, so a cart that holds exactly one option's
+ * quantity gets exactly that option.
+ */
 function applyBogo(cart: Cart, offer: BogoOffer): void {
   const same = offer.getProductIds.length === 0;
+  const deals = dealsOf(offer).sort((a, b) => b.buyQuantity + b.getQuantity - (a.buyQuantity + a.getQuantity));
+  for (const deal of deals) applyBogoDeal(cart, offer, deal, same);
+}
+
+function applyBogoDeal(cart: Cart, offer: BogoOffer, deal: BogoDeal, same: boolean): void {
   const cheapestFirst = (ids: readonly string[]) => [...cart.of(ids)].sort((a, b) => a.unit - b.unit);
   const dearestFirst = (ids: readonly string[]) => [...cart.of(ids)].sort((a, b) => b.unit - a.unit);
 
-  const setSize = same ? offer.buyQuantity + offer.getQuantity : 0;
+  const setSize = same ? deal.buyQuantity + deal.getQuantity : 0;
   let sets = same
     ? Math.floor(cart.left(offer.buyProductIds) / setSize)
-    : Math.min(Math.floor(cart.left(offer.buyProductIds) / offer.buyQuantity), Math.floor(cart.left(offer.getProductIds) / offer.getQuantity));
+    : Math.min(Math.floor(cart.left(offer.buyProductIds) / deal.buyQuantity), Math.floor(cart.left(offer.getProductIds) / deal.getQuantity));
   if (offer.limit > 0) sets = Math.min(sets, offer.limit);
 
   // The two pools can share a product, so try the deal and back off one set at a time if it does not fit.
   for (; sets >= 1; sets -= 1) {
-    const rewards = cart.take(cheapestFirst(same ? offer.buyProductIds : offer.getProductIds), sets * offer.getQuantity);
-    const bought = cart.take(dearestFirst(offer.buyProductIds), sets * offer.buyQuantity);
+    const rewards = cart.take(cheapestFirst(same ? offer.buyProductIds : offer.getProductIds), sets * deal.getQuantity);
+    const bought = cart.take(dearestFirst(offer.buyProductIds), sets * deal.buyQuantity);
     const rewardCount = rewards.reduce((sum, part) => sum + part.units, 0);
     const boughtCount = bought.reduce((sum, part) => sum + part.units, 0);
-    if (rewardCount === sets * offer.getQuantity && boughtCount === sets * offer.buyQuantity) {
-      cart.priceReward(rewards, offer.reward, offer.title, offer.id);
+    if (rewardCount === sets * deal.getQuantity && boughtCount === sets * deal.buyQuantity) {
+      cart.priceReward(rewards, deal.reward, offer.title, offer.id);
       return;
     }
     cart.give(rewards);

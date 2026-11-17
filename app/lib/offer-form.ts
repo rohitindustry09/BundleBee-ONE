@@ -81,6 +81,7 @@ export function blankInput(type: OfferType, overrides: OfferInput = {}): OfferIn
         getQuantity: 1,
         reward: { kind: "free", value: 0 },
         limit: 0,
+        deals: [],
         ...overrides,
       };
     case "mix_match":
