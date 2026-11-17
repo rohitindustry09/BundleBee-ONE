@@ -12,15 +12,15 @@ const look = (offer: unknown) => liquid.parseAndRender(`<div>{% render 'bb_look'
 
 describe("an offer's own design and colours", () => {
   test("default to the cards design with the theme's colours", () => {
-    expect(cleanAppearance(undefined)).toEqual({ design: "cards", arrangement: "list", badge: "inline", accent: "", soft: "", radius: null });
+    expect(cleanAppearance(undefined)).toEqual({ design: "cards", arrangement: "list", badge: "inline", tag: "solid", accent: "", soft: "", radius: null });
   });
 
   test("keep a valid design, valid hex colours (lower-cased) and a roundness in range", () => {
-    expect(cleanAppearance({ design: "soft", arrangement: "grid", accent: "#7A3DFF", soft: "#F3EEFF", radius: "16" })).toEqual({ design: "soft", arrangement: "grid", badge: "inline", accent: "#7a3dff", soft: "#f3eeff", radius: 16 });
+    expect(cleanAppearance({ design: "soft", arrangement: "grid", accent: "#7A3DFF", soft: "#F3EEFF", radius: "16" })).toEqual({ design: "soft", arrangement: "grid", badge: "inline", tag: "solid", accent: "#7a3dff", soft: "#f3eeff", radius: 16 });
   });
 
   test("drop anything that is not a design, a #RRGGBB colour or a roundness from 0 to 28", () => {
-    expect(cleanAppearance({ design: "neon", accent: "red; background:url(x)", soft: "#fff", radius: 99 })).toEqual({ design: "cards", arrangement: "list", badge: "inline", accent: "", soft: "", radius: null });
+    expect(cleanAppearance({ design: "neon", accent: "red; background:url(x)", soft: "#fff", radius: 99 })).toEqual({ design: "cards", arrangement: "list", badge: "inline", tag: "solid", accent: "", soft: "", radius: null });
   });
 
   test("a saved offer keeps its appearance, and an older offer gets the default", () => {

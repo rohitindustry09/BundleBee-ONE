@@ -30,7 +30,7 @@
   -%}
   {%- render 'bb_look', offer: offer -%}
   <div
-    class="bundlebee-offer bundlebee-mix bundlebee-design--{{ offer.appearance.design | default: 'cards' | handleize }} bundlebee-layout--{{ offer.appearance.arrangement | default: 'list' | handleize }} bundlebee-badge--{{ offer.appearance.badge | default: 'inline' | handleize }} bundlebee-look-{{ offer.id | handleize }}"
+    class="bundlebee-offer bundlebee-mix bundlebee-design--{{ offer.appearance.design | default: 'cards' | handleize }} bundlebee-layout--{{ offer.appearance.arrangement | default: 'list' | handleize }} bundlebee-badge--{{ offer.appearance.badge | default: 'inline' | handleize }} bundlebee-tag--{{ offer.appearance.tag | default: 'solid' | handleize }} bundlebee-look-{{ offer.id | handleize }}"
     data-bundlebee-mix
     data-choose="{{ offer.choose }}"
     data-current="{{ product.id }}"

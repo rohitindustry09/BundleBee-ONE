@@ -55,7 +55,7 @@
     endif
   -%}
   {%- render 'bb_look', offer: shown -%}
-  <div class="bundlebee-offer bundlebee-gift bundlebee-design--{{ shown.appearance.design | default: 'cards' | handleize }} bundlebee-layout--{{ shown.appearance.arrangement | default: 'list' | handleize }} bundlebee-badge--{{ shown.appearance.badge | default: 'inline' | handleize }} bundlebee-look-{{ shown.id | handleize }}">
+  <div class="bundlebee-offer bundlebee-gift bundlebee-design--{{ shown.appearance.design | default: 'cards' | handleize }} bundlebee-layout--{{ shown.appearance.arrangement | default: 'list' | handleize }} bundlebee-badge--{{ shown.appearance.badge | default: 'inline' | handleize }} bundlebee-tag--{{ shown.appearance.tag | default: 'solid' | handleize }} bundlebee-look-{{ shown.id | handleize }}">
     <p class="bundlebee-offer__title">{{ heading | escape }}</p>
     {%- render 'bb_gift_card', info: gift, kind: shown.trigger.kind, value: shown.trigger.value -%}
     {%- for tier in shown.tiers -%}

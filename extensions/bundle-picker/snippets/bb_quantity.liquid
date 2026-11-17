@@ -29,7 +29,7 @@
     endif
   -%}
   {%- render 'bb_look', offer: offer -%}
-  <div class="bundlebee-offer bundlebee-design--{{ offer.appearance.design | default: 'cards' | handleize }} bundlebee-layout--{{ offer.appearance.arrangement | default: 'list' | handleize }} bundlebee-badge--{{ offer.appearance.badge | default: 'inline' | handleize }} bundlebee-look-{{ offer.id | handleize }}" data-bundlebee-quantity-offer>
+  <div class="bundlebee-offer bundlebee-design--{{ offer.appearance.design | default: 'cards' | handleize }} bundlebee-layout--{{ offer.appearance.arrangement | default: 'list' | handleize }} bundlebee-badge--{{ offer.appearance.badge | default: 'inline' | handleize }} bundlebee-tag--{{ offer.appearance.tag | default: 'solid' | handleize }} bundlebee-look-{{ offer.id | handleize }}" data-bundlebee-quantity-offer>
     <p class="bundlebee-offer__divider"><span>{{ offer.title | escape }}</span></p>
     {%- if offer.timerMinutes > 0 -%}
       <p
@@ -98,8 +98,19 @@
             {%- if has_variants -%}
               <span class="bundlebee-offer__units" data-bundlebee-units>
                 {%- for unit in (1..tier.quantity) -%}
-                  <span class="bundlebee-offer__unit">
+                  <span class="bundlebee-offer__unit" data-swatch-unit>
                     <span class="bundlebee-offer__unit-number">#{{ unit }}</span>
+                    <span class="bundlebee-swatches">
+                      {%- for option in product.options_with_values -%}
+                        {%- assign option_name = option.name | downcase -%}
+                        <span class="bundlebee-swatch-group{% if option_name contains 'colo' %} is-colour{% endif %}" data-bb-group role="group" aria-label="{{ option.name | escape }}">
+                          <span class="bundlebee-swatch-label">{{ option.name | escape }}</span>
+                          {%- for value in option.values -%}
+                            <button type="button" class="bundlebee-swatch" data-bb-value="{{ value | escape }}" aria-pressed="false">{{ value | escape }}</button>
+                          {%- endfor -%}
+                        </span>
+                      {%- endfor -%}
+                    </span>
                     <select class="bundlebee-offer__unit-select" data-bundlebee-unit aria-label="#{{ unit }}">
                       {%- for variant in product.variants -%}
                         <option
@@ -118,6 +129,7 @@
             {{ total_cents | money }}
             {%- if off_cents > 0 -%}
               <s class="bundlebee-offer__option-was">{{ gross_cents | money }}</s>
+              <span class="bundlebee-offer__saved">{{ 'bundlebee.you_save' | t }} {{ off_cents | money }}</span>
             {%- endif -%}
           </span>
         </label>

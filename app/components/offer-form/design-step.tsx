@@ -2,8 +2,8 @@ import { Icon } from "../ui/icons";
 import type { FormApi } from "./fields";
 import { cleanIcon, DEFAULT_ICON, OFFER_ICONS } from "../../lib/offer-icons";
 import type { WizardStep } from "../wizard/OfferWizard";
-import { ARRANGEMENTS, BADGE_STYLES, cleanAppearance, DESIGNS } from "../../lib/offers";
-import type { Arrangement, BadgeStyle, Design, OfferType } from "../../lib/offers";
+import { ARRANGEMENTS, BADGE_STYLES, cleanAppearance, DESIGNS, TAG_LOOKS } from "../../lib/offers";
+import type { Arrangement, BadgeStyle, Design, OfferType, TagLook } from "../../lib/offers";
 
 /** The offers whose options can be laid side by side. */
 const ARRANGEABLE: readonly OfferType[] = ["quantity", "bogo", "bundle"];
@@ -29,6 +29,31 @@ const BADGE_INFO: Record<BadgeStyle, { label: string; note: string }> = {
   edge: { label: "On the edge", note: "Sits on the top border, half outside" },
   below: { label: "Under the title", note: "On its own line below the name" },
 };
+
+const TAG_INFO: Record<TagLook, { label: string; note: string }> = {
+  solid: { label: "Solid", note: "Filled with the accent colour" },
+  soft: { label: "Soft", note: "A light tint with accent text" },
+  outline: { label: "Outline", note: "A thin accent border, no fill" },
+  flag: { label: "Flag", note: "A pointed ribbon end" },
+};
+
+/** One sample tag drawn in the chosen look. */
+function TagSample({ look }: { look: TagLook }) {
+  const base = { display: "inline-block", padding: "2px 12px 2px 9px", fontSize: 11, fontWeight: 700 } as const;
+  const style =
+    look === "soft"
+      ? { ...base, borderRadius: 999, background: "#f3eeff", color: "#7a3dff" }
+      : look === "outline"
+        ? { ...base, borderRadius: 999, background: "#fff", color: "#7a3dff", boxShadow: "inset 0 0 0 1.5px #7a3dff" }
+        : look === "flag"
+          ? { ...base, borderRadius: 3, paddingRight: 16, background: "#7a3dff", color: "#fff", clipPath: "polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%)" }
+          : { ...base, borderRadius: 999, background: "#7a3dff", color: "#fff" };
+  return (
+    <span aria-hidden="true" style={style}>
+      Save 15%
+    </span>
+  );
+}
 
 const DESIGN_INFO: Record<Design, { label: string; note: string }> = {
   cards: { label: "Cards", note: "Outlined cards, the chosen one highlighted" },
@@ -202,6 +227,30 @@ export function designStep(api: FormApi, type: OfferType): WizardStep {
                     <TagSketch badge={badge} />
                     <strong style={{ fontSize: 13 }}>{BADGE_INFO[badge].label}</strong>
                     <span style={{ fontSize: 12, color: "#6b7280" }}>{BADGE_INFO[badge].note}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </s-stack>
+        )}
+
+        {ARRANGEABLE.includes(type) && (
+          <s-stack gap="small-200">
+            <s-text type="strong">Savings tag style</s-text>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 10 }}>
+              {TAG_LOOKS.map((tag) => {
+                const chosen = look.tag === tag;
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    aria-pressed={chosen}
+                    onClick={() => set({ tag })}
+                    style={{ display: "grid", gap: 8, justifyItems: "start", padding: 12, textAlign: "left", font: "inherit", cursor: "pointer", background: chosen ? "#f6f1ff" : "#fff", border: `2px solid ${chosen ? "#7a3dff" : "#e5e7eb"}`, borderRadius: 12, transition: "border-color 0.25s, background 0.25s" }}
+                  >
+                    <TagSample look={tag} />
+                    <strong style={{ fontSize: 13 }}>{TAG_INFO[tag].label}</strong>
+                    <span style={{ fontSize: 12, color: "#6b7280" }}>{TAG_INFO[tag].note}</span>
                   </button>
                 );
               })}

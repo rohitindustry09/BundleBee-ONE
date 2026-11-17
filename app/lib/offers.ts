@@ -81,8 +81,13 @@ export type Arrangement = (typeof ARRANGEMENTS)[number];
 export const BADGE_STYLES = ["inline", "corner", "edge", "below"] as const;
 export type BadgeStyle = (typeof BADGE_STYLES)[number];
 
+/** How the tag is drawn: solid, soft tint, outlined, or a pointed flag. */
+export const TAG_LOOKS = ["solid", "soft", "outline", "flag"] as const;
+export type TagLook = (typeof TAG_LOOKS)[number];
+
 export interface Appearance {
   design: Design;
+  tag: TagLook;
   arrangement: Arrangement;
   badge: BadgeStyle;
   /** Accent colour as #RRGGBB, or empty to use the theme embed's colour. */
@@ -104,6 +109,7 @@ export function cleanAppearance(value: unknown): Appearance {
     design: DESIGNS.find((item) => item === input.design) ?? "cards",
     arrangement: ARRANGEMENTS.find((item) => item === input.arrangement) ?? "list",
     badge: BADGE_STYLES.find((item) => item === input.badge) ?? "inline",
+    tag: TAG_LOOKS.find((item) => item === input.tag) ?? "solid",
     accent: colour(input.accent),
     soft: colour(input.soft),
     radius,
