@@ -105,6 +105,51 @@
   animation: bb-line 0.7s var(--bb-ease) both;
 }
 
+/* ---- the free gift card on a product page ---- */
+
+.bundlebee-gift__card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--bb-primary);
+  border-radius: var(--bb-radius);
+  background: var(--bb-soft);
+  color: var(--bb-ink);
+}
+
+.bundlebee-gift__image {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: #fff;
+}
+
+.bundlebee-gift__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bundlebee-gift__name {
+  font-weight: 700;
+}
+
+.bundlebee-gift__rule {
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+
+.bundlebee-gift__card .bundlebee-offer__pill {
+  margin: 0;
+  flex: none;
+  animation: bb-pop 0.5s var(--bb-ease) 0.2s both;
+}
+
 /* ---- rows: quantity breaks, buy X get Y, bundles ---- */
 
 .bundlebee-offer__choices {

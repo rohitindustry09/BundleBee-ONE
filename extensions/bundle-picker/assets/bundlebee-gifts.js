@@ -150,7 +150,8 @@ giftBar.classList.remove("is-done");
 var left = next.kind === "quantity"
 ? String(Math.max(0, next.value - quantity))
 : formatMoney(Math.max(0, Math.round(next.value * 100 * currencyRate()) - subtotal), format);
-text.textContent = more.replace("[amount]", left).replace("[gift]", next.name);
+var any = gifts.node.getAttribute("data-any") || "";
+text.textContent = (next.kind === "quantity" && next.value <= 1 && any ? any : more.replace("[amount]", left)).replace("[gift]", next.name);
 var target = next.kind === "quantity" ? next.value : Math.round(next.value * 100 * currencyRate());
 var have = next.kind === "quantity" ? quantity : subtotal;
 fill.style.width = Math.max(0, Math.min(100, Math.round((have / target) * 100))) + "%";

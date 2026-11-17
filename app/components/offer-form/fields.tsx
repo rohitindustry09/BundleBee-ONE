@@ -78,6 +78,45 @@ export function ProductsField({ api, heading, help, ids, onIds, multiple = true,
   );
 }
 
+interface CollectionsFieldProps {
+  api: FormApi;
+  ids: string[];
+  onIds: (ids: string[]) => void;
+}
+
+/** Chosen collections as cards, and the button that opens Shopify's collection picker. */
+export function CollectionsField({ api, ids, onIds }: CollectionsFieldProps) {
+  const shopify = useAppBridge();
+
+  const choose = async () => {
+    const selection = (await shopify.resourcePicker({
+      type: "collection",
+      multiple: 100,
+      action: "select",
+      selectionIds: ids.map((id) => ({ id })),
+    })) as { id: string; title: string; image?: { originalSrc?: string } | null }[] | undefined;
+    if (!selection) return;
+    api.remember(selection.map((item) => ({ id: item.id, title: item.title, image: item.image?.originalSrc ?? "" })));
+    onIds(selection.map((item) => item.id));
+  };
+
+  return (
+    <s-stack gap="small-200">
+      <s-text type="strong">Collections ({ids.length})</s-text>
+      {ids.map((id) => (
+        <ProductCard key={id} title={api.products[id]?.title ?? "A collection"} image={api.products[id]?.image}>
+          <s-button variant="tertiary" accessibilityLabel={`Remove ${api.products[id]?.title ?? "collection"}`} onClick={() => onIds(ids.filter((item) => item !== id))}>
+            Remove
+          </s-button>
+        </ProductCard>
+      ))}
+      <s-stack direction="inline">
+        <s-button onClick={choose}>{ids.length > 0 ? "Change collections" : "Choose collections"}</s-button>
+      </s-stack>
+    </s-stack>
+  );
+}
+
 const KIND_LABEL: Record<string, string> = {
   percent: "Percentage off",
   fixed_price: "Fixed price",

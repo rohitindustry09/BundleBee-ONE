@@ -93,7 +93,7 @@
 {%- endif -%}
 
 {%- if has_gift -%}
-  <script type="application/json" data-bundlebee-gifts data-money-format="{{ shop.money_format | escape }}" data-bar="{{ block.settings.show_bar }}" data-position="{{ block.settings.position }}" data-more="{{ 'bundlebee.gift_more' | t | escape }}" data-done="{{ 'bundlebee.gift_done' | t | escape }}">
+  <script type="application/json" data-bundlebee-gifts data-money-format="{{ shop.money_format | escape }}" data-bar="{{ block.settings.show_bar }}" data-position="{{ block.settings.position }}" data-more="{{ 'bundlebee.gift_more' | t | escape }}" data-done="{{ 'bundlebee.gift_done' | t | escape }}" data-any="{{ 'bundlebee.gift_any' | t | escape }}">
     [
       {%- assign first_gift = true -%}
       {%- for candidate in offers.offers -%}

@@ -101,13 +101,22 @@ export const TEMPLATES: readonly OfferTemplate[] = [
     featured: true,
   },
   {
+    id: "gift-any",
+    type: "gift",
+    name: "Free gift with any order",
+    description: "A free product for every shopper who buys something. Nothing else to set up.",
+    input: { title: "Free gift", trigger: { kind: "quantity", value: 1 } },
+    available: true,
+    featured: true,
+  },
+  {
     id: "free-gift",
     type: "gift",
     name: "Free gift over an amount",
     description: "A free product is added when the cart reaches an amount.",
     input: { title: "Free gift", trigger: { kind: "subtotal", value: 75 } },
     available: true,
-    featured: true,
+    featured: false,
   },
   {
     id: "checkbox",

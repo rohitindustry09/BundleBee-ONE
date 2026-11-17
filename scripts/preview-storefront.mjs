@@ -38,6 +38,7 @@ const offers = [
   { id: "g1", type: "bogo", title: "Buy 1, get 1 free", enabled: true, buyProductIds: [P(1)], buyQuantity: 1, getProductIds: [], getQuantity: 1, reward: { kind: "free", value: 0 } },
   { id: "b1", type: "bundle", title: "Complete the set", enabled: true, anchorProductId: P(1), kind: "percent", value: 15, items: [{ productId: P(1), quantity: 1 }, { productId: P(2), quantity: 1 }] },
   { id: "up", type: "checkbox_upsell", title: "Gift box", enabled: true, hostProductIds: [P(1)], productId: P(5), reward: { kind: "percent", value: 50 }, label: "Add a gift box" },
+  { id: "gf", type: "gift", title: "", enabled: true, giftProductId: P(4), quantity: 1, trigger: { kind: "quantity", value: 1 }, showOn: { kind: "all", collectionIds: [], productIds: [] } },
   { id: "f1", type: "fbt", title: "Frequently bought together", enabled: true, mainProductId: P(1), productIds: [P(2), P(3)], kind: "percent", value: 10 },
 ];
 const products = Object.fromEntries([1, 2, 3, 4, 5].map((n) => [P(n), info(n)]));

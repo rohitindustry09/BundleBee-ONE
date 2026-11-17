@@ -25,6 +25,11 @@
     "mix_done": "Your mix qualifies for the discount.",
     "gift_more": "Add [amount] more to get a free [gift]",
     "gift_done": "You got a free [gift]!",
-    "cart_group": "Bundle"
+    "cart_group": "Bundle",
+    "gift_any": "Add anything to get a free [gift]",
+    "gift_heading": "Free gift with your order",
+    "gift_rule_any": "Added to your cart automatically with any purchase",
+    "gift_rule_subtotal": "Free when your cart reaches {{ amount }}",
+    "gift_rule_quantity": "Free when you buy {{ count }} items"
   }
 }

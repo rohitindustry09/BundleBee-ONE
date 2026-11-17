@@ -1,0 +1,80 @@
+{%- comment -%}
+  Free gift card on a product page: shows the gift the shopper will get, and how. The gift itself is
+  added to the cart by the app embed (bundlebee-gifts.js); this is only the announcement. It shows
+  on the pages the merchant chose (every product, some collections, or some products) and only when
+  the gift can be bought. Takes: product, offers, products, uid.
+{%- endcomment -%}
+{%- liquid
+  assign shown = null
+  assign page_id = 'gid://shopify/Product/' | append: product.id
+
+  if offers.offers
+    for candidate in offers.offers
+      if shown != null
+        break
+      endif
+      if candidate.type != 'gift' or candidate.enabled == false
+        continue
+      endif
+
+      assign visible = false
+      assign where = candidate.showOn
+      if where.kind == blank or where.kind == 'all'
+        assign visible = true
+      elsif where.kind == 'products'
+        if where.productIds contains page_id
+          assign visible = true
+        endif
+      elsif where.kind == 'collections'
+        for member in product.collections
+          assign member_id = 'gid://shopify/Collection/' | append: member.id
+          if where.collectionIds contains member_id
+            assign visible = true
+          endif
+        endfor
+      endif
+      if visible == false
+        continue
+      endif
+
+      assign gift_info = products[candidate.giftProductId]
+      assign live = all_products[gift_info.handle]
+      if gift_info.variantId != blank and live.available or gift_info.variantId != blank and gift_info.available
+        assign shown = candidate
+      endif
+    endfor
+  endif
+-%}
+
+{%- if shown -%}
+  {%- liquid
+    assign gift = products[shown.giftProductId]
+    assign heading = shown.title
+    if heading == blank
+      assign heading = 'bundlebee.gift_heading' | t
+    endif
+    assign amount_cents = shown.trigger.value | times: 100
+    assign amount_text = amount_cents | money
+  -%}
+  <div class="bundlebee-offer bundlebee-gift">
+    <p class="bundlebee-offer__title">{{ heading | escape }}</p>
+    <div class="bundlebee-gift__card">
+      {%- if gift.image != blank -%}
+        <img class="bundlebee-gift__image" src="{{ gift.image }}" width="56" height="56" alt="" loading="lazy">
+      {%- endif -%}
+      <span class="bundlebee-gift__text">
+        <span class="bundlebee-gift__name">{{ gift.title | escape }}</span>
+        <span class="bundlebee-gift__rule">
+          {%- if shown.trigger.kind == 'subtotal' -%}
+            {{ 'bundlebee.gift_rule_subtotal' | t: amount: amount_text }}
+          {%- elsif shown.trigger.value > 1 -%}
+            {{ 'bundlebee.gift_rule_quantity' | t: count: shown.trigger.value }}
+          {%- else -%}
+            {{ 'bundlebee.gift_rule_any' | t }}
+          {%- endif -%}
+        </span>
+      </span>
+      <span class="bundlebee-offer__pill">{{ 'bundlebee.free' | t }}</span>
+    </div>
+  </div>
+{%- endif -%}

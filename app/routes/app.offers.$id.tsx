@@ -10,7 +10,7 @@ import { findTemplate } from "../lib/offer-templates";
 import { LIMITS } from "../lib/offers";
 import type { OfferType } from "../lib/offers";
 import { productIdsOf } from "../lib/offer-products";
-import { fetchProductInfo, getOffers, saveOffers } from "../services/offers.server";
+import { fetchCollectionInfo, fetchProductInfo, getOffers, saveOffers } from "../services/offers.server";
 import { planProblem } from "../services/store-status.server";
 import { authenticate } from "../shopify.server";
 
@@ -18,10 +18,15 @@ const TYPES: readonly OfferType[] = ["quantity", "bundle", "bogo", "mix_match", 
 const typeOf = (value: unknown): OfferType => TYPES.find((type) => type === value) ?? "quantity";
 
 /** Names and pictures for the products an offer names, so the form can show cards instead of ids. */
-async function productsFor(admin: Parameters<typeof fetchProductInfo>[0], ids: string[]): Promise<Record<string, PickedProduct>> {
-  if (ids.length === 0) return {};
-  const found = await fetchProductInfo(admin, ids).catch(() => ({}));
-  return Object.fromEntries(Object.values(found).map((product) => [product.id, { id: product.id, title: product.title, image: product.image, ...(product.available ? {} : { soldOut: true }) }]));
+async function productsFor(admin: Parameters<typeof fetchProductInfo>[0], ids: string[], collectionIds: string[] = []): Promise<Record<string, PickedProduct>> {
+  const [found, collections] = await Promise.all([
+    ids.length > 0 ? fetchProductInfo(admin, ids).catch(() => ({})) : Promise.resolve({}),
+    fetchCollectionInfo(admin, collectionIds).catch(() => ({})),
+  ]);
+  return {
+    ...collections,
+    ...Object.fromEntries(Object.values(found).map((product) => [product.id, { id: product.id, title: product.title, image: product.image, ...(product.available ? {} : { soldOut: true }) }])),
+  };
 }
 
 export const loader = async ({ request, params }: LoaderFunctionArgs) => {
@@ -40,7 +45,12 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
   const offer = config.offers.find((candidate) => candidate.id === id);
   if (!offer) throw new Response("Offer not found", { status: 404 });
   const input = inputFromOffer(offer);
-  const state: FormState = { input, products: await productsFor(admin, productIdsOf([offer])) };
+  const state: FormState = { input, products: await productsFor(
+        admin,
+        [...productIdsOf([offer]), ...(offer.type === "gift" ? offer.showOn.productIds : [])],
+        offer.type === "gift" ? offer.showOn.collectionIds : [],
+      ),
+    };
   return { type: offer.type, state, isNew: false as const };
 };
 

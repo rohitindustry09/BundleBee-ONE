@@ -167,13 +167,23 @@ export function GiftPreview({ input, lookup, device }: PreviewProps) {
   const gift = asText(input.giftProductId);
   if (!gift) return <Hint>Choose the gift product to see a preview.</Hint>;
   const trigger = asRecord(input.trigger);
+  const isAny = trigger.kind !== "subtotal" && num(trigger.value) <= 1;
   const amount = trigger.kind === "quantity" ? `${num(trigger.value)} items` : money(Math.round(num(trigger.value) * 100));
+  const name = nameOf(lookup, gift);
+  const rule = isAny ? "Added to your cart automatically with any purchase" : `Free when your cart reaches ${amount}`;
   return (
-    <Frame device={device} title={asText(input.title) || "Free gift"}>
-      <div style={{ padding: "8px 12px", borderRadius: 8, background: "#111827", color: "#fff", fontSize: 13, textAlign: "center", fontWeight: 600 }}>
-        Add {amount} more to get a free {nameOf(lookup, gift)}
+    <Frame device={device} title={asText(input.title) || "Free gift with your order"}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", border: `1.5px solid ${ACCENT}`, borderRadius: 12, background: ACCENT_SOFT }}>
+        {lookup(gift)?.image && <img src={lookup(gift)?.image} alt="" width={48} height={48} style={{ borderRadius: 10, objectFit: "cover" }} />}
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <strong style={{ display: "block" }}>{name}</strong>
+          <span style={{ fontSize: 12, opacity: 0.7 }}>{rule}</span>
+        </span>
+        <span style={{ padding: "2px 9px", borderRadius: 999, background: ACCENT, color: "#fff", fontSize: 11, fontWeight: 700 }}>FREE</span>
       </div>
-      <OptionRow title={nameOf(lookup, gift)} image={lookup(gift)?.image} sub={`Free with ${amount}`} save="FREE" priceCents={0} wasCents={2000} selected />
+      <div style={{ padding: "8px 12px", borderRadius: 8, background: "#111827", color: "#fff", fontSize: 13, textAlign: "center", fontWeight: 600 }}>
+        {isAny ? `Add anything to get a free ${name}` : `Add ${amount} more to get a free ${name}`}
+      </div>
     </Frame>
   );
 }

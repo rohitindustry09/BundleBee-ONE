@@ -181,6 +181,22 @@ export async function fetchProductInfo(admin: AdminGraphql, ids: string[]): Prom
   return found;
 }
 
+/** Names and pictures of collections, for the cards in the offer form. */
+export async function fetchCollectionInfo(admin: AdminGraphql, ids: string[]): Promise<Record<string, { id: string; title: string; image: string }>> {
+  if (ids.length === 0) return {};
+  const data = await gql<{ nodes: ({ id: string; title: string; image: { url: string } | null } | null)[] }>(
+    admin,
+    `#graphql
+    query BundleBeeCollections($ids: [ID!]!) {
+      nodes(ids: $ids) {
+        ... on Collection { id title image { url(transform: { maxWidth: 160, maxHeight: 160 }) } }
+      }
+    }`,
+    { ids: ids.slice(0, NODES_LIMIT) },
+  );
+  return Object.fromEntries(data.nodes.filter((node): node is NonNullable<typeof node> => Boolean(node?.id)).map((node) => [node.id, { id: node.id, title: node.title, image: node.image?.url ?? "" }]));
+}
+
 /**
  * The products the theme blocks need pictures and names for. Quantity breaks read the live price of
  * the product page they are on, so their (possibly long) product lists are left out of the setting.

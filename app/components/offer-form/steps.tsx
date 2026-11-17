@@ -1,4 +1,4 @@
-import { DiscountFields, NameField, OnSwitch, ProductsField } from "./fields";
+import { CollectionsField, DiscountFields, NameField, OnSwitch, ProductsField } from "./fields";
 import type { FormApi } from "./fields";
 import type { WizardStep } from "../wizard/OfferWizard";
 import { asList, asRecord, asText } from "../../lib/offer-form";
@@ -311,11 +311,23 @@ function fbtSteps(api: FormApi): WizardStep[] {
   ];
 }
 
+/** "Any purchase" is one item in the cart: the same rule the checkout already understands. */
+const unlockOf = (trigger: Record<string, unknown>) =>
+  trigger.kind === "subtotal" ? "subtotal" : Number(trigger.value) > 1 ? "quantity" : "any";
+
+function setUnlock(api: FormApi, mode: string) {
+  if (mode === "any") nested(api, "trigger", { kind: "quantity", value: 1 });
+  else if (mode === "quantity") nested(api, "trigger", { kind: "quantity", value: 2 });
+  else nested(api, "trigger", { kind: "subtotal", value: 50 });
+}
+
 // ---- free gift --------------------------------------------------------------------------------
 
 function giftSteps(api: FormApi): WizardStep[] {
   const gift = asText(api.input.giftProductId);
   const trigger = asRecord(api.input.trigger);
+  const showOn = asRecord(api.input.showOn);
+  const unlock = unlockOf(trigger);
   return [
     {
       key: "gift",
@@ -330,16 +342,24 @@ function giftSteps(api: FormApi): WizardStep[] {
             </s-banner>
           )}
           <s-number-field label="How many are free" min={1} max={LIMITS.giftQuantity} step={1} value={asText(api.input.quantity)} onInput={(event) => api.set({ quantity: event.currentTarget.value })} />
-          <s-grid gridTemplateColumns="1fr 1fr" gap="base">
-            <s-select label="The gift is unlocked when the cart reaches" value={asText(trigger.kind) || "subtotal"} onChange={(event) => nested(api, "trigger", { kind: event.currentTarget.value })}>
-              <s-option value="subtotal">A cart total</s-option>
-              <s-option value="quantity">A number of items</s-option>
-            </s-select>
-            <s-number-field label={trigger.kind === "quantity" ? "Items" : "Cart total"} min={1} value={asText(trigger.value)} onInput={(event) => nested(api, "trigger", { value: event.currentTarget.value })} />
-          </s-grid>
+          <s-select label="Shopper gets the gift" value={unlock} onChange={(event) => setUnlock(api, event.currentTarget.value)}>
+            <s-option value="any">With any purchase</s-option>
+            <s-option value="subtotal">When the cart reaches an amount</s-option>
+            <s-option value="quantity">When the cart reaches a number of items</s-option>
+          </s-select>
+          {unlock !== "any" && (
+            <s-number-field label={unlock === "quantity" ? "Number of items" : "Cart total"} min={unlock === "quantity" ? 2 : 1} value={asText(trigger.value)} onInput={(event) => nested(api, "trigger", { value: event.currentTarget.value })} />
+          )}
+          <s-select label="Show the gift on" value={asText(showOn.kind) || "all"} onChange={(event) => nested(api, "showOn", { kind: event.currentTarget.value })}>
+            <s-option value="all">Every product page</s-option>
+            <s-option value="collections">Products in chosen collections</s-option>
+            <s-option value="products">Chosen products</s-option>
+          </s-select>
+          {asText(showOn.kind) === "collections" && <CollectionsField api={api} ids={asList(showOn.collectionIds)} onIds={(ids) => nested(api, "showOn", { collectionIds: ids })} />}
+          {asText(showOn.kind) === "products" && <ProductsField api={api} heading="Products that show the gift" ids={asList(showOn.productIds)} onIds={(ids) => nested(api, "showOn", { productIds: ids })} />}
           <s-text color="subdued">
-            The gift is added to the cart automatically when the cart reaches this, and removed if it drops below. This works once
-            BundleBee is turned on in your theme (see Help).
+            The gift is added to the cart automatically and removed if the cart no longer qualifies. This works once BundleBee is
+            turned on in your theme (see Help).
           </s-text>
           <OnSwitch api={api} block="Only the gift line in the cart is free; the product itself is not changed." />
         </s-stack>

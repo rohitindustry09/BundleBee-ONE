@@ -138,6 +138,27 @@ export interface GiftOffer extends OfferBase {
   /** How many of the gift are free. */
   quantity: number;
   trigger: { kind: "subtotal" | "quantity"; value: number };
+  /** Where the gift card shows on product pages (the unlock rule is the trigger, whatever is bought). */
+  showOn: GiftShowOn;
+}
+
+export interface GiftShowOn {
+  kind: "all" | "collections" | "products";
+  collectionIds: string[];
+  productIds: string[];
+}
+
+export const SHOW_ON_KINDS = ["all", "collections", "products"] as const;
+const COLLECTION_ID = /^gid:\/\/shopify\/Collection\/\d+$/;
+
+/** Where a gift shows; anything unreadable (an older offer) means every product page. */
+export function cleanShowOn(value: unknown): GiftShowOn {
+  const input = isRecord(value) ? value : {};
+  const kind = SHOW_ON_KINDS.find((item) => item === input.kind) ?? "all";
+  const collectionIds = Array.isArray(input.collectionIds)
+    ? [...new Set(input.collectionIds.filter((id): id is string => typeof id === "string" && COLLECTION_ID.test(id)))].slice(0, 100)
+    : [];
+  return { kind, collectionIds, productIds: cleanProductIds(input.productIds, 100) };
 }
 
 export interface UpsellOffer extends OfferBase {
@@ -401,7 +422,10 @@ export function cleanOffer(input: unknown): Offer | null {
       const kind = trigger.kind === "quantity" ? "quantity" : trigger.kind === "subtotal" ? "subtotal" : null;
       const amount = numberOf(trigger.value);
       if (!giftProductId || kind === null || !Number.isFinite(amount) || amount <= 0 || amount > LIMITS.maxAmount) return null;
-      return { ...base, type, giftProductId, quantity, trigger: { kind, value: Math.round(amount * 100) / 100 } };
+      const showOn = cleanShowOn(input.showOn);
+      // A "show on" with nothing chosen would show nowhere: fall back to every product page.
+      const usable = showOn.kind === "all" || (showOn.kind === "collections" ? showOn.collectionIds.length > 0 : showOn.productIds.length > 0);
+      return { ...base, type, giftProductId, quantity, trigger: { kind, value: Math.round(amount * 100) / 100 }, showOn: usable ? showOn : { ...showOn, kind: "all" } };
     }
     case "checkbox_upsell": {
       const hostProductIds = cleanProductIds(input.hostProductIds);
@@ -482,6 +506,9 @@ export function offerProblems(input: unknown): string[] {
       if (!(trigger.kind === "subtotal" || trigger.kind === "quantity") || !(amount > 0)) {
         problems.push("Enter what the shopper must reach to get the gift.");
       }
+      const showOn = cleanShowOn(input.showOn);
+      if (showOn.kind === "collections" && showOn.collectionIds.length === 0) problems.push("Choose the collections that show the gift, or show it on every product.");
+      if (showOn.kind === "products" && showOn.productIds.length === 0) problems.push("Choose the products that show the gift, or show it on every product.");
       break;
     }
     case "checkbox_upsell":
