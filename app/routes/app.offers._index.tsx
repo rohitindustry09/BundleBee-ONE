@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Link, useFetcher, useLoaderData, useRouteError } from "react-router";
 import { IconTile } from "../components/ui/icons";
-import { SInput, STabs, SToggle, useToast } from "../components/ui/controls";
+import { SInput, SSelect, STabs, SToggle, useToast } from "../components/ui/controls";
 import { Badge, Button, Card, ConfirmDialog, Empty, Notice, Page, stagger } from "../components/ui/ui";
 import { iconOf } from "../lib/offer-icons";
 import { boundary } from "@shopify/shopify-app-react-router/server";
@@ -186,18 +186,14 @@ export default function Offers() {
         </Notice>
       )}
 
-      <div className="bx-spread">
-        <div className="bx-row">
-          <SInput label="Search offers" placeholder="Search offers" value={query} onChange={setQuery} />
-          <select className="bx-input" aria-label="Type" value={type} onChange={(event) => setType(event.currentTarget.value as TypeFilter)} style={{ minWidth: 0 }}>
-            <option value="all">All types</option>
-            {Object.entries(TYPE_LABEL).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
+      <div className="bx-toolbar">
+        <SInput label="Search offers" placeholder="Search offers" value={query} onChange={setQuery} />
+        <SSelect
+          label="Type"
+          value={type}
+          onChange={setType}
+          options={[{ value: "all", label: "All types" }, ...Object.entries(TYPE_LABEL).map(([value, label]) => ({ value: value as TypeFilter, label }))]}
+        />
         <STabs
           label="Status"
           value={status}

@@ -38,7 +38,15 @@ export function STabs<T extends string>({ value, options, onChange, label }: { v
 }
 
 export function SInput({ value, onChange, label, placeholder }: { value: string; onChange: (next: string) => void; label: string; placeholder?: string }) {
-  return <input type="search" className="bx-input" aria-label={label} placeholder={placeholder} value={value} onChange={(event) => onChange(event.currentTarget.value)} />;
+  return (
+    <span className="bx-search">
+      <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+        <circle cx="9" cy="9" r="5.5" />
+        <path d="M13.2 13.2L17 17" />
+      </svg>
+      <input type="text" className="bx-input" aria-label={label} placeholder={placeholder} value={value} onChange={(event) => onChange(event.currentTarget.value)} />
+    </span>
+  );
 }
 
 export function SSlider({ value, onChange, label, min = 0, max = 100, step = 1, unit = "" }: { value: number; onChange: (next: number) => void; label: string; min?: number; max?: number; step?: number; unit?: string }) {
@@ -116,5 +124,50 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {message}
       </div>
     </ToastContext.Provider>
+  );
+}
+
+/** A dropdown whose list is drawn by the app, so it matches the rest of the interface. */
+export function SSelect<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (value: T) => void; label: string }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const current = options.find((option) => option.value === value) ?? options[0];
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: Event) => {
+      if (root.current && !root.current.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+  const pick = (next: T) => {
+    onChange(next);
+    setOpen(false);
+  };
+  return (
+    <div className="bx-select" ref={root} onKeyDown={(event) => event.key === "Escape" && setOpen(false)}>
+      <button type="button" className="bx-select-btn" aria-haspopup="listbox" aria-expanded={open} aria-label={label} onClick={() => setOpen(!open)}>
+        <span>{current?.label}</span>
+        <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 4.5l3 3 3-3" />
+        </svg>
+      </button>
+      {open && (
+        <ul className="bx-select-list" role="listbox" aria-label={label}>
+          {options.map((option) => (
+            <li key={option.value} role="option" aria-selected={option.value === value}>
+              <button type="button" className="bx-select-opt" data-selected={option.value === value} onClick={() => pick(option.value)}>
+                <span>{option.label}</span>
+                {option.value === value && (
+                  <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M2.5 6.5l2.2 2.2 4.8-5" />
+                  </svg>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
