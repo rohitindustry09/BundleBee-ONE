@@ -144,7 +144,12 @@ describe("frequently bought together in the page", () => {
     await vi.runAllTimersAsync();
 
     const add = calls.find((call) => call.url.includes("/cart/add.js"))!;
-    expect(add.body).toEqual({ items: [{ id: 10, quantity: 1 }, { id: 20, quantity: 1 }, { id: 30, quantity: 1 }] });
+    const items = (add.body as { items: { id: number; properties: Record<string, string> }[] }).items;
+    expect(items.map((item) => item.id)).toEqual([10, 20, 30]);
+    // lines added together share one tag ("id-size") so the cart can show them as one block
+    const tags = new Set(items.map((item) => item.properties._bb_group));
+    expect(tags.size).toBe(1);
+    expect([...tags][0]).toMatch(/-3$/);
     expect(events).toEqual(["updated"]);
     expect(document.querySelector("[data-bundlebee-fbt-status]")!.textContent).toBe("bundlebee.added");
   });

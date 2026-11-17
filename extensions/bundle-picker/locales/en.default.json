@@ -24,6 +24,7 @@
     "mix_more": "You have [have] of [need]. Add [more] more to save.",
     "mix_done": "Your mix qualifies for the discount.",
     "gift_more": "Add [amount] more to get a free [gift]",
-    "gift_done": "You got a free [gift]!"
+    "gift_done": "You got a free [gift]!",
+    "cart_group": "Bundle"
   }
 }

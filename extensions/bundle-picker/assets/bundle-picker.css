@@ -30,9 +30,49 @@
   box-sizing: border-box;
 }
 
-.bundlebee-offer__title {
+/* Themes style bare labels, lists and paragraphs (uppercase, letter-spacing, margins, bullets):
+   keep our cards looking the same on every theme. */
+.bundlebee-offer label,
+.bundlebee-fbt label,
+.bundlebee-offer p,
+.bundlebee-fbt p,
+.bundlebee-fbt ul,
+.bundlebee-fbt li {
   margin: 0;
-  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+  list-style: none;
+}
+
+.bundlebee-fbt ul {
+  padding: 0;
+}
+
+.bundlebee-fbt li::marker {
+  content: none;
+}
+
+.bundlebee-slot > * {
+  min-width: 0;
+}
+
+.bundlebee-offer__title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bundlebee-offer__title::before,
+.bundlebee-offer__title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.18);
 }
 
 .bundlebee-offer__hint {

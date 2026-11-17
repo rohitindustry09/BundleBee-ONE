@@ -15,10 +15,11 @@ function fbtDiscount(root, total, ticked) {
   var value = Number(root.getAttribute("data-value")) || 0;
   var setSize = Number(root.getAttribute("data-set-size")) || 0;
   if (ticked < setSize || kind === "none") return 0;
+  var cents = Math.round(value * 100 * currencyRate());
   var off = 0;
   if (kind === "percent") off = Math.round((total * value) / 100);
-  else if (kind === "amount") off = Math.round(value * 100 * currencyRate());
-  else if (kind === "fixed_price") off = total - Math.round(value * 100 * currencyRate());
+  else if (kind === "amount") off = cents;
+  else if (kind === "fixed_price") off = total - cents;
   return Math.max(0, Math.min(off, total));
 }
 
@@ -43,9 +44,6 @@ function setText(node, text) {
   node.classList.remove("is-bump");
   void node.offsetWidth;
   node.classList.add("is-bump");
-  window.setTimeout(function () {
-    node.classList.remove("is-bump");
-  }, 400);
 }
 
 function updateFbt(root) {
@@ -70,11 +68,11 @@ function updateFbt(root) {
   if (totalNode) setText(totalNode, formatMoney(total - off, format));
   if (was) {
     was.hidden = off <= 0;
-    was.textContent = off > 0 ? formatMoney(total, format) : "";
+    was.textContent = formatMoney(total, format);
   }
   if (save) {
     save.hidden = off <= 0;
-    setText(save, off > 0 ? (root.getAttribute("data-save-label") || "Save") + " " + formatMoney(off, format) : "");
+    setText(save, (root.getAttribute("data-save-label") || "Save") + " " + formatMoney(off, format));
   }
   var add = root.querySelector("[data-bundlebee-fbt-add]");
   if (add) add.disabled = chosen.length === 0;
@@ -90,6 +88,12 @@ function fbtStatus(root, message, isError) {
 
 function fbtAdd(root, items, button) {
   if (!items.length) return;
+  if (items.length > 1) {
+    var gid = newGroup(items.length);
+    items.forEach(function (item) {
+      withGroup(item, gid);
+    });
+  }
   if (button) button.disabled = true;
   fbtStatus(root, "", false);
   addToCart(items)
@@ -162,6 +166,13 @@ function addSelected(root, button) {
   if (current && String(current.value) !== String(main.variant)) setThemeVariant(main.variant);
   button.disabled = true;
   fbtStatus(root, "", false);
+  if (others.length) {
+    var group = newGroup(others.length + 1);
+    others.forEach(function (item) {
+      withGroup(item, group);
+    });
+    tagThemeForm(group);
+  }
   (others.length ? addToCart(others) : Promise.resolve())
     .then(function () {
       themeButton.click();

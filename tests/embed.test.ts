@@ -70,10 +70,13 @@ describe("the BundleBee app embed", () => {
     expect(html).toContain("data-bundlebee-fbt");
   });
 
-  test("loads nothing on a page with no offer and no gift", async () => {
-    expect((await embed([quantity], { productId: 5 })).trim()).toBe("");
+  test("loads no offer UI on a page with no offer and no gift, only the cart script that groups lines", async () => {
     expect((await embed([], {})).trim()).toBe("");
-    expect((await embed([quantity], { page: "index" })).trim()).toBe("");
+    for (const html of [await embed([quantity], { productId: 5 }), await embed([quantity], { page: "index" })]) {
+      expect(html).not.toContain("bundlebee-core.js");
+      expect(html).not.toContain("bundle-picker.css");
+      expect(html).toContain("bundlebee-cart.js");
+    }
   });
 
   test("a paused offer does not show", async () => {

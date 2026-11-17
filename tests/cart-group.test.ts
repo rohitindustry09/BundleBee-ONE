@@ -1,0 +1,91 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+
+const script = readFileSync(resolve(__dirname, "../extensions/bundle-picker/assets/bundlebee-cart.js"), "utf8");
+
+type Line = { key: string; handle: string; properties?: Record<string, string> };
+const line = (key: string, handle: string, group?: string): Line => ({ key, handle, properties: group ? { _bb_group: group } : {} });
+
+let cart: { items: Line[]; item_count: number };
+let updates: Record<string, number>[];
+
+function run() {
+  delete (window as unknown as Record<string, unknown>).__bb_cart;
+  window.fetch = vi.fn(async (url: string, init?: RequestInit) => {
+    if (String(url).includes("/cart/update.js")) {
+      const body = JSON.parse(String(init?.body));
+      updates.push(body.updates);
+      cart = { items: cart.items.filter((item) => body.updates[item.key] !== 0), item_count: 0 };
+    }
+    return new Response(JSON.stringify({ ...cart, item_count: cart.items.length }), { status: 200 });
+  }) as typeof window.fetch;
+  new Function(script)();
+  document.dispatchEvent(new Event("DOMContentLoaded"));
+}
+
+const flush = async () => {
+  await vi.advanceTimersByTimeAsync(600);
+};
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  updates = [];
+  window.localStorage.setItem("bb_g", "1");
+  document.head.innerHTML = '<script data-bundlebee-cart data-label="Set"></script>';
+  // a fresh <body> each time, so the observers of earlier runs are left behind
+  document.documentElement.replaceChild(document.createElement("body"), document.body);
+  document.body.innerHTML =
+    '<table><tr class="cart-item" id="CartItem-1"><td><a href="/products/ring">Ring</a></td></tr>' +
+    '<tr class="cart-item" id="CartItem-2"><td><a href="/products/pendant">Pendant</a></td></tr>' +
+    '<tr class="cart-item" id="CartItem-3"><td><a href="/products/chain">Chain</a></td></tr></table>';
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  window.localStorage.clear();
+});
+
+describe("cart lines added together", () => {
+  test("are drawn as one block, with a label on the first line only", async () => {
+    cart = { items: [line("a", "ring", "x1-2"), line("b", "pendant", "x1-2"), line("c", "chain")], item_count: 3 };
+    run();
+    await flush();
+    const rows = [...document.querySelectorAll(".cart-item")];
+    expect(rows.map((row) => row.classList.contains("bb-g"))).toEqual([true, true, false]);
+    expect(document.querySelectorAll(".bb-g-tag")).toHaveLength(1);
+    expect(rows[0].querySelector(".bb-g-tag")!.textContent).toContain("Set");
+  });
+
+  test("lines that were not added together are left alone", async () => {
+    cart = { items: [line("a", "ring"), line("b", "pendant"), line("c", "chain")], item_count: 3 };
+    run();
+    await flush();
+    expect(document.querySelectorAll(".bb-g")).toHaveLength(0);
+  });
+
+  test("when one is removed in the theme, the rest of its block is removed too", async () => {
+    // the theme already removed the ring: only one of the two tagged lines is left
+    cart = { items: [line("b", "pendant", "x1-2"), line("c", "chain")], item_count: 2 };
+    run();
+    await flush();
+    expect(updates).toEqual([{ b: 0 }]);
+  });
+
+  test("a whole block is left in the cart", async () => {
+    cart = { items: [line("a", "ring", "x1-2"), line("b", "pendant", "x1-2")], item_count: 2 };
+    run();
+    await flush();
+    expect(updates).toEqual([]);
+  });
+
+  test("a change the theme makes through fetch is noticed", async () => {
+    cart = { items: [line("a", "ring", "x1-2"), line("b", "pendant", "x1-2")], item_count: 2 };
+    run();
+    await flush();
+    cart = { items: [line("b", "pendant", "x1-2")], item_count: 1 };
+    await window.fetch("/cart/change.js", { method: "POST", body: "{}" });
+    await flush();
+    expect(updates).toEqual([{ b: 0 }]);
+  });
+});

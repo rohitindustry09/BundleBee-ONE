@@ -138,6 +138,11 @@ document.addEventListener(
       extras = extras.concat(addItemsExtras(card));
     });
     if (!extras.length) return;
+    var gid = newGroup(extras.length + 1);
+    extras.forEach(function (item) {
+      withGroup(item, gid);
+    });
+    tagThemeForm(gid);
     // keepalive lets this finish even if the theme's own submit navigates away.
     var send = nativeFetch || window.fetch;
     send("/cart/add.js", {
