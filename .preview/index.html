@@ -1226,7 +1226,10 @@ a.bundlebee-fbt__title:hover {
 
 /* A row with an open dropdown sits above the rows after it, so the list is never hidden behind them. */
 .bundlebee-fbt__item.is-dd-open,
-.bundlebee-offer__option.is-dd-open {
+.bundlebee-offer__option.is-dd-open,
+.bundlebee-offer.is-dd-open,
+.bundlebee-fbt.is-dd-open {
+  position: relative;
   z-index: 60;
 }
 </style><style>.bb-g{background:var(--bb-soft,rgba(0,0,0,.04))!important;box-shadow:inset 3px 0 0 var(--bb-primary,#111);transition:background .3s}.bb-g>td,.bb-g td{border-color:transparent!important}.bb-g-tag{display:flex;width:fit-content;align-items:center;margin:0 0 8px;padding:2px 10px;border-radius:99px;background:var(--bb-primary,#111);color:#fff;font:600 11px/1.6 inherit;letter-spacing:.02em;animation:bb-g-in .35s ease both}@keyframes bb-g-in{from{opacity:0;transform:translateY(-4px)}}@media(prefers-reduced-motion:reduce){.bb-g-tag{animation:none}}</style></head><body>
@@ -1881,6 +1884,8 @@ open[i].classList.remove("is-open");
 open[i].querySelector(".bundlebee-dd__btn").setAttribute("aria-expanded", "false");
 var held = open[i].closest("li, label");
 if (held) held.classList.remove("is-dd-open");
+var whole = open[i].closest(".bundlebee-offer, .bundlebee-fbt");
+if (whole) whole.classList.remove("is-dd-open");
 }
 }
 function syncDropdown(select) {
@@ -1932,6 +1937,8 @@ wrap.classList.toggle("is-open", on);
 button.setAttribute("aria-expanded", on ? "true" : "false");
 var row = wrap.closest("li, label");
 if (row) row.classList.toggle("is-dd-open", on);
+var offer = wrap.closest(".bundlebee-offer, .bundlebee-fbt");
+if (offer) offer.classList.toggle("is-dd-open", on);
 };
 var pick = function (index) {
 var option = select.options[index];

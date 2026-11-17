@@ -1215,6 +1215,9 @@ a.bundlebee-fbt__title:hover {
 
 /* A row with an open dropdown sits above the rows after it, so the list is never hidden behind them. */
 .bundlebee-fbt__item.is-dd-open,
-.bundlebee-offer__option.is-dd-open {
+.bundlebee-offer__option.is-dd-open,
+.bundlebee-offer.is-dd-open,
+.bundlebee-fbt.is-dd-open {
+  position: relative;
   z-index: 60;
 }
