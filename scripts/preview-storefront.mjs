@@ -22,7 +22,10 @@ const product = (n) => ({
   available: true,
   featured_image: art(n, colours[n - 1]),
   selected_or_first_available_variant: { id: n * 10, price: prices[n - 1] },
-  variants: [{ id: n * 10, title: "Default", price: prices[n - 1], available: true }],
+  variants:
+    n === 2
+      ? [{ id: 20, title: "1g", price: prices[1], available: true }, { id: 21, title: "2g", price: prices[1] * 2, available: true }, { id: 22, title: "3g", price: prices[1] * 3, available: false }]
+      : [{ id: n * 10, title: "Default", price: prices[n - 1], available: true }],
 });
 const info = (n) => ({ id: P(n), title: names[n - 1], handle: `p${n}`, image: art(n, colours[n - 1]), variantId: String(n * 10), priceCents: prices[n - 1], available: true });
 
@@ -84,6 +87,6 @@ h1{font-weight:400;margin:0 0 8px}
 <tr class="cart-item bb-g" id="CartDrawer-Item-2"><td><a href="/products/p2">Gold Coin Pendant</a><br>$110.70</td></tr>
 <tr class="cart-item" id="CartDrawer-Item-3"><td><a href="/products/p4">Gold Stud Earrings</a><br>$99.00</td></tr>
 </table></div>
-</div></div><script>${js("bundlebee-core.js")}</script><script>${js("bundlebee-fbt.js")}</script></body></html>`,
+</div></div><script>${js("bundlebee-core.js")}</script><script>${js("bundlebee-fbt.js")}</script><script>${js("bundlebee-dropdown.js")}</script></body></html>`,
 );
 console.log("wrote .preview/index.html");

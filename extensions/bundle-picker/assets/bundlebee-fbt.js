@@ -211,6 +211,7 @@ if (!target || target.name !== "id" || !target.form || !isCartForm(target.form))
 var main = root.querySelector("[data-main] select[data-bundlebee-fbt-variant]");
 if (main && main.querySelector('option[value="' + target.value + '"]')) {
 main.value = target.value;
+if (window.bundlebeeSyncDropdown) window.bundlebeeSyncDropdown(main);
 updateFbt(root);
 }
 });

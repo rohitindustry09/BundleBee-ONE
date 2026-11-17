@@ -195,7 +195,6 @@
 .bundlebee-offer__option.is-selected {
   border-color: var(--bb-primary);
   background: var(--bb-soft);
-  animation: bb-select 0.32s var(--bb-ease);
 }
 
 .bundlebee-offer__option:has(:focus-visible) {
@@ -766,18 +765,16 @@ a.bundlebee-fbt__title:hover {
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  border: 1.5px dashed var(--bb-primary);
+  border: 1.5px solid var(--bb-line);
   border-radius: var(--bb-radius);
-  background: var(--bb-soft);
+  background: #fff;
   cursor: pointer;
   transition: background-color 0.25s ease, border-style 0.25s ease, box-shadow 0.25s ease, transform 0.2s var(--bb-ease);
 }
 
 .bundlebee-upsell:has(:checked) {
-  border-style: solid;
   background: var(--bb-soft);
   border-color: var(--bb-primary);
-  animation: bb-select 0.32s var(--bb-ease);
 }
 
 .bundlebee-upsell__check {
@@ -1013,4 +1010,202 @@ a.bundlebee-fbt__title:hover {
 
 .bundlebee-layout--grid .bundlebee-offer__option-price {
   text-align: left;
+}
+
+/* ---- controls: every checkbox and radio, and every dropdown, share one look ---- */
+
+.bundlebee-offer__radio,
+.bundlebee-fbt__check input,
+.bundlebee-upsell__check {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1.5px solid #c4cad3;
+  background: #fff center / 12px no-repeat;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.bundlebee-offer__radio {
+  border-radius: 50%;
+}
+
+.bundlebee-fbt__check input,
+.bundlebee-upsell__check {
+  border-radius: 6px;
+}
+
+.bundlebee-offer__radio:hover,
+.bundlebee-fbt__check input:hover:not(:disabled),
+.bundlebee-upsell__check:hover {
+  border-color: var(--bb-primary);
+}
+
+.bundlebee-offer__radio:checked {
+  border-color: var(--bb-primary);
+  background-image: radial-gradient(circle at center, var(--bb-primary) 0 5px, transparent 5.5px);
+}
+
+.bundlebee-fbt__check input:checked,
+.bundlebee-upsell__check:checked {
+  border-color: var(--bb-primary);
+  background-color: var(--bb-primary);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.4 2.4 4.6-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.bundlebee-fbt__check input:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.bundlebee-dd {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.bundlebee-dd__native {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bundlebee-dd__btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--bb-line);
+  border-radius: calc(var(--bb-radius) * 0.75);
+  background: #fff;
+  color: var(--bb-ink);
+  font: inherit;
+  font-size: 0.9em;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.bundlebee-dd__btn::after {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23566' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform 0.25s ease;
+}
+
+.bundlebee-dd.is-open .bundlebee-dd__btn::after {
+  transform: rotate(180deg);
+}
+
+.bundlebee-dd__btn:hover,
+.bundlebee-dd.is-open .bundlebee-dd__btn {
+  border-color: var(--bb-primary);
+}
+
+.bundlebee-dd__btn:focus-visible {
+  outline: 2px solid var(--bb-primary);
+  outline-offset: 2px;
+}
+
+.bundlebee-dd__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bundlebee-dd__list {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  max-height: 220px;
+  margin: 0;
+  padding: 6px;
+  overflow: auto;
+  list-style: none;
+  background: #fff;
+  border: 1.5px solid var(--bb-line);
+  border-radius: calc(var(--bb-radius) * 0.75);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s;
+}
+
+.bundlebee-dd.is-open .bundlebee-dd__list {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+
+.bundlebee-dd__list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--bb-ink);
+  font-size: 0.9em;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.bundlebee-dd__list li:hover {
+  background: #f3f4f6;
+}
+
+.bundlebee-dd__list li[aria-selected="true"] {
+  background: var(--bb-soft);
+  font-weight: 600;
+}
+
+.bundlebee-dd__list li[aria-selected="true"]::after {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 10px;
+  border: solid var(--bb-primary);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translateY(-2px);
+}
+
+.bundlebee-dd__list li[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ---- alignment ---- */
+
+.bundlebee-fbt__info {
+  min-width: 0;
+}
+
+.bundlebee-fbt__price {
+  min-width: 64px;
+  text-align: right;
+}
+
+.bundlebee-layout--grid .bundlebee-offer__option-price {
+  margin-top: auto;
+}
+
+.bundlebee-layout--grid .bundlebee-offer__option {
+  justify-content: flex-start;
 }
