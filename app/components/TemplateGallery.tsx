@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Badge, Button, Card as UiCard, Tabs } from "./ui/ui";
 import { renderPreview } from "./OfferForm";
 import type { FormApi } from "./offer-form/fields";
 import { blankInput } from "../lib/offer-form";
@@ -27,7 +28,7 @@ const SAMPLE_FILL: Record<OfferType, OfferInput> = {
   checkbox_upsell: { hostProductIds: [P(1)], productId: P(2) },
 };
 
-function Card({ template }: { template: OfferTemplate }) {
+function TemplateCard({ template, index }: { template: OfferTemplate; index: number }) {
   const api: FormApi = {
     input: { ...blankInput(template.type, template.input), ...SAMPLE_FILL[template.type] },
     products: SAMPLE_PRODUCTS,
@@ -35,46 +36,58 @@ function Card({ template }: { template: OfferTemplate }) {
     remember: () => undefined,
   };
   return (
-    <s-box padding="base" borderWidth="base" borderRadius="base">
-      <s-stack gap="base">
-        <s-stack gap="small-300">
-          <s-stack direction="inline" gap="small-200" alignItems="center">
-            <s-heading>{template.name}</s-heading>
-            <s-badge>{TYPE_LABEL[template.type]}</s-badge>
-            {!template.available && <s-badge tone="info">Coming soon</s-badge>}
-          </s-stack>
-          <s-text color="subdued">{template.description}</s-text>
-        </s-stack>
-        {template.available && renderPreview(template.type, api, "mobile")}
-        <s-stack direction="inline">
-          {template.available ? (
-            <s-button variant="primary" href={`/app/offers/new?template=${template.id}`}>
-              Use template
-            </s-button>
-          ) : (
-            <s-button disabled>Not available yet</s-button>
-          )}
-        </s-stack>
-      </s-stack>
-    </s-box>
+    <UiCard index={Math.min(index, 8)} lift className="bx-tpl">
+      <div className="bx-tpl-top">
+        <div className="bx-row" style={{ marginBottom: 6 }}>
+          <Badge tone={template.available ? "info" : "plain"} dot={false}>
+            {TYPE_LABEL[template.type]}
+          </Badge>
+          {!template.available && <Badge dot={false}>Coming soon</Badge>}
+        </div>
+        <h2 style={{ fontSize: 18 }}>{template.name}</h2>
+        <p className="bx-muted" style={{ margin: "4px 0 0" }}>
+          {template.description}
+        </p>
+      </div>
+      {template.available && <div className="bx-tpl-stage">{renderPreview(template.type, api, "mobile")}</div>}
+      <div className="bx-tpl-foot">
+        {template.available ? (
+          <Button variant="primary" to={`/app/offers/new?template=${template.id}`}>
+            Use this template →
+          </Button>
+        ) : (
+          <Button disabled>Not available yet</Button>
+        )}
+      </div>
+    </UiCard>
   );
 }
 
+type Filter = "popular" | "all";
+
 /** The common starting points first; everything else is one click away. */
 export function TemplateGallery() {
-  const [showAll, setShowAll] = useState(false);
-  const shown = TEMPLATES.filter((template) => showAll || template.featured);
+  const [filter, setFilter] = useState<Filter>("popular");
+  const shown = TEMPLATES.filter((template) => filter === "all" || template.featured);
 
   return (
-    <s-stack gap="base">
-      <s-grid gridTemplateColumns="repeat(auto-fill, minmax(300px, 1fr))" gap="base">
-        {shown.map((template) => (
-          <Card key={template.id} template={template} />
+    <div className="bx-stack">
+      <div>
+        <Tabs
+          label="Templates to show"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "popular", label: "Popular" },
+            { value: "all", label: `All ${TEMPLATES.length}` },
+          ]}
+        />
+      </div>
+      <div className="bx-grid" style={{ ["--min" as string]: "320px" }} key={filter}>
+        {shown.map((template, index) => (
+          <TemplateCard key={template.id} template={template} index={index} />
         ))}
-      </s-grid>
-      <s-stack direction="inline">
-        <s-button onClick={() => setShowAll(!showAll)}>{showAll ? "Show fewer templates" : "Show more templates"}</s-button>
-      </s-stack>
-    </s-stack>
+      </div>
+    </div>
   );
 }

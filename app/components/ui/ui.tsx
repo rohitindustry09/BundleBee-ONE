@@ -1,0 +1,246 @@
+import { useEffect, useRef, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { Link } from "react-router";
+
+/** The building blocks of the app's own look (see app/styles/ui.css). Everything is plain React and CSS. */
+
+const cx = (...names: (string | false | undefined | null)[]) => names.filter(Boolean).join(" ");
+const stagger = (index: number): CSSProperties => ({ ["--i" as string]: index });
+
+// ---- page ------------------------------------------------------------------------------------
+
+interface PageProps {
+  title: string;
+  subtitle?: ReactNode;
+  back?: { to: string; label: string };
+  actions?: ReactNode;
+  children: ReactNode;
+}
+
+export function Page({ title, subtitle, back, actions, children }: PageProps) {
+  return (
+    <main className="bx-page">
+      <header className="bx-head">
+        <div>
+          {back && (
+            <Link className="bx-back" to={back.to}>
+              <span aria-hidden="true">←</span> {back.label}
+            </Link>
+          )}
+          <h1 className="bx-title">{title}</h1>
+          {subtitle && <p className="bx-sub">{subtitle}</p>}
+        </div>
+        {actions && <div className="bx-actions">{actions}</div>}
+      </header>
+      {children}
+    </main>
+  );
+}
+
+export function Card({ children, index = 0, lift, className, id }: { children: ReactNode; index?: number; lift?: boolean; className?: string; id?: string }) {
+  return (
+    <section id={id} className={cx("bx-card", lift && "bx-card--lift", className)} style={stagger(index)}>
+      {children}
+    </section>
+  );
+}
+
+// ---- buttons and links -----------------------------------------------------------------------
+
+type Variant = "primary" | "amber" | "secondary" | "ghost" | "danger" | "light";
+
+interface ButtonProps {
+  children: ReactNode;
+  variant?: Variant;
+  small?: boolean;
+  /** An in-app route. */
+  to?: string;
+  /** An outside address, opened in a new tab. */
+  href?: string;
+  onClick?: () => void;
+  disabled?: boolean;
+  loading?: boolean;
+  label?: string;
+}
+
+export function Button({ children, variant = "secondary", small, to, href, onClick, disabled, loading, label }: ButtonProps) {
+  const className = cx("bx-btn", variant !== "secondary" && `bx-btn--${variant}`, small && "bx-btn--sm");
+  const inner = (
+    <>
+      {loading && <span className="bx-spin" aria-hidden="true" />}
+      {children}
+    </>
+  );
+  if (to) {
+    return (
+      <Link className={className} to={to} aria-label={label}>
+        {inner}
+      </Link>
+    );
+  }
+  if (href) {
+    return (
+      <a className={className} href={href} target="_blank" rel="noopener noreferrer" aria-label={label}>
+        {inner}
+      </a>
+    );
+  }
+  return (
+    <button type="button" className={className} onClick={onClick} disabled={disabled || loading} aria-label={label}>
+      {inner}
+    </button>
+  );
+}
+
+// ---- small things ----------------------------------------------------------------------------
+
+export type Tone = "ok" | "warn" | "bad" | "info" | "plain";
+
+export function Badge({ tone = "plain", children, dot = true }: { tone?: Tone; children: ReactNode; dot?: boolean }) {
+  return <span className={cx("bx-badge", tone !== "plain" && `bx-badge--${tone}`, !dot && "bx-badge--plain")}>{children}</span>;
+}
+
+export function Notice({ tone, title, children, action }: { tone: "warn" | "bad" | "info"; title: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className={`bx-notice bx-notice--${tone}`} role={tone === "bad" ? "alert" : "status"}>
+      <span className="bx-notice-icon" aria-hidden="true">
+        {tone === "info" ? "i" : "!"}
+      </span>
+      <div className="bx-notice-body">
+        <div>
+          <strong>{title}</strong>
+          {children}
+        </div>
+        {action && <div className="bx-row">{action}</div>}
+      </div>
+    </div>
+  );
+}
+
+export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean }) {
+  return <button type="button" role="switch" aria-checked={checked} aria-label={label} className="bx-switch" disabled={disabled} onClick={() => onChange(!checked)} />;
+}
+
+export function Tabs<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (value: T) => void; label: string }) {
+  return (
+    <div className="bx-tabs" role="group" aria-label={label}>
+      {options.map((option) => (
+        <button key={option.value} type="button" className="bx-tab" aria-pressed={value === option.value} onClick={() => onChange(option.value)}>
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Empty({ art, title, children, action }: { art: string; title: string; children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="bx-empty">
+      <div className="bx-empty-art" aria-hidden="true">
+        {art}
+      </div>
+      <h2>{title}</h2>
+      <p>{children}</p>
+      {action}
+    </div>
+  );
+}
+
+// ---- numbers that count up -------------------------------------------------------------------
+
+/** A number that eases up from 0 the first time it appears (and follows the value after that). */
+export function useCountUp(target: number, ms = 900): number {
+  const [shown, setShown] = useState(0);
+  const from = useRef(0);
+  useEffect(() => {
+    const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || !Number.isFinite(target)) {
+      setShown(target);
+      return;
+    }
+    const start = performance.now();
+    const origin = from.current;
+    let frame = 0;
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / ms);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const value = origin + (target - origin) * eased;
+      setShown(value);
+      from.current = value;
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, ms]);
+  return shown;
+}
+
+interface StatProps {
+  label: string;
+  /** The number, animated. */
+  value: number;
+  /** How the number is written, such as money or a count. */
+  format?: (value: number) => string;
+  note?: ReactNode;
+  index?: number;
+}
+
+export function Stat({ label, value, format = (n) => String(Math.round(n)), note, index = 0 }: StatProps) {
+  const shown = useCountUp(value);
+  return (
+    <Card index={index} lift>
+      <div className="bx-stat">
+        <span className="bx-stat-label">{label}</span>
+        <span className="bx-stat-value">{format(shown)}</span>
+        {note && <span className="bx-stat-note">{note}</span>}
+      </div>
+    </Card>
+  );
+}
+
+/** A circle that fills to a share of 100, with a number inside. */
+export function Ring({ done, total, caption }: { done: number; total: number; caption: string }) {
+  const radius = 48;
+  const length = 2 * Math.PI * radius;
+  const share = total > 0 ? done / total : 0;
+  return (
+    <div className="bx-ring" role="img" aria-label={`${done} of ${total} ${caption}`}>
+      <svg width="112" height="112" viewBox="0 0 112 112" aria-hidden="true">
+        <circle className="bx-ring-track" cx="56" cy="56" r={radius} fill="none" strokeWidth="9" />
+        <circle className="bx-ring-bar" cx="56" cy="56" r={radius} fill="none" strokeWidth="9" style={{ ["--len" as string]: length, ["--off" as string]: length * (1 - share) }} />
+      </svg>
+      <div className="bx-ring-text">
+        {done}/{total}
+        <small>{caption}</small>
+      </div>
+    </div>
+  );
+}
+
+// ---- a confirmation dialog -------------------------------------------------------------------
+
+export function ConfirmDialog({ open, title, children, confirm, onConfirm, onCancel }: { open: boolean; title: string; children: ReactNode; confirm: string; onConfirm: () => void; onCancel: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+  return (
+    <dialog ref={ref} className="bx-dialog" onClose={onCancel} aria-labelledby="bx-dialog-title">
+      <h2 id="bx-dialog-title">{title}</h2>
+      <p>{children}</p>
+      <div className="bx-actions" style={{ justifyContent: "flex-end" }}>
+        <Button variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button variant="primary" onClick={onConfirm}>
+          {confirm}
+        </Button>
+      </div>
+    </dialog>
+  );
+}
+
+export { cx, stagger };

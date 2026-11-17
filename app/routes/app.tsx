@@ -25,7 +25,9 @@ export default function App() {
         {PLANS_ENABLED && <s-link href="/app/plans">Plans</s-link>}
         <s-link href="/app/guide">Help</s-link>
       </s-app-nav>
-      <Outlet />
+      <div className="bx">
+        <Outlet />
+      </div>
     </AppProvider>
   );
 }

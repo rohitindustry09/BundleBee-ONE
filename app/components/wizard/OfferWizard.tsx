@@ -1,3 +1,4 @@
+import { Button, Card, Notice, Page, Tabs } from "../ui/ui";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import type { PreviewDevice } from "../OfferPreview";
@@ -25,14 +26,15 @@ interface OfferWizardProps {
 
 function DeviceToggle({ device, onChange }: { device: PreviewDevice; onChange: (device: PreviewDevice) => void }) {
   return (
-    <s-button-group>
-      <s-button slot="secondary-actions" variant={device === "desktop" ? "primary" : "secondary"} onClick={() => onChange("desktop")}>
-        Desktop
-      </s-button>
-      <s-button slot="secondary-actions" variant={device === "mobile" ? "primary" : "secondary"} onClick={() => onChange("mobile")}>
-        Mobile
-      </s-button>
-    </s-button-group>
+    <Tabs
+      label="Preview size"
+      value={device}
+      onChange={onChange}
+      options={[
+        { value: "desktop", label: "Desktop" },
+        { value: "mobile", label: "Mobile" },
+      ]}
+    />
   );
 }
 
@@ -47,53 +49,58 @@ export function OfferWizard({ heading, subtitle, backHref, steps, preview, savin
   const advanced = steps.at(-1);
 
   return (
-    <s-page heading={heading}>
-      <s-button slot="secondary-actions" href={backHref}>
-        Back
-      </s-button>
-      <s-button slot="secondary-actions" disabled={saving} onClick={onSaveDraft}>
-        Save as draft
-      </s-button>
-      <s-button slot="primary-action" variant="primary" loading={saving} onClick={onSave}>
-        Save offer
-      </s-button>
-
+    <Page
+      title={heading}
+      subtitle={subtitle}
+      back={{ to: backHref, label: "Offers" }}
+      actions={
+        <>
+          <Button variant="ghost" disabled={saving} onClick={onSaveDraft}>
+            Save as draft
+          </Button>
+          <Button variant="primary" loading={saving} onClick={onSave}>
+            Save offer
+          </Button>
+        </>
+      }
+    >
       {problems.length > 0 && (
-        <s-banner tone="critical" heading="Fix these before saving">
-          <s-unordered-list>
+        <Notice tone="bad" title="Fix these before saving">
+          <ul>
             {problems.map((problem) => (
-              <s-list-item key={problem}>{problem}</s-list-item>
+              <li key={problem}>{problem}</li>
             ))}
-          </s-unordered-list>
-        </s-banner>
+          </ul>
+        </Notice>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 380px), 1fr))", gap: 16, alignItems: "start" }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
-          <s-text color="subdued">{subtitle}</s-text>
-          {main.map((step) => (
-            <s-section key={step.key} heading={step.label}>
+      <div className="bx-editor">
+        <div className="bx-editor-main">
+          {main.map((step, index) => (
+            <Card key={step.key} index={index}>
+              <h2 style={{ marginBottom: 14 }}>{step.label}</h2>
               {step.content}
-            </s-section>
+            </Card>
           ))}
           {advanced && (
-            <s-section>
-              <details>
-                <summary style={{ cursor: "pointer", fontWeight: 600 }}>{advanced.label}</summary>
+            <Card index={main.length}>
+              <details className="bx-adv">
+                <summary>{advanced.label}</summary>
                 <div style={{ paddingTop: 16 }}>{advanced.content}</div>
               </details>
-            </s-section>
+            </Card>
           )}
         </div>
-        <div style={{ position: "sticky", top: 16 }}>
-          <s-section heading="Live preview">
-            <s-stack gap="base">
+        <div className="bx-sticky">
+          <Card index={1}>
+            <div className="bx-spread" style={{ marginBottom: 14 }}>
+              <h2 style={{ margin: 0 }}>Live preview</h2>
               <DeviceToggle device={device} onChange={setDevice} />
-              {preview(device)}
-            </s-stack>
-          </s-section>
+            </div>
+            {preview(device)}
+          </Card>
         </div>
       </div>
-    </s-page>
+    </Page>
   );
 }

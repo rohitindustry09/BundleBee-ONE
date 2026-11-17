@@ -1,4 +1,8 @@
+import type { LinksFunction } from "react-router";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
+import uiStyles from "./styles/ui.css?url";
+
+export const links: LinksFunction = () => [{ rel: "stylesheet", href: uiStyles }];
 
 export default function App() {
   return (

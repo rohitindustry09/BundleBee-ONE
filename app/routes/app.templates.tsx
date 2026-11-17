@@ -2,22 +2,18 @@ import type { HeadersFunction } from "react-router";
 import { useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { TemplateGallery } from "../components/TemplateGallery";
+import { Button, Page } from "../components/ui/ui";
 
 export default function Templates() {
   return (
-    <s-page heading="Templates">
-      <s-button slot="secondary-actions" href="/app/offers">
-        Back to offers
-      </s-button>
-      <s-section>
-        <s-stack gap="base">
-          <s-text color="subdued">
-            Start from a proven layout. Each card shows what shoppers will see; you can change everything after.
-          </s-text>
-          <TemplateGallery />
-        </s-stack>
-      </s-section>
-    </s-page>
+    <Page
+      title="Templates"
+      subtitle="Start from a proven layout. Each card shows what shoppers will see, and you can change everything after."
+      back={{ to: "/app/offers", label: "Offers" }}
+      actions={<Button to="/app/offers">My offers</Button>}
+    >
+      <TemplateGallery />
+    </Page>
   );
 }
 

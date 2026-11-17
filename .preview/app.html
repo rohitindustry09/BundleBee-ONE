@@ -1,0 +1,1994 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>App preview</title><link rel="stylesheet" href="https://cdn.shopify.com/static/fonts/inter/v4/styles.css"><style>/* BundleBee admin design system ("honeycomb"): warm cream canvas, ink text, amber accent.
+   Every class starts with bx-. Motion is switched off for people who ask for reduced motion (end of file). */
+
+body {
+  margin: 0;
+  background: #faf7f0;
+}
+
+.bx {
+  --ink: #1a1410;
+  --ink-2: #4a4339;
+  --mute: #80776a;
+  --line: #eee7d9;
+  --bg: #faf7f0;
+  --card: #fff;
+  --amber: #f5b100;
+  --amber-d: #c98a00;
+  --amber-soft: #fff4d4;
+  --ok: #15915b;
+  --ok-soft: #e1f5ea;
+  --warn: #b86e00;
+  --warn-soft: #fff0d6;
+  --bad: #d23b33;
+  --bad-soft: #fde7e5;
+  --info: #3b5bdb;
+  --info-soft: #e7edff;
+  --r: 16px;
+  --shadow-s: 0 1px 2px rgba(26, 20, 16, 0.05);
+  --shadow: 0 1px 2px rgba(26, 20, 16, 0.04), 0 12px 28px -14px rgba(26, 20, 16, 0.18);
+  --shadow-l: 0 2px 4px rgba(26, 20, 16, 0.05), 0 24px 48px -20px rgba(26, 20, 16, 0.28);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink);
+  background:
+    radial-gradient(900px 380px at 100% -80px, rgba(245, 177, 0, 0.13), transparent 70%),
+    radial-gradient(700px 300px at -10% 0, rgba(109, 74, 255, 0.05), transparent 70%),
+    var(--bg);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+.bx *,
+.bx *::before,
+.bx *::after {
+  box-sizing: border-box;
+}
+
+/* ---- page ---- */
+
+.bx-page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 32px 24px 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  animation: bx-rise 0.55s var(--ease) both;
+}
+
+.bx-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.bx-title {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.bx-sub {
+  margin: 6px 0 0;
+  color: var(--mute);
+  font-size: 15px;
+  max-width: 60ch;
+}
+
+.bx-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  color: var(--mute);
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s, transform 0.25s var(--ease);
+}
+
+.bx-back:hover {
+  color: var(--ink);
+  transform: translateX(-3px);
+}
+
+.bx-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* ---- cards ---- */
+
+.bx-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  box-shadow: var(--shadow);
+  padding: 24px;
+  animation: bx-rise 0.6s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+.bx-card--lift {
+  transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease), border-color 0.2s;
+}
+
+.bx-card--lift:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-l);
+  border-color: #e3d6b8;
+}
+
+.bx-card h2,
+.bx-h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+}
+
+.bx-muted {
+  color: var(--mute);
+}
+
+.bx-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.bx-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.bx-spread {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.bx-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--min, 240px), 1fr));
+  gap: 16px;
+}
+
+/* ---- hero ---- */
+
+.bx-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: 32px;
+  color: #fff;
+  background:
+    radial-gradient(520px 260px at 90% 0, rgba(245, 177, 0, 0.35), transparent 70%),
+    linear-gradient(135deg, #1d1610 0%, #2b2015 60%, #3a2a14 100%);
+  box-shadow: var(--shadow-l);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  flex-wrap: wrap;
+  animation: bx-rise 0.6s var(--ease) both;
+}
+
+.bx-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.18;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 56 98'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34zM28 100L0 84V66l28 16 28-16v18z' fill='none' stroke='%23f5b100' stroke-width='1'/%3E%3C/svg%3E");
+  animation: bx-drift 40s linear infinite;
+}
+
+.bx-hero > * {
+  position: relative;
+}
+
+.bx-hero h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.bx-hero p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.72);
+  max-width: 46ch;
+  font-size: 15px;
+}
+
+.bx-ring {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  flex: none;
+}
+
+.bx-ring svg {
+  transform: rotate(-90deg);
+}
+
+.bx-ring-track {
+  stroke: rgba(255, 255, 255, 0.14);
+}
+
+.bx-ring-bar {
+  stroke: var(--amber);
+  stroke-linecap: round;
+  stroke-dasharray: var(--len);
+  stroke-dashoffset: var(--len);
+  animation: bx-ring 1.2s var(--ease) 0.3s forwards;
+}
+
+.bx-ring-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.bx-ring-text small {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.65;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ---- buttons ---- */
+
+.bx-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: var(--shadow-s);
+  transition: transform 0.2s var(--ease), box-shadow 0.25s, background 0.2s, border-color 0.2s, opacity 0.2s;
+}
+
+.bx-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -10px rgba(26, 20, 16, 0.35);
+  border-color: #d9cdb2;
+}
+
+.bx-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+.bx-btn:focus-visible {
+  outline: 3px solid rgba(245, 177, 0, 0.55);
+  outline-offset: 2px;
+}
+
+.bx-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.bx-btn--primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.bx-btn--primary:hover:not(:disabled) {
+  background: #2b2118;
+  border-color: #2b2118;
+}
+
+.bx-btn--primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(245, 177, 0, 0.45) 50%, transparent 70%);
+  transform: translateX(-120%);
+}
+
+.bx-btn--primary:hover:not(:disabled)::after {
+  transform: translateX(120%);
+  transition: transform 0.8s var(--ease);
+}
+
+.bx-btn--amber {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: #231a05;
+}
+
+.bx-btn--amber:hover:not(:disabled) {
+  background: #ffc21f;
+  border-color: #ffc21f;
+}
+
+.bx-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--ink-2);
+}
+
+.bx-btn--ghost:hover:not(:disabled) {
+  background: rgba(26, 20, 16, 0.06);
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.bx-btn--danger {
+  color: var(--bad);
+}
+
+.bx-btn--danger:hover:not(:disabled) {
+  background: var(--bad-soft);
+  border-color: #f3c3bf;
+}
+
+.bx-btn--light {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #fff;
+  box-shadow: none;
+}
+
+.bx-btn--light:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.bx-btn--sm {
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.bx-spin {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: bx-turn 0.7s linear infinite;
+}
+
+/* ---- badges ---- */
+
+.bx-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #f1ece0;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.bx-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.8;
+}
+
+.bx-badge--ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.bx-badge--ok::before {
+  animation: bx-breathe 2.4s ease-in-out infinite;
+}
+
+.bx-badge--warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.bx-badge--bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.bx-badge--info {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.bx-badge--plain::before {
+  display: none;
+}
+
+/* ---- stats ---- */
+
+.bx-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bx-stat-label {
+  color: var(--mute);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bx-stat-value {
+  font-size: 32px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.bx-stat-note {
+  color: var(--mute);
+  font-size: 12.5px;
+}
+
+.bx-trend-up {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+/* ---- notices ---- */
+
+.bx-notice {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid;
+  animation: bx-rise 0.5s var(--ease) both;
+}
+
+.bx-notice-icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 14px;
+  color: #fff;
+}
+
+.bx-notice strong {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.bx-notice--warn {
+  background: var(--warn-soft);
+  border-color: #f4d9a3;
+}
+
+.bx-notice--warn .bx-notice-icon {
+  background: var(--warn);
+}
+
+.bx-notice--bad {
+  background: var(--bad-soft);
+  border-color: #f3c3bf;
+}
+
+.bx-notice--bad .bx-notice-icon {
+  background: var(--bad);
+}
+
+.bx-notice--info {
+  background: var(--info-soft);
+  border-color: #c9d6ff;
+}
+
+.bx-notice--info .bx-notice-icon {
+  background: var(--info);
+}
+
+.bx-notice-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bx-notice ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+/* ---- setup steps ---- */
+
+.bx-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bx-step {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fffdf8;
+  transition: border-color 0.2s, transform 0.25s var(--ease);
+  animation: bx-rise 0.5s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 80ms);
+}
+
+.bx-step:hover {
+  border-color: #e3d6b8;
+  transform: translateX(3px);
+}
+
+.bx-step-mark {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  background: var(--amber-soft);
+  color: var(--amber-d);
+}
+
+.bx-step--done .bx-step-mark {
+  background: var(--ok);
+  color: #fff;
+  animation: bx-pop 0.5s var(--ease) both;
+}
+
+.bx-step--done .bx-step-title {
+  color: var(--mute);
+}
+
+.bx-step-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.bx-step-title {
+  font-weight: 700;
+}
+
+.bx-step-detail {
+  color: var(--mute);
+  font-size: 13px;
+}
+
+/* ---- offers ---- */
+
+.bx-offer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  transition: transform 0.25s var(--ease), box-shadow 0.25s, border-color 0.2s, opacity 0.3s;
+  animation: bx-rise 0.5s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+.bx-offer:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+  border-color: #e3d6b8;
+}
+
+.bx-offer--off {
+  opacity: 0.72;
+}
+
+.bx-offer-icon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  background: var(--amber-soft);
+}
+
+.bx-offer-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.bx-offer-title {
+  display: block;
+  color: var(--ink);
+  font-weight: 750;
+  font-size: 15px;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bx-offer-title:hover {
+  text-decoration: underline;
+}
+
+.bx-offer-sum {
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.bx-offer-warn {
+  margin-top: 4px;
+  color: var(--warn);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bx-offer-actions {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* switch */
+
+.bx-switch {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  border: 0;
+  background: #d9d1bf;
+  cursor: pointer;
+  transition: background 0.25s;
+}
+
+.bx-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 0.3s var(--ease);
+}
+
+.bx-switch[aria-checked="true"] {
+  background: var(--ok);
+}
+
+.bx-switch[aria-checked="true"]::after {
+  transform: translateX(18px);
+}
+
+.bx-switch:focus-visible {
+  outline: 3px solid rgba(245, 177, 0, 0.55);
+  outline-offset: 2px;
+}
+
+/* ---- filters ---- */
+
+.bx-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #f1ece0;
+  flex-wrap: wrap;
+}
+
+.bx-tab {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.bx-tab[aria-pressed="true"] {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: var(--shadow-s);
+}
+
+.bx-input {
+  min-width: 220px;
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  color: var(--ink);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.bx-input:focus {
+  outline: none;
+  border-color: var(--amber);
+  box-shadow: 0 0 0 4px rgba(245, 177, 0, 0.2);
+}
+
+/* ---- templates ---- */
+
+.bx-tpl {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.bx-tpl-top {
+  padding: 20px 22px 0;
+}
+
+.bx-tpl-stage {
+  margin: 0 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background:
+    radial-gradient(260px 120px at 50% 0, rgba(245, 177, 0, 0.16), transparent 70%),
+    #f6f1e6;
+  max-height: 340px;
+  overflow: hidden;
+  position: relative;
+}
+
+.bx-tpl-stage::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 60px;
+  background: linear-gradient(transparent, #f6f1e6);
+  pointer-events: none;
+}
+
+.bx-tpl-foot {
+  padding: 4px 22px 22px;
+}
+
+/* ---- help ---- */
+
+.bx-faq {
+  border-top: 1px solid var(--line);
+}
+
+.bx-faq:first-of-type {
+  border-top: 0;
+}
+
+.bx-faq summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 2px;
+  cursor: pointer;
+  font-weight: 700;
+  list-style: none;
+}
+
+.bx-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.bx-faq summary::after {
+  content: "+";
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #f1ece0;
+  transition: transform 0.3s var(--ease), background 0.2s;
+}
+
+.bx-faq[open] summary::after {
+  content: "–";
+  background: var(--amber);
+  transform: rotate(180deg);
+}
+
+.bx-faq p {
+  margin: 0 0 16px;
+  color: var(--ink-2);
+  max-width: 70ch;
+  animation: bx-rise 0.35s var(--ease) both;
+}
+
+/* ---- empty / skeleton / dialog ---- */
+
+.bx-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 56px 24px;
+}
+
+.bx-empty-art {
+  font-size: 52px;
+  animation: bx-float 3.6s ease-in-out infinite;
+}
+
+.bx-empty h2 {
+  font-size: 22px;
+}
+
+.bx-empty p {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--mute);
+}
+
+.bx-skel {
+  border-radius: 10px;
+  background: linear-gradient(90deg, #f1ece0 25%, #f8f4ea 50%, #f1ece0 75%);
+  background-size: 200% 100%;
+  animation: bx-shimmer 1.4s linear infinite;
+}
+
+.bx-dialog {
+  max-width: 420px;
+  width: calc(100% - 32px);
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shadow-l);
+  font-family: inherit;
+  color: #1a1410;
+}
+
+.bx-dialog[open] {
+  animation: bx-pop 0.35s var(--ease) both;
+}
+
+.bx-dialog::backdrop {
+  background: rgba(26, 20, 16, 0.45);
+  backdrop-filter: blur(3px);
+}
+
+.bx-dialog h2 {
+  margin: 0 0 8px;
+}
+
+.bx-dialog p {
+  margin: 0 0 20px;
+  color: #4a4339;
+}
+
+/* ---- the offer editor, inside the same shell ---- */
+
+.bx-editor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.bx-editor-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.bx-sticky {
+  position: sticky;
+  top: 16px;
+}
+
+.bx-adv summary {
+  cursor: pointer;
+  font-weight: 750;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+}
+
+.bx-adv summary::-webkit-details-marker {
+  display: none;
+}
+
+.bx-adv summary::after {
+  content: "›";
+  font-size: 22px;
+  transition: transform 0.3s var(--ease);
+}
+
+.bx-adv[open] summary::after {
+  transform: rotate(90deg);
+}
+
+.bx-device {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: #f1ece0;
+}
+
+/* ---- motion ---- */
+
+@keyframes bx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes bx-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes bx-ring {
+  to {
+    stroke-dashoffset: var(--off);
+  }
+}
+
+@keyframes bx-drift {
+  to {
+    background-position: 56px 98px;
+  }
+}
+
+@keyframes bx-breathe {
+  50% {
+    transform: scale(1.5);
+    opacity: 0.4;
+  }
+}
+
+@keyframes bx-float {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes bx-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes bx-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 640px) {
+  .bx-page {
+    padding: 20px 16px 56px;
+  }
+  .bx-title {
+    font-size: 24px;
+  }
+  .bx-hero {
+    padding: 22px;
+  }
+  .bx-offer {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bx *,
+  .bx *::before,
+  .bx *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+</style><style>/* BundleBee storefront styles.
+   Look: set in the theme editor (App embeds > BundleBee) through --bb-primary, --bb-soft, --bb-radius.
+   Motion: every animation is switched off for shoppers who ask for reduced motion (end of file). */
+
+.bundlebee-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.bundlebee-offer,
+.bundlebee-fbt {
+  --bb-primary: #7a3dff;
+  --bb-soft: #f3eeff;
+  --bb-ink: #111827;
+  --bb-radius: 12px;
+  --bb-line: #e5e7eb;
+  --bb-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: inherit;
+  box-sizing: border-box;
+  animation: bb-rise 0.45s var(--bb-ease) both;
+}
+
+.bundlebee-offer *,
+.bundlebee-fbt * {
+  box-sizing: border-box;
+}
+
+/* Themes style bare labels, lists and paragraphs (uppercase, letter-spacing, margins, bullets):
+   keep our cards looking the same on every theme. */
+.bundlebee-offer label,
+.bundlebee-fbt label,
+.bundlebee-offer p,
+.bundlebee-fbt p,
+.bundlebee-fbt ul,
+.bundlebee-fbt li {
+  margin: 0;
+  text-transform: none;
+  letter-spacing: normal;
+  list-style: none;
+}
+
+.bundlebee-fbt ul {
+  padding: 0;
+}
+
+.bundlebee-fbt li::marker {
+  content: none;
+}
+
+.bundlebee-slot > * {
+  min-width: 0;
+}
+
+.bundlebee-offer__title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bundlebee-offer__title::before,
+.bundlebee-offer__title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.bundlebee-offer__hint {
+  padding: 12px;
+  border: 1px dashed rgba(0, 0, 0, 0.2);
+  border-radius: 6px;
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 0.9em;
+}
+
+/* A centred section heading between two lines. */
+.bundlebee-offer__divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bundlebee-offer__divider::before,
+.bundlebee-offer__divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.18);
+  transform-origin: center;
+  animation: bb-line 0.7s var(--bb-ease) both;
+}
+
+/* ---- the free gift card on a product page ---- */
+
+.bundlebee-gift__card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--bb-primary);
+  border-radius: var(--bb-radius);
+  background: var(--bb-soft);
+  color: var(--bb-ink);
+}
+
+.bundlebee-gift__image {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: #fff;
+}
+
+.bundlebee-gift__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bundlebee-gift__name {
+  font-weight: 700;
+}
+
+.bundlebee-gift__rule {
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+
+.bundlebee-gift__card .bundlebee-offer__pill {
+  margin: 0;
+  flex: none;
+  animation: bb-pop 0.5s var(--bb-ease) 0.2s both;
+}
+
+/* ---- rows: quantity breaks, buy X get Y, bundles ---- */
+
+.bundlebee-offer__choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bundlebee-offer__option {
+  position: relative;
+  color: var(--bb-ink);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--bb-line);
+  border-radius: var(--bb-radius);
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s var(--bb-ease);
+  animation: bb-rise 0.45s var(--bb-ease) both;
+}
+
+.bundlebee-offer__option:nth-child(2) { animation-delay: 0.06s; }
+.bundlebee-offer__option:nth-child(3) { animation-delay: 0.12s; }
+.bundlebee-offer__option:nth-child(4) { animation-delay: 0.18s; }
+.bundlebee-offer__option:nth-child(5) { animation-delay: 0.24s; }
+.bundlebee-offer__option:nth-child(6) { animation-delay: 0.3s; }
+
+.bundlebee-offer__option:hover {
+  border-color: var(--bb-primary);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(17, 24, 39, 0.08);
+}
+
+.bundlebee-offer__option.is-selected {
+  border-color: var(--bb-primary);
+  background: var(--bb-soft);
+  box-shadow: 0 6px 20px rgba(122, 61, 255, 0.16);
+  animation: bb-select 0.32s var(--bb-ease);
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  .bundlebee-offer__option.is-selected {
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--bb-primary) 20%, transparent);
+  }
+}
+
+.bundlebee-offer__option:has(:focus-visible) {
+  outline: 2px solid var(--bb-primary);
+  outline-offset: 2px;
+}
+
+.bundlebee-offer__radio {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--bb-primary);
+  cursor: pointer;
+}
+
+.bundlebee-offer__option-main {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-width: 0;
+}
+
+.bundlebee-offer__option-title {
+  font-weight: 600;
+}
+
+.bundlebee-offer__option-sub {
+  flex-basis: 100%;
+  color: rgba(0, 0, 0, 0.55);
+  font-size: 0.85em;
+}
+
+.bundlebee-offer__option-save {
+  color: var(--bb-primary);
+  font-weight: 600;
+}
+
+.bundlebee-offer__option-price {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.bundlebee-offer__option-was {
+  color: rgba(0, 0, 0, 0.45);
+  font-weight: 400;
+  font-size: 0.85em;
+  text-decoration: line-through;
+}
+
+/* The floating tag on the best row, like "Most popular". */
+.bundlebee-offer__ribbon {
+  position: absolute;
+  top: -11px;
+  right: 16px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--bb-ink);
+  color: #fff;
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  animation: bb-drop 0.5s var(--bb-ease) 0.3s both;
+}
+
+.bundlebee-offer__pill {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--bb-primary);
+  color: #fff;
+  font-size: 0.7em;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.bundlebee-offer__pill:not([hidden]) {
+  animation: bb-pop 0.4s var(--bb-ease) both;
+}
+
+.bundlebee-offer__timer {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--bb-soft);
+  color: var(--bb-primary);
+  font-size: 0.85em;
+  font-weight: 600;
+  text-align: center;
+  animation: bb-breathe 2.4s ease-in-out infinite;
+}
+
+/* Bundle chips with a round picture. */
+.bundlebee-offer__items {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.bundlebee-offer__item-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.06);
+  font-size: 0.8em;
+  transition: transform 0.2s var(--bb-ease), background-color 0.2s ease;
+}
+
+.bundlebee-offer__item-chip:hover {
+  transform: translateY(-1px);
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.bundlebee-offer__item-chip:has(> :first-child:not(img)) {
+  padding-left: 10px;
+}
+
+.bundlebee-offer__item-avatar {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* One variant picker per unit, shown only inside the chosen row. */
+.bundlebee-offer__units {
+  display: none;
+  flex-basis: 100%;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.bundlebee-offer__option.is-selected .bundlebee-offer__units {
+  display: flex;
+  animation: bb-reveal 0.3s var(--bb-ease) both;
+}
+
+.bundlebee-offer__unit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bundlebee-offer__unit-number {
+  min-width: 22px;
+  color: rgba(0, 0, 0, 0.55);
+  font-size: 0.8em;
+  font-weight: 600;
+}
+
+.bundlebee-offer__unit-select,
+.bundlebee-fbt__variant {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 4px 28px 4px 10px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  background-color: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85em;
+  text-overflow: ellipsis;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.bundlebee-offer__unit-select:hover,
+.bundlebee-fbt__variant:hover {
+  border-color: var(--bb-primary);
+}
+
+.bundlebee-offer__unit-select:focus-visible,
+.bundlebee-fbt__variant:focus-visible {
+  outline: 2px solid var(--bb-primary);
+  outline-offset: 1px;
+}
+
+/* ---- frequently bought together ---- */
+
+.bundlebee-fbt {
+  container-type: inline-size;
+}
+
+.bundlebee-fbt__items,
+.bundlebee-mix__items {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The base card is a row (picture, name, price): it is the stacked list, and how every layout looks when narrow. */
+.bundlebee-fbt__item {
+  position: relative;
+  color: var(--bb-ink);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1.5px solid var(--bb-line);
+  border-radius: var(--bb-radius);
+  background: #fff;
+  transition: border-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s var(--bb-ease), opacity 0.25s ease;
+  animation: bb-rise 0.45s var(--bb-ease) both;
+}
+
+.bundlebee-fbt__item:nth-child(2) { animation-delay: 0.07s; }
+.bundlebee-fbt__item:nth-child(3) { animation-delay: 0.14s; }
+.bundlebee-fbt__item:nth-child(4) { animation-delay: 0.21s; }
+.bundlebee-fbt__item:nth-child(5) { animation-delay: 0.28s; }
+.bundlebee-fbt__item:nth-child(6) { animation-delay: 0.35s; }
+
+.bundlebee-fbt__item:hover {
+  border-color: var(--bb-primary);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(17, 24, 39, 0.09);
+}
+
+.bundlebee-fbt__item.is-main {
+  background: var(--bb-soft);
+  border-color: var(--bb-primary);
+}
+
+.bundlebee-fbt__item.is-off {
+  opacity: 0.55;
+}
+
+.bundlebee-fbt__item.is-off .bundlebee-fbt__image {
+  filter: grayscale(1);
+}
+
+.bundlebee-fbt__check {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -8px 0 -8px -8px;
+}
+
+.bundlebee-fbt__check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--bb-primary);
+  cursor: pointer;
+}
+
+.bundlebee-fbt__image {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: #f3f4f6;
+  transition: transform 0.35s var(--bb-ease), filter 0.25s ease;
+}
+
+.bundlebee-fbt__item:hover .bundlebee-fbt__image {
+  transform: scale(1.05);
+}
+
+.bundlebee-fbt__info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.bundlebee-fbt__title {
+  display: -webkit-box;
+  overflow: hidden;
+  color: inherit;
+  font-size: 0.92em;
+  line-height: 1.35;
+  text-decoration: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+a.bundlebee-fbt__title:hover {
+  color: var(--bb-primary);
+}
+
+.bundlebee-fbt__price {
+  flex: none;
+  font-weight: 700;
+}
+
+.bundlebee-fbt__add-one {
+  display: none;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--bb-primary);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--bb-primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.bundlebee-fbt__add-one:hover:not(:disabled) {
+  background: var(--bb-primary);
+  color: #fff;
+}
+
+.bundlebee-fbt__add-one:active:not(:disabled),
+.bundlebee-fbt__add:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.bundlebee-mix .bundlebee-fbt__add-one {
+  display: inline-block;
+  width: auto;
+}
+
+.bundlebee-fbt__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.bundlebee-fbt__total {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+/* A number that just changed gives a small nudge. */
+.is-bump {
+  animation: bb-bump 0.35s var(--bb-ease);
+}
+
+.bundlebee-fbt__add:not(.bundlebee-fbt__add--themed) {
+  position: relative;
+  overflow: hidden;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--bb-primary);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.2s ease, transform 0.15s ease, background-color 0.3s ease;
+}
+
+.bundlebee-fbt__add:not(.bundlebee-fbt__add--themed):hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+/* A soft sheen that sweeps across the button on hover. */
+.bundlebee-fbt__add:not(.bundlebee-fbt__add--themed)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+  transform: translateX(-120%);
+}
+
+.bundlebee-fbt__add:not(.bundlebee-fbt__add--themed):hover:not(:disabled)::after {
+  transform: translateX(120%);
+  transition: transform 0.7s ease;
+}
+
+.bundlebee-fbt__add:not(.bundlebee-fbt__add--themed).is-added {
+  background: #1a7f37;
+  animation: bb-pop 0.4s var(--bb-ease);
+}
+
+.bundlebee-fbt__add:disabled,
+.bundlebee-fbt__add-one:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.bundlebee-fbt__add:focus-visible,
+.bundlebee-fbt__add-one:focus-visible,
+.bundlebee-fbt__check input:focus-visible,
+.bundlebee-upsell__check:focus-visible {
+  outline: 2px solid var(--bb-primary);
+  outline-offset: 2px;
+}
+
+.bundlebee-fbt__status {
+  margin: 0;
+  color: #1a7f37;
+  font-size: 0.9em;
+}
+
+.bundlebee-fbt__status:not([hidden]) {
+  animation: bb-rise 0.3s var(--bb-ease) both;
+}
+
+.bundlebee-fbt__status.is-error {
+  color: #b42318;
+}
+
+/* ---- layouts ----
+   Classic: pictures joined by plus signs. When there is room for every card in one row it is a row;
+   otherwise it falls back to the stacked list, so it never wraps with a plus sign hanging at a line end.
+   data-count is how many cards there are, which decides how wide the row needs to be. */
+
+.bundlebee-fbt--classic .bundlebee-fbt__item::after {
+  display: none;
+}
+
+@container (min-width: 380px) {
+  .bundlebee-fbt--classic[data-set-size="2"] .bundlebee-fbt__items { flex-direction: row; gap: 30px; }
+  .bundlebee-fbt--classic[data-set-size="2"] .bundlebee-fbt__item { flex: 1 1 0; flex-direction: column; max-width: 200px; text-align: center; }
+  .bundlebee-fbt--classic[data-set-size="2"] .bundlebee-fbt__item:not(:last-child)::after { display: block; }
+}
+@container (min-width: 520px) {
+  .bundlebee-fbt--classic[data-set-size="3"] .bundlebee-fbt__items { flex-direction: row; gap: 30px; }
+  .bundlebee-fbt--classic[data-set-size="3"] .bundlebee-fbt__item { flex: 1 1 0; flex-direction: column; max-width: 200px; text-align: center; }
+  .bundlebee-fbt--classic[data-set-size="3"] .bundlebee-fbt__item:not(:last-child)::after { display: block; }
+}
+@container (min-width: 660px) {
+  .bundlebee-fbt--classic[data-set-size="4"] .bundlebee-fbt__items { flex-direction: row; gap: 30px; }
+  .bundlebee-fbt--classic[data-set-size="4"] .bundlebee-fbt__item { flex: 1 1 0; flex-direction: column; max-width: 200px; text-align: center; }
+  .bundlebee-fbt--classic[data-set-size="4"] .bundlebee-fbt__item:not(:last-child)::after { display: block; }
+}
+@container (min-width: 800px) {
+  .bundlebee-fbt--classic[data-set-size="5"] .bundlebee-fbt__items { flex-direction: row; gap: 30px; }
+  .bundlebee-fbt--classic[data-set-size="5"] .bundlebee-fbt__item { flex: 1 1 0; flex-direction: column; max-width: 200px; text-align: center; }
+  .bundlebee-fbt--classic[data-set-size="5"] .bundlebee-fbt__item:not(:last-child)::after { display: block; }
+}
+@container (min-width: 940px) {
+  .bundlebee-fbt--classic[data-set-size="6"] .bundlebee-fbt__items { flex-direction: row; gap: 30px; }
+  .bundlebee-fbt--classic[data-set-size="6"] .bundlebee-fbt__item { flex: 1 1 0; flex-direction: column; max-width: 200px; text-align: center; }
+  .bundlebee-fbt--classic[data-set-size="6"] .bundlebee-fbt__item:not(:last-child)::after { display: block; }
+}
+
+/* the plus sign between two classic cards */
+.bundlebee-fbt--classic .bundlebee-fbt__item:not(:last-child)::after {
+  content: "+";
+  position: absolute;
+  top: 50%;
+  right: -22px;
+  width: 14px;
+  margin-top: -14px;
+  color: var(--bb-primary);
+  font-size: 1.5em;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+
+/* Layout: classic and the one-row cards, in a card: picture on top, name, option, price. */
+.bundlebee-fbt--classic .bundlebee-fbt__check {
+  margin: 0;
+}
+
+/* Layout: compact, one tight line each, no pictures */
+.bundlebee-fbt--compact .bundlebee-fbt__image {
+  display: none;
+}
+
+.bundlebee-fbt--compact .bundlebee-fbt__items {
+  gap: 0;
+}
+
+.bundlebee-fbt--compact .bundlebee-fbt__item {
+  color: inherit;
+  padding: 6px 4px;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: transparent;
+}
+
+.bundlebee-fbt--compact .bundlebee-fbt__item:hover {
+  transform: none;
+  box-shadow: none;
+  background: var(--bb-soft);
+}
+
+/* Layout: grid cards, each with its own add button */
+.bundlebee-fbt--grid .bundlebee-fbt__items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.bundlebee-fbt--grid .bundlebee-fbt__item,
+.bundlebee-fbt--carousel .bundlebee-fbt__item {
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+}
+
+.bundlebee-fbt--grid .bundlebee-fbt__image,
+.bundlebee-fbt--carousel .bundlebee-fbt__image {
+  width: 100%;
+  height: 120px;
+}
+
+.bundlebee-fbt--grid .bundlebee-fbt__check,
+.bundlebee-fbt--carousel .bundlebee-fbt__check {
+  align-self: flex-start;
+}
+
+.bundlebee-fbt--grid .bundlebee-fbt__add-one,
+.bundlebee-fbt--carousel .bundlebee-fbt__add-one {
+  display: block;
+}
+
+.bundlebee-fbt--grid .is-main .bundlebee-fbt__add-one,
+.bundlebee-fbt--carousel .is-main .bundlebee-fbt__add-one {
+  display: none;
+}
+
+/* Layout: carousel, a row that scrolls sideways */
+.bundlebee-fbt--carousel .bundlebee-fbt__items {
+  flex-direction: row;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 4px 2px 10px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+
+.bundlebee-fbt--carousel .bundlebee-fbt__item {
+  flex: 0 0 170px;
+  scroll-snap-align: start;
+}
+
+/* ---- mix and match ---- */
+
+.bundlebee-mix__lead,
+.bundlebee-mix__progress {
+  margin: 0;
+  font-size: 0.9em;
+}
+
+.bundlebee-mix__progress {
+  color: var(--bb-primary);
+  font-weight: 600;
+  transition: color 0.3s ease;
+}
+
+.bundlebee-mix__progress.is-done {
+  color: #1a7f37;
+}
+
+/* ---- checkbox upsell ---- */
+
+.bundlebee-upsell {
+  color: var(--bb-ink);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1.5px dashed var(--bb-primary);
+  border-radius: var(--bb-radius);
+  background: var(--bb-soft);
+  cursor: pointer;
+  transition: background-color 0.25s ease, border-style 0.25s ease, box-shadow 0.25s ease, transform 0.2s var(--bb-ease);
+}
+
+.bundlebee-upsell:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(17, 24, 39, 0.08);
+}
+
+.bundlebee-upsell:has(:checked) {
+  border-style: solid;
+  background: #fff;
+  box-shadow: 0 6px 20px rgba(122, 61, 255, 0.18);
+  animation: bb-select 0.32s var(--bb-ease);
+}
+
+.bundlebee-upsell__check {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--bb-primary);
+  cursor: pointer;
+}
+
+.bundlebee-upsell__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bundlebee-upsell__label {
+  font-weight: 600;
+}
+
+.bundlebee-upsell__product {
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 0.85em;
+}
+
+/* ---- free gift bar (from the BundleBee app embed) ---- */
+
+.bundlebee-gift-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  overflow: hidden;
+  padding: 11px 16px;
+  background: #111827;
+  color: #fff;
+  font-size: 0.9em;
+  font-weight: 600;
+  text-align: center;
+  transition: background-color 0.4s ease;
+}
+
+.bundlebee-gift-bar--bottom {
+  bottom: 0;
+  animation: bb-from-bottom 0.5s var(--bb-ease) both;
+}
+
+.bundlebee-gift-bar--top {
+  top: 0;
+  animation: bb-from-top 0.5s var(--bb-ease) both;
+}
+
+.bundlebee-gift-bar.is-done {
+  background: #1a7f37;
+}
+
+/* how close the cart is to the gift */
+.bundlebee-gift-bar__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: rgba(255, 255, 255, 0.16);
+  transition: width 0.6s var(--bb-ease);
+}
+
+.bundlebee-gift-bar__text {
+  position: relative;
+}
+
+/* ---- motion ---- */
+
+@keyframes bb-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes bb-line {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes bb-select {
+  0% { transform: scale(0.985); }
+  60% { transform: scale(1.012); }
+  100% { transform: scale(1); }
+}
+
+@keyframes bb-pop {
+  0% { opacity: 0; transform: scale(0.6); }
+  70% { opacity: 1; transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+@keyframes bb-drop {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes bb-bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.14); color: var(--bb-primary); }
+  100% { transform: scale(1); }
+}
+
+@keyframes bb-reveal {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes bb-breathe {
+  0%, 100% { background-color: var(--bb-soft); }
+  50% { background-color: #fff; }
+}
+
+@keyframes bb-from-bottom {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+@keyframes bb-from-top {
+  from { transform: translateY(-100%); }
+  to { transform: none; }
+}
+
+@media (max-width: 520px) {
+  .bundlebee-offer__option {
+    padding: 12px 12px;
+  }
+}
+
+/* Anyone who asks their device for less motion gets none. */
+@media (prefers-reduced-motion: reduce) {
+  .bundlebee-offer,
+  .bundlebee-fbt,
+  .bundlebee-offer *,
+  .bundlebee-fbt *,
+  .bundlebee-upsell,
+  .bundlebee-gift-bar,
+  .bundlebee-gift-bar * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* A button wearing the theme's own button classes only needs to fill the width and keep clear of the list. */
+.bundlebee-fbt__add--themed {
+  width: 100%;
+  margin-top: 4px;
+}
+</style></head><body><div class="bx"><main class="bx-page"><header class="bx-head"><div><h1 class="bx-title">Dashboard</h1></div><div class="bx-actions"><button type="button" class="bx-btn bx-btn--ghost bx-btn--sm">Refresh</button></div></header><section class="bx-hero"><div class="bx-stack" style="gap:18px"><div><h1>Your offers are live</h1><p>Everything is set up. Create another offer, or watch how shoppers use the ones you have.</p></div><div class="bx-actions"><button type="button" class="bx-btn bx-btn--amber">Create offer</button><button type="button" class="bx-btn bx-btn--light">All offers</button></div></div><div class="bx-ring" role="img" aria-label="2 of 3 steps"><svg width="112" height="112" viewBox="0 0 112 112" aria-hidden="true"><circle class="bx-ring-track" cx="56" cy="56" r="48" fill="none" stroke-width="9"></circle><circle class="bx-ring-bar" cx="56" cy="56" r="48" fill="none" stroke-width="9" style="--len:301.59289474462014;--off:100.5309649148734"></circle></svg><div class="bx-ring-text">2/3<small>steps</small></div></div></section><div class="bx-notice bx-notice--warn" role="status"><span class="bx-notice-icon" aria-hidden="true">!</span><div class="bx-notice-body"><div><strong>1 offer needs attention</strong>A product in it is out of stock or deleted, so it shows less than you set up.</div><div class="bx-row"><button type="button" class="bx-btn bx-btn--sm">See which</button></div></div></div><div class="bx-spread"><h2 class="bx-h2">Results, last 30 days</h2><span class="bx-badge bx-badge--ok">Discount live</span></div><div class="bx-grid"><section class="bx-card bx-card--lift" style="--i:0"><div class="bx-stat"><span class="bx-stat-label">Orders with an offer</span><span class="bx-stat-value">0</span><span class="bx-stat-note">of 120 orders</span></div></section><section class="bx-card bx-card--lift" style="--i:1"><div class="bx-stat"><span class="bx-stat-label">Revenue from those orders</span><span class="bx-stat-value">$0</span></div></section><section class="bx-card bx-card--lift" style="--i:2"><div class="bx-stat"><span class="bx-stat-label">Discounts given</span><span class="bx-stat-value">$0</span></div></section><section class="bx-card bx-card--lift" style="--i:3"><div class="bx-stat"><span class="bx-stat-label">Average order value</span><span class="bx-stat-value">$0</span><span class="bx-stat-note"><span class="bx-trend-up">▲ +18%</span></span></div></section></div><section class="bx-card" style="--i:1"><h2>Your offers</h2><div class="bx-stack" style="gap:10px;margin-top:12px"><article class="bx-offer" style="--i:0"><span class="bx-offer-icon">📈</span><div class="bx-offer-main"><a class="bx-offer-title">Buy more, save more</a><span class="bx-offer-sum">Quantity breaks · 1 product · 2+ 10%</span></div><span class="bx-badge bx-badge--ok">Active</span><div class="bx-offer-actions"><button type="button" class="bx-btn bx-btn--ghost bx-btn--sm">Edit</button><button type="button" class="bx-btn bx-btn--ghost bx-btn--sm">Duplicate</button></div><button type="button" role="switch" aria-checked="true" aria-label="toggle" class="bx-switch"></button></article><article class="bx-offer" style="--i:1"><span class="bx-offer-icon">🎁</span><div class="bx-offer-main"><a class="bx-offer-title">Free gift</a><span class="bx-offer-sum">Gift · Free gift with any purchase</span><div class="bx-offer-warn">⚠ Gift Card is out of stock, so shoppers will not get the gift.</div></div><span class="bx-badge bx-badge--warn">Needs attention</span><div class="bx-offer-actions"><button type="button" class="bx-btn bx-btn--ghost bx-btn--sm">Edit</button><button type="button" class="bx-btn bx-btn--ghost bx-btn--sm">Duplicate</button></div><button type="button" role="switch" aria-checked="true" aria-label="toggle" class="bx-switch"></button></article><article class="bx-offer bx-offer--off" style="--i:2"><span class="bx-offer-icon">📦</span><div class="bx-offer-main"><a class="bx-offer-title">Complete the set</a><span class="bx-offer-sum">Fixed bundle · Main product + 2 more · 15% off</span></div><span class="bx-badge">Paused</span><div class="bx-offer-actions"><button type="button" class="bx-btn bx-btn--ghost bx-btn--sm">Edit</button><button type="button" class="bx-btn bx-btn--ghost bx-btn--sm">Duplicate</button></div><button type="button" role="switch" aria-checked="false" aria-label="toggle" class="bx-switch"></button></article></div></section><section class="bx-card" style="--i:2"><h2>Setup</h2><ol class="bx-steps" style="margin-top:12px"><li class="bx-step bx-step--done" style="--i:0"><span class="bx-step-mark">✓</span><div class="bx-step-body"><div class="bx-step-title">Create your first offer</div><div class="bx-step-detail">Done</div></div></li><li class="bx-step" style="--i:1"><span class="bx-step-mark">2</span><div class="bx-step-body"><div class="bx-step-title">Turn on BundleBee in your theme</div><div class="bx-step-detail">One switch</div></div><button type="button" class="bx-btn bx-btn--sm">Turn on</button></li></ol></section><div class="bx-tabs" role="group" aria-label="x"><button type="button" class="bx-tab" aria-pressed="true">All</button><button type="button" class="bx-tab" aria-pressed="false">Active</button></div><section class="bx-card" style="--i:0"><div class="bx-empty"><div class="bx-empty-art" aria-hidden="true">🐝</div><h2>Create your first offer</h2><p>Start from a template.</p><button type="button" class="bx-btn bx-btn--primary">Browse templates</button></div></section><div class="bx-stack"><div><div class="bx-tabs" role="group" aria-label="Templates to show"><button type="button" class="bx-tab" aria-pressed="true">Popular</button><button type="button" class="bx-tab" aria-pressed="false">All 14</button></div></div><div class="bx-grid" style="--min:320px"><section class="bx-card bx-card--lift bx-tpl" style="--i:0"><div class="bx-tpl-top"><div class="bx-row" style="margin-bottom:6px"><span class="bx-badge bx-badge--info bx-badge--plain">Quantity breaks</span></div><h2 style="font-size:18px">Volume discount</h2><p class="bx-muted" style="margin:4px 0 0">A better price the more a shopper buys: 2+ saves 10%, 4+ saves 20%.</p></div><div class="bx-tpl-stage"><div style="width:100%;max-width:340px;margin:0 auto;padding:14px;border:1px solid #E5E7EB;border-radius:14px;background:#fff;color:#111827;display:flex;flex-direction:column;gap:12px"><p style="margin:0;font-weight:700;font-size:17px">Buy more, save more</p><div style="display:flex;flex-direction:column;gap:10px"><label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#6d7175">Preview with each product priced at<input type="number" min="0" step="0.01" style="width:84px;padding:5px 7px;border:1px solid #c9cccf;border-radius:4px;font:inherit" value="20.00"/></label><div style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid #E5E7EB;border-radius:12px;background:#fff"><span aria-hidden="true" style="flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #9CA3AF;display:grid;place-items:center"></span><span style="flex:1;min-width:0"><span style="font-weight:600;display:block">1 pack</span><span style="font-size:12px;color:#6d7175">Standard price</span></span><span style="flex:none;text-align:right;font-weight:600">$20.00</span></div><div style="display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid #E5E7EB;border-radius:12px;background:#fff"><span aria-hidden="true" style="flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #9CA3AF;display:grid;place-items:center"></span><span style="flex:1;min-width:0"><span style="font-weight:600;display:block">2 pack</span><span style="font-size:12px;color:#6d7175">Buy 2 or more</span><span style="display:inline-block;margin-top:3px;padding:1px 9px;border-radius:999px;background:#7A3DFF;color:#fff;font-size:11px;font-weight:700">Save 10%</span></span><span style="flex:none;text-align:right;font-weight:600">$36.00<span style="display:block;font-weight:400;font-size:12px;color:rgba(0,0,0,0.45);text-decoration:line-through">$40.00</span></span></div><div style="display:flex;align-items:center;gap:12px;padding:11px 13px;border:2px solid #7A3DFF;border-radius:12px;background:#F3EEFF"><span aria-hidden="true" style="flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #7A3DFF;display:grid;place-items:center"><span style="width:9px;height:9px;border-radius:50%;background:#7A3DFF"></span></span><span style="flex:1;min-width:0"><span style="font-weight:600;display:block">4 pack<span style="margin-left:8px;padding:1px 8px;border-radius:6px;background:#111827;color:#fff;font-size:11px">Most popular</span></span><span style="font-size:12px;color:#6d7175">Buy 4 or more</span><span style="display:inline-block;margin-top:3px;padding:1px 9px;border-radius:999px;background:#7A3DFF;color:#fff;font-size:11px;font-weight:700">Save 20%</span></span><span style="flex:none;text-align:right;font-weight:600">$64.00<span style="display:block;font-weight:400;font-size:12px;color:rgba(0,0,0,0.45);text-decoration:line-through">$80.00</span></span></div></div><p style="margin:0;font-size:12px;color:#6d7175">This is only a preview. Quantity breaks apply automatically at checkout — there is no picker like this on your storefront; a shopper simply gets the best tier for how many they buy.</p></div><div style="padding:11px 14px;border-radius:10px;background:#F3F4F6;color:#6B7280;text-align:center;font-size:13px">Your theme&#x27;s Add to cart button</div></div></div><div class="bx-tpl-foot"><a class="bx-btn bx-btn--primary" href="/app/offers/new?template=volume" data-discover="true">Use this template →</a></div></section><section class="bx-card bx-card--lift bx-tpl" style="--i:1"><div class="bx-tpl-top"><div class="bx-row" style="margin-bottom:6px"><span class="bx-badge bx-badge--info bx-badge--plain">Buy X get Y</span></div><h2 style="font-size:18px">Buy 1, get 1 free</h2><p class="bx-muted" style="margin:4px 0 0">Every second item is free.</p></div><div class="bx-tpl-stage"><div style="display:flex;flex-direction:column;gap:10px"><label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#6d7175">Preview with each product priced at<input type="number" min="0" step="0.01" style="width:84px;padding:5px 7px;border:1px solid #c9cccf;border-radius:4px;font:inherit" value="20.00"/></label><div style="width:100%;max-width:340px;margin:0 auto;padding:14px;border:1px solid #E5E7EB;border-radius:14px;background:#fff;color:#111827;display:flex;flex-direction:column;gap:12px"><p style="margin:0;font-weight:700;font-size:17px">Buy 1, get 1 free</p><div style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid #E5E7EB;border-radius:12px;background:#fff"><span aria-hidden="true" style="flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #9CA3AF;display:grid;place-items:center"></span><span style="flex:1;min-width:0"><span style="font-weight:600;display:block">Buy 1</span><span style="font-size:12px;color:#6d7175">Standard price</span></span><span style="flex:none;text-align:right;font-weight:600">$20.00</span></div><div style="display:flex;align-items:center;gap:12px;padding:11px 13px;border:2px solid #7A3DFF;border-radius:12px;background:#F3EEFF"><span aria-hidden="true" style="flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #7A3DFF;display:grid;place-items:center"><span style="width:9px;height:9px;border-radius:50%;background:#7A3DFF"></span></span><span style="flex:1;min-width:0"><span style="font-weight:600;display:block">Buy 1, get 1 free</span><span style="display:inline-block;margin-top:3px;padding:1px 9px;border-radius:999px;background:#7A3DFF;color:#fff;font-size:11px;font-weight:700">Save $20.00</span></span><span style="flex:none;text-align:right;font-weight:600">$20.00<span style="display:block;font-weight:400;font-size:12px;color:rgba(0,0,0,0.45);text-decoration:line-through">$40.00</span></span></div></div><div style="padding:11px 14px;border-radius:10px;background:#F3F4F6;color:#6B7280;text-align:center;font-size:13px">Your theme&#x27;s Add to cart button</div></div></div></div><div class="bx-tpl-foot"><a class="bx-btn bx-btn--primary" href="/app/offers/new?template=bogo1" data-discover="true">Use this template →</a></div></section><section class="bx-card bx-card--lift bx-tpl" style="--i:2"><div class="bx-tpl-top"><div class="bx-row" style="margin-bottom:6px"><span class="bx-badge bx-badge--info bx-badge--plain">Fixed bundle</span></div><h2 style="font-size:18px">Complete the bundle</h2><p class="bx-muted" style="margin:4px 0 0">One main product, plus the products it&#x27;s sold with, at one bundle price.</p></div><div class="bx-tpl-stage"><div style="width:100%;max-width:340px;margin:0 auto;padding:14px;border:1px solid #E5E7EB;border-radius:14px;background:#fff;color:#111827;display:flex;flex-direction:column;gap:12px"><p style="margin:0;font-weight:700;font-size:17px">Complete the bundle</p><div style="display:flex;flex-direction:column;gap:10px"><label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#6d7175">Preview with each product priced at<input type="number" min="0" step="0.01" style="width:84px;padding:5px 7px;border:1px solid #c9cccf;border-radius:4px;font:inherit" value="20.00"/></label><div style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid #E5E7EB;border-radius:12px;background:#fff"><span aria-hidden="true" style="flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #9CA3AF;display:grid;place-items:center"></span><span style="flex:1;min-width:0"><span style="font-weight:600;display:block">Your product</span><span style="font-size:12px;color:#6d7175">Standard price</span></span><span style="flex:none;text-align:right;font-weight:600">$20.00</span></div><div style="display:flex;align-items:center;gap:12px;padding:11px 13px;border:2px solid #7A3DFF;border-radius:12px;background:#F3EEFF"><span aria-hidden="true" style="flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #7A3DFF;display:grid;place-items:center"><span style="width:9px;height:9px;border-radius:50%;background:#7A3DFF"></span></span><span style="flex:1;min-width:0"><span style="font-weight:600;display:block">Complete the bundle</span><span style="display:inline-block;margin-top:3px;padding:1px 9px;border-radius:999px;background:#7A3DFF;color:#fff;font-size:11px;font-weight:700">Save $6.00</span><span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px"><span style="display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;background:rgba(0,0,0,0.06);font-size:11px">Partner product</span></span></span><span style="flex:none;text-align:right;font-weight:600">$34.00<span style="display:block;font-weight:400;font-size:12px;color:rgba(0,0,0,0.45);text-decoration:line-through">$40.00</span></span></div></div><p style="margin:0;font-size:12px;color:#6d7175">This is what shows on Your product&#x27;s product page, with real product prices and pictures.</p></div><div style="padding:11px 14px;border-radius:10px;background:#F3F4F6;color:#6B7280;text-align:center;font-size:13px">Your theme&#x27;s Add to cart button</div></div></div><div class="bx-tpl-foot"><a class="bx-btn bx-btn--primary" href="/app/offers/new?template=complete" data-discover="true">Use this template →</a></div></section><section class="bx-card bx-card--lift bx-tpl" style="--i:3"><div class="bx-tpl-top"><div class="bx-row" style="margin-bottom:6px"><span class="bx-badge bx-badge--info bx-badge--plain">Frequently bought together</span></div><h2 style="font-size:18px">Frequently bought together</h2><p class="bx-muted" style="margin:4px 0 0">Suggest products with the one on the page, with a discount when all are bought.</p></div><div class="bx-tpl-stage"><div style="width:100%;max-width:340px;margin:0 auto;padding:14px;border:1px solid #E5E7EB;border-radius:14px;background:#fff;color:#111827;display:flex;flex-direction:column;gap:12px"><p style="margin:0;font-weight:700;font-size:17px">Frequently bought together</p><div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><span style="display:inline-flex;align-items:center;gap:8px"><span style="display:grid;justify-items:center;gap:4px;width:84px;text-align:center;font-size:11px"><span style="width:64px;height:64px;border-radius:10px;background:#F3F4F6;overflow:hidden;display:block"></span>Your product</span></span><span style="display:inline-flex;align-items:center;gap:8px"><strong aria-hidden="true">+</strong><span style="display:grid;justify-items:center;gap:4px;width:84px;text-align:center;font-size:11px"><span style="width:64px;height:64px;border-radius:10px;background:#F3F4F6;overflow:hidden;display:block"></span>Partner product</span></span><span style="display:inline-flex;align-items:center;gap:8px"><strong aria-hidden="true">+</strong><span style="display:grid;justify-items:center;gap:4px;width:84px;text-align:center;font-size:11px"><span style="width:64px;height:64px;border-radius:10px;background:#F3F4F6;overflow:hidden;display:block"></span>Another partner</span></span></div><div style="display:flex;align-items:baseline;gap:8px"><span>Total:</span><strong>$54.00</strong><s style="color:#6B7280;font-size:12px">$60.00</s><span style="padding:1px 8px;border-radius:999px;background:#7A3DFF;color:#fff;font-size:11px;font-weight:700">Save $6.00</span></div><div style="padding:11px 14px;border-radius:10px;background:#F3F4F6;color:#6B7280;text-align:center;font-size:13px">Your theme&#x27;s Add to cart button</div></div></div><div class="bx-tpl-foot"><a class="bx-btn bx-btn--primary" href="/app/offers/new?template=fbt" data-discover="true">Use this template →</a></div></section><section class="bx-card bx-card--lift bx-tpl" style="--i:4"><div class="bx-tpl-top"><div class="bx-row" style="margin-bottom:6px"><span class="bx-badge bx-badge--info bx-badge--plain">Free gift</span></div><h2 style="font-size:18px">Free gift with any order</h2><p class="bx-muted" style="margin:4px 0 0">A free product for every shopper who buys something. Nothing else to set up.</p></div><div class="bx-tpl-stage"><div style="width:100%;max-width:340px;margin:0 auto;padding:14px;border:1px solid #E5E7EB;border-radius:14px;background:#fff;color:#111827;display:flex;flex-direction:column;gap:12px"><p style="margin:0;font-weight:700;font-size:17px">Free gift</p><div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border:1.5px solid #7A3DFF;border-radius:12px;background:#F3EEFF"><span style="flex:1;min-width:0"><strong style="display:block">Free gift</strong><span style="font-size:12px;opacity:0.7">Added to your cart automatically with any purchase</span></span><span style="padding:2px 9px;border-radius:999px;background:#7A3DFF;color:#fff;font-size:11px;font-weight:700">FREE</span></div><div style="padding:8px 12px;border-radius:8px;background:#111827;color:#fff;font-size:13px;text-align:center;font-weight:600">Add anything to get a free Free gift</div><div style="padding:11px 14px;border-radius:10px;background:#F3F4F6;color:#6B7280;text-align:center;font-size:13px">Your theme&#x27;s Add to cart button</div></div></div><div class="bx-tpl-foot"><a class="bx-btn bx-btn--primary" href="/app/offers/new?template=gift-any" data-discover="true">Use this template →</a></div></section><section class="bx-card bx-card--lift bx-tpl" style="--i:5"><div class="bx-tpl-top"><div class="bx-row" style="margin-bottom:6px"><span class="bx-badge bx-badge--info bx-badge--plain">Checkbox upsell</span></div><h2 style="font-size:18px">Checkbox upsell</h2><p class="bx-muted" style="margin:4px 0 0">One tick adds a second product at a special price.</p></div><div class="bx-tpl-stage"><div style="width:100%;max-width:340px;margin:0 auto;padding:14px;border:1px solid #E5E7EB;border-radius:14px;background:#fff;color:#111827;display:flex;flex-direction:column;gap:12px"><p style="margin:0;font-weight:700;font-size:17px">Add-on</p><div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px dashed #7A3DFF;border-radius:12px;background:#F3EEFF"><input type="checkbox" readonly="" aria-label="Add this product" style="width:20px;height:20px"/><span style="flex:1"><strong style="display:block">Add this to your order</strong><span style="font-size:12px;color:#6B7280">Partner product</span></span><strong>$16.00</strong></div><div style="padding:11px 14px;border-radius:10px;background:#F3F4F6;color:#6B7280;text-align:center;font-size:13px">Your theme&#x27;s Add to cart button</div></div></div><div class="bx-tpl-foot"><a class="bx-btn bx-btn--primary" href="/app/offers/new?template=checkbox" data-discover="true">Use this template →</a></div></section></div></div></main></div></body></html>

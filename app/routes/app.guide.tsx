@@ -1,6 +1,7 @@
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useLoaderData, useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import { Badge, Button, Card, Page } from "../components/ui/ui";
 import { blockEditorLink, embedEditorLink, OFFERS_BLOCK_NAME } from "../lib/theme-links";
 import { authenticate } from "../shopify.server";
 
@@ -54,57 +55,60 @@ export default function Help() {
   const { embedLink, blockLink, supportEmail } = useLoaderData<typeof loader>();
 
   return (
-    <s-page heading="Help">
-      <s-section heading="Show your offers on your product pages">
-        <s-stack gap="base">
-          <s-paragraph>
-            Discounts apply in the cart and at checkout on their own. To show offers on your product pages, switch BundleBee on in your theme.
-            That is the only step: every offer appears next to your Add to cart button, and free gifts are added to the cart automatically.
-          </s-paragraph>
-          <s-stack direction="inline">
-            <s-button variant="primary" href={embedLink} target="_blank">
-              Turn on BundleBee in my theme
-            </s-button>
-          </s-stack>
-          <s-text color="subdued">Your theme editor opens with the switch ready. Press Save once.</s-text>
-        </s-stack>
-      </s-section>
+    <Page title="Help" subtitle="Everything to get your offers on your product pages, and answers when something looks off.">
+      <div className="bx-grid" style={{ ["--min" as string]: "340px" }}>
+        <Card index={0} lift>
+          <Badge tone="info" dot={false}>
+            Step 1 · Required
+          </Badge>
+          <h2 style={{ marginTop: 10 }}>Turn BundleBee on in your theme</h2>
+          <p className="bx-muted">
+            Discounts apply in the cart and at checkout on their own. This one switch shows offers next to your Add to cart button and adds free gifts to the cart automatically.
+          </p>
+          <div className="bx-row" style={{ marginTop: 16 }}>
+            <Button variant="primary" href={embedLink}>
+              Turn on BundleBee
+            </Button>
+            <span className="bx-muted">Press Save once in the theme editor.</span>
+          </div>
+        </Card>
+        <Card index={1} lift>
+          <Badge dot={false}>Step 2 · Optional</Badge>
+          <h2 style={{ marginTop: 10 }}>Choose where offers appear</h2>
+          <p className="bx-muted">
+            By default offers sit above Add to cart. To place them yourself, add the &quot;{OFFERS_BLOCK_NAME}&quot; block to your product page and drag it into position.
+          </p>
+          <div className="bx-row" style={{ marginTop: 16 }}>
+            <Button href={blockLink}>Add the block</Button>
+          </div>
+        </Card>
+      </div>
 
-      <s-section heading="Choose where offers appear (optional)">
-        <s-stack gap="base">
-          <s-paragraph>
-            By default offers appear above Add to cart. To place them exactly where you want, add the &quot;{OFFERS_BLOCK_NAME}&quot; block to your
-            product page and drag it into position.
-          </s-paragraph>
-          <s-stack direction="inline">
-            <s-button href={blockLink} target="_blank">
-              Add the block to my product page
-            </s-button>
-          </s-stack>
-        </s-stack>
-      </s-section>
-
-      <s-section heading="Questions and fixes">
-        <s-stack gap="base">
+      <Card index={2}>
+        <h2>Questions and fixes</h2>
+        <div style={{ marginTop: 8 }}>
           {FAQ.map((item) => (
-            <s-stack key={item.question} gap="small-300">
-              <s-text type="strong">{item.question}</s-text>
-              <s-text color="subdued">{item.answer}</s-text>
-            </s-stack>
+            <details className="bx-faq" key={item.question}>
+              <summary>{item.question}</summary>
+              <p>{item.answer}</p>
+            </details>
           ))}
-        </s-stack>
-      </s-section>
+        </div>
+      </Card>
 
-      <s-section heading="Still stuck?">
+      <Card index={3}>
+        <h2>Still stuck?</h2>
         {supportEmail ? (
-          <s-paragraph>
-            Email us at <s-link href={`mailto:${supportEmail}`}>{supportEmail}</s-link> with your store address and what you expected to see.
-          </s-paragraph>
+          <p className="bx-muted" style={{ margin: "4px 0 0" }}>
+            Email us at <a href={`mailto:${supportEmail}`}>{supportEmail}</a> with your store address and what you expected to see.
+          </p>
         ) : (
-          <s-paragraph>Contact the app&apos;s support from its page in the Shopify App Store.</s-paragraph>
+          <p className="bx-muted" style={{ margin: "4px 0 0" }}>
+            Contact the app&apos;s support from its page in the Shopify App Store.
+          </p>
         )}
-      </s-section>
-    </s-page>
+      </Card>
+    </Page>
   );
 }
 

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
-import { useFetcher, useLoaderData, useRouteError } from "react-router";
+import { Link, useFetcher, useLoaderData, useRouteError } from "react-router";
+import { Badge, Button, Card, ConfirmDialog, Empty, Notice, Page, stagger, Switch, Tabs } from "../components/ui/ui";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { newOfferId } from "../lib/offer-form";
 import { TYPE_LABEL } from "../lib/offer-templates";
@@ -100,6 +101,16 @@ function summary(offer: Offer): string {
   }
 }
 
+const ICON: Record<OfferType, string> = {
+  quantity: "📈",
+  bundle: "📦",
+  bogo: "➕",
+  mix_match: "🧩",
+  fbt: "🤝",
+  gift: "🎁",
+  checkbox_upsell: "✅",
+};
+
 export default function Offers() {
   const { offers, warnings, initialType } = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
@@ -109,8 +120,7 @@ export default function Offers() {
   const [query, setQuery] = useState("");
   const [type, setType] = useState<TypeFilter>(initialType);
   const [status, setStatus] = useState<StatusFilter>("all");
-  const [selected, setSelected] = useState<string[]>([]);
-  const [toDelete, setToDelete] = useState<string[]>([]);
+  const [toDelete, setToDelete] = useState<Offer | null>(null);
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -127,185 +137,137 @@ export default function Offers() {
     form.set("intent", intent);
     ids.forEach((id) => form.append("id", id));
     fetcher.submit(form, { method: "POST" });
-    setSelected([]);
   };
 
-  const toggle = (id: string, on: boolean) => setSelected((current) => (on ? [...current, id] : current.filter((item) => item !== id)));
-  const allVisibleSelected = visible.length > 0 && visible.every((offer) => selected.includes(offer.id));
+  // An offer flipped in this session shows its new state at once, before the save comes back.
+  const pending = busy ? String(fetcher.formData?.get("intent") ?? "") : "";
+  const pendingIds = busy ? fetcher.formData?.getAll("id").map(String) ?? [] : [];
+  const stateOf = (offer: Offer) => {
+    if (!pendingIds.includes(offer.id)) return offer.enabled;
+    if (pending === "activate") return true;
+    if (pending === "pause") return false;
+    return offer.enabled;
+  };
 
   if (offers.length === 0) {
     return (
-      <s-page heading="Offers">
-        <s-button slot="primary-action" variant="primary" href="/app/templates">
-          Create offer
-        </s-button>
-        <s-section>
-          <s-empty-state heading="Create your first offer" >
-            <s-paragraph>
-              Start from a template: quantity breaks (&quot;buy 3, save 15%&quot;) or a bundle (&quot;complete the
-              set&quot;). Discounts apply in the cart and at checkout.
-            </s-paragraph>
-            <s-button slot="primary-action" variant="primary" href="/app/templates">
-              Browse templates
-            </s-button>
-          </s-empty-state>
-        </s-section>
-      </s-page>
+      <Page title="Offers" actions={<Button variant="primary" to="/app/templates">Create offer</Button>}>
+        <Card>
+          <Empty
+            art="🐝"
+            title="Create your first offer"
+            action={
+              <Button variant="primary" to="/app/templates">
+                Browse templates
+              </Button>
+            }
+          >
+            Start from a template: quantity breaks (&quot;buy 3, save 15%&quot;), a bundle (&quot;complete the set&quot;) or a free gift. Discounts apply in the cart and at checkout.
+          </Empty>
+        </Card>
+      </Page>
     );
   }
 
   return (
-    <s-page heading="Offers">
-      <s-button slot="primary-action" variant="primary" href="/app/templates">
-        Create offer
-      </s-button>
-
-      {error && <s-banner tone="critical" heading="Could not save">{error}</s-banner>}
-
-      <s-section padding="none">
-        <s-table loading={busy}>
-          <s-stack slot="filters" direction="inline" gap="small-200" alignItems="center">
-              <s-search-field
-                label="Search offers"
-                labelAccessibilityVisibility="exclusive"
-                placeholder="Search offers"
-                value={query}
-                onInput={(event) => setQuery(event.currentTarget.value)}
-              />
-              <s-select
-                label="Type"
-                labelAccessibilityVisibility="exclusive"
-                value={type}
-                onChange={(event) => setType(event.currentTarget.value as TypeFilter)}
-              >
-                <s-option value="all">All types</s-option>
-                {Object.entries(TYPE_LABEL).map(([value, label]) => (
-                  <s-option key={value} value={value}>
-                    {label}
-                  </s-option>
-                ))}
-              </s-select>
-              <s-select
-                label="Status"
-                labelAccessibilityVisibility="exclusive"
-                value={status}
-                onChange={(event) => setStatus(event.currentTarget.value as StatusFilter)}
-              >
-                <s-option value="all">All statuses</s-option>
-                <s-option value="active">Active</s-option>
-                <s-option value="paused">Paused</s-option>
-              </s-select>
-            </s-stack>
-          <s-table-header-row>
-            <s-table-header>
-              <s-checkbox
-                label="Select all offers"
-                labelAccessibilityVisibility="exclusive"
-                checked={allVisibleSelected}
-                onChange={(event) => setSelected(event.currentTarget.checked ? visible.map((offer) => offer.id) : [])}
-              />
-            </s-table-header>
-            <s-table-header listSlot="primary">Offer</s-table-header>
-            <s-table-header>Type</s-table-header>
-            <s-table-header>Status</s-table-header>
-            <s-table-header>Actions</s-table-header>
-          </s-table-header-row>
-          <s-table-body>
-            {visible.map((offer) => (
-              <s-table-row key={offer.id}>
-                <s-table-cell>
-                  <s-checkbox
-                    label={`Select ${offer.title}`}
-                    labelAccessibilityVisibility="exclusive"
-                    checked={selected.includes(offer.id)}
-                    onChange={(event) => toggle(offer.id, event.currentTarget.checked)}
-                  />
-                </s-table-cell>
-                <s-table-cell>
-                  <s-stack gap="small-300">
-                    <s-link href={`/app/offers/${offer.id}`}>{offer.title}</s-link>
-                    <s-text color="subdued">{summary(offer)}</s-text>
-                    {warnings[offer.id]?.map((warning) => (
-                      <s-text key={warning} tone="warning">
-                        ⚠ {warning}
-                      </s-text>
-                    ))}
-                  </s-stack>
-                </s-table-cell>
-                <s-table-cell>
-                  <s-badge>{TYPE_LABEL[offer.type]}</s-badge>
-                </s-table-cell>
-                <s-table-cell>
-                  <s-badge tone={offer.enabled ? "success" : "neutral"}>{offer.enabled ? "Active" : "Paused"}</s-badge>
-                </s-table-cell>
-                <s-table-cell>
-                  <s-stack direction="inline" gap="small-200">
-                    <s-button variant="tertiary" disabled={busy} onClick={() => run(offer.enabled ? "pause" : "activate", [offer.id])}>
-                      {offer.enabled ? "Pause" : "Activate"}
-                    </s-button>
-                    <s-button variant="tertiary" disabled={busy} onClick={() => run("duplicate", [offer.id])}>
-                      Duplicate
-                    </s-button>
-                    <s-button
-                      variant="tertiary"
-                      tone="critical"
-                      disabled={busy}
-                      commandFor="delete-offers"
-                      command="--show"
-                      onClick={() => setToDelete([offer.id])}
-                    >
-                      Delete
-                    </s-button>
-                  </s-stack>
-                </s-table-cell>
-              </s-table-row>
-            ))}
-          </s-table-body>
-        </s-table>
-        {visible.length === 0 && (
-          <s-box padding="large">
-            <s-text color="subdued">No offers match these filters.</s-text>
-          </s-box>
-        )}
-      </s-section>
-
-      {selected.length > 0 && (
-        <s-section>
-          <s-stack direction="inline" gap="small-200" alignItems="center">
-            <s-text type="strong">{selected.length} selected</s-text>
-            <s-button disabled={busy} onClick={() => run("activate", selected)}>
-              Activate
-            </s-button>
-            <s-button disabled={busy} onClick={() => run("pause", selected)}>
-              Pause
-            </s-button>
-            <s-button tone="critical" disabled={busy} commandFor="delete-offers" command="--show" onClick={() => setToDelete(selected)}>
-              Delete
-            </s-button>
-          </s-stack>
-        </s-section>
+    <Page
+      title="Offers"
+      subtitle={`${offers.filter((offer) => offer.enabled).length} active of ${offers.length}`}
+      actions={
+        <Button variant="primary" to="/app/templates">
+          Create offer
+        </Button>
+      }
+    >
+      {error && (
+        <Notice tone="bad" title="Could not save">
+          {error}
+        </Notice>
       )}
 
-      <s-modal id="delete-offers" heading={toDelete.length > 1 ? `Delete ${toDelete.length} offers?` : "Delete this offer?"}>
-        <s-text>
-          {toDelete.length > 1 ? "These offers" : "This offer"} will stop applying in your store right away. This
-          can&apos;t be undone.
-        </s-text>
-        <s-button slot="secondary-actions" commandFor="delete-offers" command="--hide">
-          Cancel
-        </s-button>
-        <s-button
-          slot="primary-action"
-          variant="primary"
-          tone="critical"
-          commandFor="delete-offers"
-          command="--hide"
-          onClick={() => run("delete", toDelete)}
-        >
-          Delete
-        </s-button>
-      </s-modal>
-    </s-page>
+      <div className="bx-spread">
+        <div className="bx-row">
+          <input className="bx-input" type="search" placeholder="Search offers" aria-label="Search offers" value={query} onChange={(event) => setQuery(event.currentTarget.value)} />
+          <select className="bx-input" aria-label="Type" value={type} onChange={(event) => setType(event.currentTarget.value as TypeFilter)} style={{ minWidth: 0 }}>
+            <option value="all">All types</option>
+            {Object.entries(TYPE_LABEL).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <Tabs
+          label="Status"
+          value={status}
+          onChange={setStatus}
+          options={[
+            { value: "all", label: "All" },
+            { value: "active", label: "Active" },
+            { value: "paused", label: "Paused" },
+          ]}
+        />
+      </div>
+
+      <div className="bx-stack" style={{ gap: 12 }}>
+        {visible.map((offer, index) => {
+          const on = stateOf(offer);
+          return (
+            <article key={offer.id} className={`bx-offer${on ? "" : " bx-offer--off"}`} style={stagger(Math.min(index, 10))}>
+              <span className="bx-offer-icon" aria-hidden="true">
+                {ICON[offer.type]}
+              </span>
+              <div className="bx-offer-main">
+                <Link className="bx-offer-title" to={`/app/offers/${offer.id}`}>
+                  {offer.title}
+                </Link>
+                <span className="bx-offer-sum">
+                  {TYPE_LABEL[offer.type]} · {summary(offer)}
+                </span>
+                {warnings[offer.id]?.map((warning) => (
+                  <div className="bx-offer-warn" key={warning}>
+                    ⚠ {warning}
+                  </div>
+                ))}
+              </div>
+              <Badge tone={warnings[offer.id] ? "warn" : on ? "ok" : "plain"}>{warnings[offer.id] ? "Needs attention" : on ? "Active" : "Paused"}</Badge>
+              <div className="bx-offer-actions">
+                <Button variant="ghost" small disabled={busy} to={`/app/offers/${offer.id}`}>
+                  Edit
+                </Button>
+                <Button variant="ghost" small disabled={busy} onClick={() => run("duplicate", [offer.id])}>
+                  Duplicate
+                </Button>
+                <Button variant="ghost" small disabled={busy} onClick={() => setToDelete(offer)}>
+                  Delete
+                </Button>
+              </div>
+              <Switch checked={on} disabled={busy} label={`${on ? "Pause" : "Activate"} ${offer.title}`} onChange={(next) => run(next ? "activate" : "pause", [offer.id])} />
+            </article>
+          );
+        })}
+        {visible.length === 0 && (
+          <Card>
+            <Empty art="🔎" title="No offers match">
+              Try a different search or clear the filters.
+            </Empty>
+          </Card>
+        )}
+      </div>
+
+      <ConfirmDialog
+        open={toDelete !== null}
+        title="Delete this offer?"
+        confirm="Delete offer"
+        onCancel={() => setToDelete(null)}
+        onConfirm={() => {
+          if (toDelete) run("delete", [toDelete.id]);
+          setToDelete(null);
+        }}
+      >
+        {toDelete ? `"${toDelete.title}"` : "This offer"} will stop applying in your store right away. This can&apos;t be undone.
+      </ConfirmDialog>
+    </Page>
   );
 }
 

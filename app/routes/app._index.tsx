@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
-import { useFetcher, useLoaderData, useRevalidator, useRouteError } from "react-router";
+import { Link, useFetcher, useLoaderData, useRevalidator, useRouteError } from "react-router";
+import { Badge, Button, Card, Notice, Page, Ring, Stat, stagger } from "../components/ui/ui";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import type { Analytics } from "../lib/analytics";
 import { TYPE_LABEL } from "../lib/offer-templates";
@@ -72,17 +73,11 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   };
 };
 
-const STEP_BADGE: Record<StepStatus, { tone: "success" | "caution" | "neutral"; label: string }> = {
-  done: { tone: "success", label: "Done" },
-  todo: { tone: "caution", label: "To do" },
-  unknown: { tone: "neutral", label: "Can't check" },
-};
-
 const DISCOUNT_BADGE = {
-  ACTIVE: { tone: "success", label: "Live" },
-  SCHEDULED: { tone: "caution", label: "Scheduled" },
-  EXPIRED: { tone: "critical", label: "Expired" },
-  MISSING: { tone: "neutral", label: "Not created yet" },
+  ACTIVE: { tone: "ok", label: "Discount live" },
+  SCHEDULED: { tone: "warn", label: "Discount scheduled" },
+  EXPIRED: { tone: "bad", label: "Discount expired" },
+  MISSING: { tone: "plain", label: "Discount not created yet" },
 } as const;
 
 function formatMoney(amount: number | null, currency: string | null): string {
@@ -95,7 +90,7 @@ function formatMoney(amount: number | null, currency: string | null): string {
   }
 }
 
-function LiveIndicator() {
+function RefreshButton() {
   const revalidator = useRevalidator();
   useEffect(() => {
     const refresh = () => {
@@ -107,63 +102,81 @@ function LiveIndicator() {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-    // The revalidator object changes identity as it moves between idle and loading; re-subscribing
-    // on every change would reset the timer, and only its revalidate function is used.
+    // Only revalidate is used, and its identity changes between idle and loading: do not restart the timer.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <s-button variant="tertiary" loading={revalidator.state === "loading" ? true : undefined} onClick={() => revalidator.revalidate()}>
+    <Button variant="ghost" small loading={revalidator.state === "loading"} onClick={() => revalidator.revalidate()}>
       Refresh
-    </s-button>
+    </Button>
   );
 }
 
-function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
+function Skeletons() {
   return (
-    <s-box padding="base" borderWidth="base" borderRadius="base">
-      <s-stack gap="small-300">
-        <s-text color="subdued">{label}</s-text>
-        <s-heading>{value}</s-heading>
-        {note && <s-text color="subdued">{note}</s-text>}
-      </s-stack>
-    </s-box>
+    <div className="bx-grid" aria-busy="true" aria-label="Loading order numbers">
+      {[0, 1, 2, 3].map((n) => (
+        <Card key={n} index={n}>
+          <div className="bx-skel" style={{ height: 14, width: "55%" }} />
+          <div className="bx-skel" style={{ height: 32, width: "70%", marginTop: 12 }} />
+        </Card>
+      ))}
+    </div>
   );
 }
 
 function OrderNumbers({ analytics, currency, sampled, days }: { analytics: Analytics; currency: string | null; sampled: boolean; days: number }) {
   const lift = analytics.liftPercent;
+  const money = (value: number) => formatMoney(value, currency);
   return (
-    <s-stack gap="base">
-      <s-grid gridTemplateColumns="repeat(auto-fit, minmax(190px, 1fr))" gap="base">
-        <Stat label="Orders with an offer" value={String(analytics.ordersWithOffers)} note={`of ${analytics.orders} orders`} />
-        <Stat label="Revenue from those orders" value={formatMoney(analytics.revenueWithOffers, currency)} />
-        <Stat label="Discounts given" value={formatMoney(analytics.discountGiven, currency)} />
+    <div className="bx-stack">
+      <div className="bx-grid">
+        <Stat index={0} label="Orders with an offer" value={analytics.ordersWithOffers} note={`of ${analytics.orders} orders`} />
+        <Stat index={1} label="Revenue from those orders" value={analytics.revenueWithOffers ?? 0} format={money} />
+        <Stat index={2} label="Discounts given" value={analytics.discountGiven ?? 0} format={money} />
         <Stat
+          index={3}
           label="Average order value"
-          value={formatMoney(analytics.aovWith, currency)}
-          note={lift === null ? "No orders without an offer to compare" : `${lift >= 0 ? "+" : ""}${lift}% vs ${formatMoney(analytics.aovWithout, currency)} without`}
+          value={analytics.aovWith ?? 0}
+          format={money}
+          note={
+            lift === null ? (
+              "No orders without an offer to compare"
+            ) : (
+              <>
+                <span className={lift >= 0 ? "bx-trend-up" : undefined}>
+                  {lift >= 0 ? "▲ +" : "▼ "}
+                  {lift}%
+                </span>{" "}
+                vs {formatMoney(analytics.aovWithout, currency)} without
+              </>
+            )
+          }
         />
-      </s-grid>
-      {sampled && <s-text color="subdued">Based on the newest orders from the last {days} days.</s-text>}
+      </div>
+      {sampled && <span className="bx-muted">Based on the newest orders from the last {days} days.</span>}
       {analytics.topOffers.length > 0 && (
-        <s-table>
-          <s-table-header-row>
-            <s-table-header listSlot="primary">Top offers</s-table-header>
-            <s-table-header>Orders</s-table-header>
-            <s-table-header>Discount given</s-table-header>
-          </s-table-header-row>
-          <s-table-body>
-            {analytics.topOffers.map((offer) => (
-              <s-table-row key={offer.offerId ?? "other"}>
-                <s-table-cell>{offer.offerId ? <s-link href={`/app/offers/${offer.offerId}`}>{offer.title}</s-link> : offer.title}</s-table-cell>
-                <s-table-cell>{offer.orders}</s-table-cell>
-                <s-table-cell>{formatMoney(offer.discount, currency)}</s-table-cell>
-              </s-table-row>
+        <Card index={4}>
+          <h2>Top offers</h2>
+          <div className="bx-stack" style={{ gap: 8, marginTop: 12 }}>
+            {analytics.topOffers.map((offer, index) => (
+              <div className="bx-spread" key={offer.offerId ?? "other"} style={stagger(index)}>
+                {offer.offerId ? (
+                  <Link to={`/app/offers/${offer.offerId}`} style={{ fontWeight: 700, color: "inherit" }}>
+                    {offer.title}
+                  </Link>
+                ) : (
+                  <strong>{offer.title}</strong>
+                )}
+                <span className="bx-muted">
+                  {offer.orders} orders · {formatMoney(offer.discount, currency)} off
+                </span>
+              </div>
             ))}
-          </s-table-body>
-        </s-table>
+          </div>
+        </Card>
       )}
-    </s-stack>
+    </div>
   );
 }
 
@@ -183,29 +196,43 @@ function Results({ reviewUrl }: { reviewUrl: string | null }) {
   }, []);
 
   if (!fetcher.data) {
-    return <s-text color="subdued">{fetcher.state === "idle" && started ? "Could not load order numbers." : "Loading order numbers…"}</s-text>;
+    return fetcher.state === "idle" && started ? <span className="bx-muted">Could not load order numbers.</span> : <Skeletons />;
   }
   const { result } = fetcher.data;
   if (!result) {
     return (
-      <s-banner tone="warning" heading="Approve order access to see results">
+      <Notice tone="warn" title="Approve order access to see results">
         BundleBee shows how your offers perform from your recent orders. Reopen the app and approve the updated permissions to turn this on.
-      </s-banner>
+      </Notice>
     );
   }
-  if (result.analytics.orders === 0) return <s-text color="subdued">No orders in the last {result.days} days yet.</s-text>;
+  if (result.analytics.orders === 0) {
+    return (
+      <Card>
+        <span className="bx-muted">No orders in the last {result.days} days yet. Results appear here as soon as shoppers use an offer.</span>
+      </Card>
+    );
+  }
   if (result.analytics.ordersWithOffers === 0) {
-    return <s-text color="subdued">{`None of the ${result.analytics.orders} orders in the last ${result.days} days used an offer yet.`}</s-text>;
+    return (
+      <Card>
+        <span className="bx-muted">{`None of the ${result.analytics.orders} orders in the last ${result.days} days used an offer yet.`}</span>
+      </Card>
+    );
   }
   return (
-    <s-stack gap="base">
+    <div className="bx-stack">
       <OrderNumbers analytics={result.analytics} currency={result.currency} sampled={result.sampled} days={result.days} />
       {reviewUrl && (
-        <s-text color="subdued">
-          Glad your offers are working? <s-link href={reviewUrl} target="_blank">Leave a review</s-link> so other merchants can find BundleBee.
-        </s-text>
+        <span className="bx-muted">
+          Glad your offers are working?{" "}
+          <a href={reviewUrl} target="_blank" rel="noopener noreferrer">
+            Leave a review
+          </a>{" "}
+          so other merchants can find BundleBee.
+        </span>
       )}
-    </s-stack>
+    </div>
   );
 }
 
@@ -216,124 +243,148 @@ export default function Dashboard() {
   const atLimit = data.plan && data.plan.limit !== null && data.plan.used >= data.plan.limit;
 
   return (
-    <s-page heading="Dashboard">
-      <s-button slot="primary-action" variant="primary" href="/app/templates">
-        Create offer
-      </s-button>
-      <s-button slot="secondary-actions" href="/app/offers">
-        All offers
-      </s-button>
+    <Page title="Dashboard" actions={<RefreshButton />}>
+      <section className="bx-hero">
+        <div className="bx-stack" style={{ gap: 18 }}>
+          <div>
+            <h1>{allDone ? "Your offers are live" : "Let us get BundleBee running"}</h1>
+            <p>
+              {allDone
+                ? "Everything is set up. Create another offer, or watch how shoppers use the ones you have."
+                : "Three quick steps and your offers show on your product pages and apply at checkout."}
+            </p>
+          </div>
+          <div className="bx-actions">
+            <Button variant="amber" to="/app/templates">
+              Create offer
+            </Button>
+            <Button variant="light" to="/app/offers">
+              All offers
+            </Button>
+          </div>
+        </div>
+        <Ring done={data.progress.done} total={data.progress.total} caption="steps" />
+      </section>
 
       {data.discount.hasErrors && (
-        <s-banner tone="critical" heading="Shopify reported an error running your discount">
-          Your offers may not be applying at checkout. Open an offer and save it again to rebuild the discount; if this keeps happening, check
-          Discounts in your Shopify admin.
-        </s-banner>
+        <Notice tone="bad" title="Shopify reported an error running your discount">
+          Your offers may not be applying at checkout. Open an offer and save it again to rebuild the discount; if this keeps happening, check Discounts in your Shopify admin.
+        </Notice>
       )}
       {!data.themesReadable && (
-        <s-banner tone="warning" heading="Approve the theme permission">
-          BundleBee checks whether its blocks are on your product page. Reopen the app and approve the updated permissions to turn this on.
-        </s-banner>
+        <Notice tone="warn" title="Approve the theme permission">
+          BundleBee checks whether it is switched on in your theme. Reopen the app and approve the updated permissions to turn this on.
+        </Notice>
       )}
       {data.embedLink && (
-        <s-banner tone="warning" heading="Your offers are not showing on your product pages yet">
-          <s-stack gap="small-200">
-            <s-text>Turn on BundleBee in your theme. It is one switch, and offers appear on their own.</s-text>
-            <s-stack direction="inline">
-              <s-button variant="primary" href={data.embedLink} target="_blank">
-                Turn on BundleBee
-              </s-button>
-            </s-stack>
-          </s-stack>
-        </s-banner>
+        <Notice
+          tone="warn"
+          title="Your offers are not showing on your product pages yet"
+          action={
+            <Button variant="primary" href={data.embedLink}>
+              Turn on BundleBee
+            </Button>
+          }
+        >
+          Turn on BundleBee in your theme. It is one switch, and offers appear on their own.
+        </Notice>
       )}
       {data.needAttention > 0 && (
-        <s-banner tone="warning" heading={`${data.needAttention} ${data.needAttention === 1 ? "offer needs" : "offers need"} attention`}>
-          A product in {data.needAttention === 1 ? "it is" : "them is"} out of stock or deleted, so {data.needAttention === 1 ? "it shows" : "they show"} less than you set up.{" "}
-          <s-link href="/app/offers">See which</s-link>
-        </s-banner>
+        <Notice
+          tone="warn"
+          title={`${data.needAttention} ${data.needAttention === 1 ? "offer needs" : "offers need"} attention`}
+          action={
+            <Button to="/app/offers" small>
+              See which
+            </Button>
+          }
+        >
+          A product in {data.needAttention === 1 ? "it is" : "them is"} out of stock or deleted, so {data.needAttention === 1 ? "it shows" : "they show"} less than you set up.
+        </Notice>
       )}
       {atLimit && data.plan && (
-        <s-banner tone="info" heading={`You are using all ${data.plan.limit} offers on the ${data.plan.name} plan`}>
-          <s-link href="/app/plans">See plans</s-link> to run more offers at once.
-        </s-banner>
+        <Notice
+          tone="info"
+          title={`You are using all ${data.plan.limit} offers on the ${data.plan.name} plan`}
+          action={
+            <Button to="/app/plans" small>
+              See plans
+            </Button>
+          }
+        >
+          Upgrade to run more offers at once.
+        </Notice>
       )}
 
-      <s-section heading="Results, last 30 days">
-        <Results reviewUrl={data.reviewUrl} />
-      </s-section>
+      <div className="bx-spread">
+        <h2 className="bx-h2">Results, last 30 days</h2>
+        <Badge tone={discountBadge.tone}>{discountBadge.label}</Badge>
+      </div>
+      <Results reviewUrl={data.reviewUrl} />
 
       {data.recent.length > 0 && (
-        <s-section heading="Your offers">
-          <s-stack gap="small-300">
-            {data.recent.map((offer) => (
-              <s-box key={offer.id} padding="small-200" borderWidth="base" borderRadius="base">
-                <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="base">
-                  <s-stack direction="inline" gap="small-200" alignItems="center">
-                    <s-badge tone={offer.warned ? "warning" : offer.enabled ? "success" : "neutral"}>{offer.warned ? "Needs attention" : offer.enabled ? "Active" : "Paused"}</s-badge>
-                    <s-link href={`/app/offers/${offer.id}`}>{offer.title}</s-link>
-                  </s-stack>
-                  <s-text color="subdued">{offer.type}</s-text>
-                </s-stack>
-              </s-box>
+        <Card index={1}>
+          <div className="bx-spread" style={{ marginBottom: 12 }}>
+            <h2>Your offers</h2>
+            <Button variant="ghost" small to="/app/offers">
+              {data.totalOffers > data.recent.length ? `See all ${data.totalOffers}` : "Manage"} →
+            </Button>
+          </div>
+          <div className="bx-stack" style={{ gap: 10 }}>
+            {data.recent.map((offer, index) => (
+              <div key={offer.id} className={`bx-offer${offer.enabled ? "" : " bx-offer--off"}`} style={stagger(index)}>
+                <div className="bx-offer-main">
+                  <Link className="bx-offer-title" to={`/app/offers/${offer.id}`}>
+                    {offer.title}
+                  </Link>
+                  <span className="bx-offer-sum">{offer.type}</span>
+                </div>
+                <Badge tone={offer.warned ? "warn" : offer.enabled ? "ok" : "plain"}>{offer.warned ? "Needs attention" : offer.enabled ? "Active" : "Paused"}</Badge>
+              </div>
             ))}
-            <s-stack direction="inline">
-              <s-link href="/app/offers">{data.totalOffers > data.recent.length ? `See all ${data.totalOffers} offers` : "Manage offers"}</s-link>
-            </s-stack>
-          </s-stack>
-        </s-section>
+          </div>
+        </Card>
       )}
 
-      <s-section>
-        <s-stack gap="base">
-          <s-stack direction="inline" justifyContent="space-between" alignItems="center">
-            <s-heading>{allDone ? "You're all set" : "Get BundleBee running"}</s-heading>
-            <s-stack direction="inline" gap="small-200" alignItems="center">
-              <s-badge tone={discountBadge.tone}>Discount: {discountBadge.label}</s-badge>
-              <LiveIndicator />
-            </s-stack>
-          </s-stack>
-          <s-stack gap="small-200">
-            <progress value={data.progress.done} max={data.progress.total} aria-label={`Setup progress: ${data.progress.done} of ${data.progress.total} steps done`} style={{ width: "100%", height: 8 }} />
-            <s-text color="subdued">
-              {data.progress.done} of {data.progress.total} steps done
-            </s-text>
-          </s-stack>
-          <s-stack gap="small-300">
-            {data.steps.map((step) => {
-              const badge = STEP_BADGE[step.status];
-              return (
-                <s-box key={step.id} padding="base" borderWidth="base" borderRadius="base">
-                  <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="base">
-                    <s-stack gap="small-300">
-                      <s-stack direction="inline" gap="small-200" alignItems="center">
-                        <s-badge tone={badge.tone}>{badge.label}</s-badge>
-                        <s-text type="strong">{step.title}</s-text>
-                      </s-stack>
-                      <s-text color="subdued">{step.detail}</s-text>
-                    </s-stack>
-                    {step.status !== "done" && (
-                      <s-button href={step.href} target={step.external ? "_blank" : undefined}>
-                        {step.action}
-                      </s-button>
-                    )}
-                  </s-stack>
-                </s-box>
-              );
-            })}
-          </s-stack>
-        </s-stack>
-      </s-section>
+      {!allDone && (
+        <Card index={2}>
+          <h2>Setup</h2>
+          <p className="bx-muted" style={{ margin: "0 0 14px" }}>
+            {data.progress.done} of {data.progress.total} steps done
+          </p>
+          <ol className="bx-steps">
+            {data.steps.map((step, index) => (
+              <li key={step.id} className={`bx-step${step.status === "done" ? " bx-step--done" : ""}`} style={stagger(index)}>
+                <span className="bx-step-mark" aria-hidden="true">
+                  {step.status === "done" ? "✓" : index + 1}
+                </span>
+                <div className="bx-step-body">
+                  <div className="bx-step-title">{step.title}</div>
+                  <div className="bx-step-detail">{step.detail}</div>
+                </div>
+                {step.status !== "done" &&
+                  (step.external ? (
+                    <Button href={step.href} small>
+                      {step.action}
+                    </Button>
+                  ) : (
+                    <Button to={step.href} small>
+                      {step.action}
+                    </Button>
+                  ))}
+              </li>
+            ))}
+          </ol>
+        </Card>
+      )}
 
       {data.plan && (
-        <s-section>
-          <s-text color="subdued">
-            {data.plan.name} plan: {data.plan.used}
-            {data.plan.limit === null ? " offers on" : ` of ${data.plan.limit} offers on`} · <s-link href="/app/plans">Plans</s-link>
-          </s-text>
-        </s-section>
+        <span className="bx-muted">
+          {data.plan.name} plan: {data.plan.used}
+          {data.plan.limit === null ? " offers on" : ` of ${data.plan.limit} offers on`} · <Link to="/app/plans">Plans</Link>
+        </span>
       )}
-    </s-page>
+    </Page>
   );
 }
 
