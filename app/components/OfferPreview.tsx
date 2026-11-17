@@ -127,6 +127,7 @@ export function OptionRow({ title, sub, save, image, badge, chips, priceCents, w
       className="bxp-row"
       data-selected={selected ? "true" : "false"}
       style={{
+        position: "relative",
         display: "flex",
         alignItems: "center",
         gap: 12,
@@ -163,6 +164,7 @@ export function OptionRow({ title, sub, save, image, badge, chips, priceCents, w
         {sub && <span style={{ fontSize: 12, color: "#6d7175" }}>{sub}</span>}
         {save && (
           <span
+            className="bxp-save"
             style={{
               display: "inline-block",
               marginTop: 3,

@@ -2,8 +2,8 @@ import { Icon } from "../ui/icons";
 import type { FormApi } from "./fields";
 import { cleanIcon, DEFAULT_ICON, OFFER_ICONS } from "../../lib/offer-icons";
 import type { WizardStep } from "../wizard/OfferWizard";
-import { ARRANGEMENTS, cleanAppearance, DESIGNS } from "../../lib/offers";
-import type { Arrangement, Design, OfferType } from "../../lib/offers";
+import { ARRANGEMENTS, BADGE_STYLES, cleanAppearance, DESIGNS } from "../../lib/offers";
+import type { Arrangement, BadgeStyle, Design, OfferType } from "../../lib/offers";
 
 /** The offers whose options can be laid side by side. */
 const ARRANGEABLE: readonly OfferType[] = ["quantity", "bogo", "bundle"];
@@ -22,6 +22,13 @@ const SCHEMES = [
   { name: "Rose", accent: "#e11d63", soft: "#fde8ef" },
   { name: "Ocean", accent: "#1d6fe0", soft: "#e8f0ff" },
 ] as const;
+
+const BADGE_INFO: Record<BadgeStyle, { label: string; note: string }> = {
+  inline: { label: "Beside the title", note: "The tag follows the option's name" },
+  corner: { label: "Corner", note: "Pinned to the top right inside the option" },
+  edge: { label: "On the edge", note: "Sits on the top border, half outside" },
+  below: { label: "Under the title", note: "On its own line below the name" },
+};
 
 const DESIGN_INFO: Record<Design, { label: string; note: string }> = {
   cards: { label: "Cards", note: "Outlined cards, the chosen one highlighted" },
@@ -42,6 +49,20 @@ function Sketch({ design }: { design: Design }) {
       <span style={row(false)} />
       <span style={row(true)} />
       <span style={row(false)} />
+    </span>
+  );
+}
+
+/** A tiny drawing of one option with its tag in the chosen place. */
+function TagSketch({ badge }: { badge: BadgeStyle }) {
+  const tag = { height: 8, width: 26, borderRadius: 999, background: "#7a3dff", display: "block" } as const;
+  const place = badge === "corner" ? { position: "absolute", top: 4, right: 6 } : badge === "edge" ? { position: "absolute", top: -4, right: 8, boxShadow: "0 0 0 2px #fff" } : {};
+  return (
+    <span aria-hidden="true" style={{ position: "relative", display: "block", height: 34, border: "1.5px solid #e3e3e8", borderRadius: 7, padding: "7px 8px" }}>
+      <span style={{ display: badge === "below" ? "block" : "flex", alignItems: "center", gap: 5 }}>
+        <span style={{ display: "block", height: 8, width: 38, borderRadius: 4, background: "#d9d9e0", marginBottom: badge === "below" ? 4 : 0 }} />
+        <span style={{ ...tag, ...(place as object) }} />
+      </span>
     </span>
   );
 }
@@ -157,6 +178,30 @@ export function designStep(api: FormApi, type: OfferType): WizardStep {
                     </span>
                     <strong style={{ fontSize: 13 }}>{ARRANGEMENT_INFO[arrangement].label}</strong>
                     <span style={{ fontSize: 12, color: "#6b7280" }}>{ARRANGEMENT_INFO[arrangement].note}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </s-stack>
+        )}
+
+        {ARRANGEABLE.includes(type) && (
+          <s-stack gap="small-200">
+            <s-text type="strong">Savings tag position</s-text>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
+              {BADGE_STYLES.map((badge) => {
+                const chosen = look.badge === badge;
+                return (
+                  <button
+                    key={badge}
+                    type="button"
+                    aria-pressed={chosen}
+                    onClick={() => set({ badge })}
+                    style={{ display: "grid", gap: 8, padding: 12, textAlign: "left", font: "inherit", cursor: "pointer", background: chosen ? "#f6f1ff" : "#fff", border: `2px solid ${chosen ? "#7a3dff" : "#e5e7eb"}`, borderRadius: 12, transition: "border-color 0.25s, background 0.25s" }}
+                  >
+                    <TagSketch badge={badge} />
+                    <strong style={{ fontSize: 13 }}>{BADGE_INFO[badge].label}</strong>
+                    <span style={{ fontSize: 12, color: "#6b7280" }}>{BADGE_INFO[badge].note}</span>
                   </button>
                 );
               })}

@@ -47,7 +47,7 @@ function PreviewScope({ look, children }: { look: ReturnType<typeof cleanAppeara
   else if (look.accent) style["--bb-soft"] = softOf(look.accent);
   if (look.radius !== null) style["--bb-radius"] = `${look.radius}px`;
   return (
-    <div data-design={look.design} data-layout={look.arrangement} style={style}>
+    <div data-design={look.design} data-layout={look.arrangement} data-badge={look.badge} style={style}>
       {children}
     </div>
   );

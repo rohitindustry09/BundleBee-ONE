@@ -12,15 +12,15 @@ const look = (offer: unknown) => liquid.parseAndRender(`<div>{% render 'bb_look'
 
 describe("an offer's own design and colours", () => {
   test("default to the cards design with the theme's colours", () => {
-    expect(cleanAppearance(undefined)).toEqual({ design: "cards", arrangement: "list", accent: "", soft: "", radius: null });
+    expect(cleanAppearance(undefined)).toEqual({ design: "cards", arrangement: "list", badge: "inline", accent: "", soft: "", radius: null });
   });
 
   test("keep a valid design, valid hex colours (lower-cased) and a roundness in range", () => {
-    expect(cleanAppearance({ design: "soft", arrangement: "grid", accent: "#7A3DFF", soft: "#F3EEFF", radius: "16" })).toEqual({ design: "soft", arrangement: "grid", accent: "#7a3dff", soft: "#f3eeff", radius: 16 });
+    expect(cleanAppearance({ design: "soft", arrangement: "grid", accent: "#7A3DFF", soft: "#F3EEFF", radius: "16" })).toEqual({ design: "soft", arrangement: "grid", badge: "inline", accent: "#7a3dff", soft: "#f3eeff", radius: 16 });
   });
 
   test("drop anything that is not a design, a #RRGGBB colour or a roundness from 0 to 28", () => {
-    expect(cleanAppearance({ design: "neon", accent: "red; background:url(x)", soft: "#fff", radius: 99 })).toEqual({ design: "cards", arrangement: "list", accent: "", soft: "", radius: null });
+    expect(cleanAppearance({ design: "neon", accent: "red; background:url(x)", soft: "#fff", radius: 99 })).toEqual({ design: "cards", arrangement: "list", badge: "inline", accent: "", soft: "", radius: null });
   });
 
   test("a saved offer keeps its appearance, and an older offer gets the default", () => {
@@ -57,6 +57,12 @@ describe("the storefront gets the look as classes and a small style rule", () =>
     expect(html).toContain("bundlebee-design--soft");
     expect(html).toContain("bundlebee-layout--grid");
     expect(html).toContain("bundlebee-look-o9ab");
+  });
+
+  test("the savings tag position is a class on the offer, and defaults to beside the title", async () => {
+    expect(await card({ design: "cards", arrangement: "list", badge: "corner", accent: "", soft: "", radius: null })).toContain("bundlebee-badge--corner");
+    expect(await card({ design: "cards", arrangement: "list", accent: "", soft: "", radius: null })).toContain("bundlebee-badge--inline");
+    expect(cleanAppearance({ badge: "sparkle" }).badge).toBe("inline");
   });
 
   test("nothing about the look sits in an attribute value that could break the tag", async () => {

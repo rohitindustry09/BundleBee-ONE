@@ -77,9 +77,14 @@ export type Design = (typeof DESIGNS)[number];
 export const ARRANGEMENTS = ["list", "grid"] as const;
 export type Arrangement = (typeof ARRANGEMENTS)[number];
 
+/** Where the "Save 15%" tag sits on an option: beside the title, in the corner, on the top edge, or under the title. */
+export const BADGE_STYLES = ["inline", "corner", "edge", "below"] as const;
+export type BadgeStyle = (typeof BADGE_STYLES)[number];
+
 export interface Appearance {
   design: Design;
   arrangement: Arrangement;
+  badge: BadgeStyle;
   /** Accent colour as #RRGGBB, or empty to use the theme embed's colour. */
   accent: string;
   /** Selected-row background as #RRGGBB, or empty for the embed's. */
@@ -98,6 +103,7 @@ export function cleanAppearance(value: unknown): Appearance {
   return {
     design: DESIGNS.find((item) => item === input.design) ?? "cards",
     arrangement: ARRANGEMENTS.find((item) => item === input.arrangement) ?? "list",
+    badge: BADGE_STYLES.find((item) => item === input.badge) ?? "inline",
     accent: colour(input.accent),
     soft: colour(input.soft),
     radius,

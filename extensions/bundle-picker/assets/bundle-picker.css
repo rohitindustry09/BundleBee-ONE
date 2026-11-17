@@ -1451,3 +1451,8 @@ a.bundlebee-fbt__title:hover {
 .bundlebee-gift {
   gap: 8px;
 }
+
+/* ---- where the "Save" tag sits on an option ---- */
+.bundlebee-badge--corner .bundlebee-offer__option .bundlebee-offer__pill{position:absolute;top:8px;right:10px;margin:0}
+.bundlebee-badge--edge .bundlebee-offer__option .bundlebee-offer__pill{position:absolute;top:-10px;right:14px;margin:0;box-shadow:0 0 0 2px #fff}
+.bundlebee-badge--below .bundlebee-offer__option .bundlebee-offer__pill{display:table;margin:6px 0 0}
