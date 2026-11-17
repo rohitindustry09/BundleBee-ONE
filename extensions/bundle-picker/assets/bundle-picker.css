@@ -1447,3 +1447,10 @@ a.bundlebee-fbt__title:hover {
   text-align: center;
   font-size: 0.95em;
 }
+
+.bundlebee-mix__incart {
+  display: block;
+  color: var(--bb-primary);
+  font-size: 0.78em;
+  font-weight: 700;
+}

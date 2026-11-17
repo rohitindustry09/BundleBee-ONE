@@ -114,7 +114,7 @@ export function MixPreview({ input, lookup, device }: PreviewProps) {
           <span style={{ display: "block", width: `${Math.round((chosen / choose) * 100)}%`, height: "100%", background: ACCENT }} />
         </span>
         <span style={{ fontSize: 13, fontWeight: 600 }}>
-          {chosen} of {choose} chosen. Add {choose - chosen} more to save.
+          {chosen} of {choose} in your mix. Add {choose - chosen} more to save.
         </span>
       </div>
       <div className="bxp-list" style={{ display: "flex", flexDirection: "column", gap: 8 }}>

@@ -116,19 +116,28 @@ var MAX_EACH = 20;
 function countOf(row) {
 return Number(row.getAttribute("data-count")) || 0;
 }
+function inCartOf(row) {
+return Number(row.getAttribute("data-incart")) || 0;
+}
 function drawMix(root) {
 var choose = Number(root.getAttribute("data-choose")) || 0;
 var total = 0;
 each(root.querySelectorAll("li[data-product]"), function (row) {
 var count = countOf(row);
-total += count;
+var have = inCartOf(row);
+total += count + have;
+var note = row.querySelector("[data-bundlebee-mix-incart]");
+if (note) {
+note.hidden = have === 0;
+note.textContent = (root.getAttribute("data-incart") || "").replace("[count]", String(have));
+}
 var shown = row.querySelector("[data-bundlebee-mix-count]");
 if (shown) shown.textContent = String(count);
 var less = row.querySelector("[data-bundlebee-mix-less]");
 if (less) less.disabled = count === 0;
 var more = row.querySelector("[data-bundlebee-mix-more]");
 if (more) more.disabled = count >= MAX_EACH;
-row.classList.toggle("is-picked", count > 0);
+row.classList.toggle("is-picked", count > 0 || have > 0);
 });
 var progress = root.querySelector("[data-bundlebee-mix-progress]");
 var bar = root.querySelector("[data-bundlebee-mix-bar]");
@@ -148,6 +157,23 @@ node.hidden = !message;
 node.textContent = message || "";
 node.classList.toggle("is-error", Boolean(isError));
 }
+function readCart(root) {
+var pool = (root.getAttribute("data-pool") || "").split(",").filter(Boolean);
+return getCart()
+.then(function (cart) {
+var byProduct = {};
+cart.items.forEach(function (item) {
+if ((item.properties && item.properties[REF]) || pool.indexOf(String(item.product_id)) === -1) return;
+byProduct[item.product_id] = (byProduct[item.product_id] || 0) + item.quantity;
+});
+each(root.querySelectorAll("li[data-product]"), function (row) {
+row.setAttribute("data-incart", String(byProduct[row.getAttribute("data-product")] || 0));
+});
+drawMix(root);
+})
+.catch(function () {
+});
+}
 function clearMix(root) {
 each(root.querySelectorAll("li[data-product]"), function (row) {
 row.setAttribute("data-count", "0");
@@ -158,6 +184,13 @@ function initMix(root) {
 if (root.getAttribute("data-bb-init")) return;
 root.setAttribute("data-bb-init", "1");
 drawMix(root);
+readCart(root);
+document.addEventListener("bundlebee:cart-updated", function () {
+readCart(root);
+});
+document.addEventListener("visibilitychange", function () {
+if (document.visibilityState === "visible") readCart(root);
+});
 root.addEventListener("click", function (event) {
 var button = event.target.closest && event.target.closest("[data-bundlebee-mix-more], [data-bundlebee-mix-less]");
 if (!button || button.disabled) return;
@@ -207,11 +240,15 @@ resume();
 passing = false;
 }
 clearMix(root);
+window.setTimeout(function () {
+readCart(root);
+}, 900);
 return null;
 }
 return announceCartChange().then(function () {
 mixStatus(root, root.getAttribute("data-added") || "", false);
 clearMix(root);
+return readCart(root);
 });
 })
 .catch(function () {

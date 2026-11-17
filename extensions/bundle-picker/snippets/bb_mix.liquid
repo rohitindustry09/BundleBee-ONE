@@ -38,6 +38,7 @@
     data-message-more="{{ 'bundlebee.mix_more' | t | escape }}"
     data-message-done="{{ 'bundlebee.mix_done' | t | escape }}"
     data-added="{{ 'bundlebee.added' | t | escape }}"
+    data-incart="{{ 'bundlebee.in_cart' | t | escape }}"
     data-failed="{{ 'bundlebee.add_failed' | t | escape }}"
    
   >
@@ -70,6 +71,7 @@
             {%- endif -%}
             <span class="bundlebee-fbt__info">
               <a class="bundlebee-fbt__title" href="{{ pool_product.url }}">{{ pool_product.title | escape }}</a>
+              <span class="bundlebee-mix__incart" data-bundlebee-mix-incart hidden></span>
               {%- if pool_product.variants.size > 1 -%}
                 <select class="bundlebee-fbt__variant" data-bundlebee-mix-variant aria-label="{{ 'bundlebee.variant' | t }}">
                   {%- for variant in pool_product.variants -%}
