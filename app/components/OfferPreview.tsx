@@ -244,7 +244,7 @@ export function QuantityOfferPreview({
       {clean.length === 0 ? (
         <p style={{ margin: 0, fontSize: 13, color: "#6d7175" }}>Add a valid tier (quantity 2 or more) to see a preview.</p>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div className="bxp-list" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <OptionRow title="1 pack" sub="Standard price" priceCents={unitCents} />
           {clean.map((tier, index) => {
             const total = tierTotal(unitCents, tier.quantity, tier.kind, tier.value);
@@ -328,7 +328,7 @@ export function BundleOfferPreview({
   const body = (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       {!compact && <PriceField cents={unitCents} onChange={setUnitCents} />}
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div className="bxp-list" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <OptionRow title={main.title} sub="Standard price" image={main.image} priceCents={unitCents} />
         <OptionRow
           title={title || "Complete the bundle"}

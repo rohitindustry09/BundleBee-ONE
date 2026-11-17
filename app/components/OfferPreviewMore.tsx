@@ -71,7 +71,7 @@ export function BogoPreview({ input, lookup, device }: PreviewProps) {
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <PriceField cents={unit} onChange={setUnit} />
       <Frame device={device} title={title}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div className="bxp-list" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <OptionRow title={`Buy ${buy}`} sub="Standard price" image={lookup(buyIds[0]!)?.image} priceCents={unit * buy} />
           {same ? (
             <OptionRow
@@ -110,7 +110,7 @@ export function MixPreview({ input, lookup, device }: PreviewProps) {
         {deal && <span style={{ padding: "1px 8px", borderRadius: 999, background: ACCENT, color: "#fff", fontSize: 11, fontWeight: 700 }}>{deal}</span>}
       </p>
       <p style={{ margin: 0, fontSize: 13, color: ACCENT, fontWeight: 600 }}>You have 1 of {choose}. Add {choose - 1} more to save.</p>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div className="bxp-list" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {pool.slice(0, 4).map((id) => (
           <OptionRow key={id} title={nameOf(lookup, id)} image={lookup(id)?.image} priceCents={2000} />
         ))}
@@ -254,7 +254,7 @@ export function GiftPreview({ input, lookup, device }: PreviewProps) {
   const rule = isAny ? "Added to your cart automatically with any purchase" : `Free when your cart reaches ${amount}`;
   return (
     <Frame device={device} title={asText(input.title) || "Free gift with your order"}>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", border: `1.5px solid ${ACCENT}`, borderRadius: 12, background: ACCENT_SOFT }}>
+      <div className="bxp-row" data-selected="true" style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", border: `1.5px solid ${ACCENT}`, borderRadius: "var(--bb-radius, 12px)", background: ACCENT_SOFT }}>
         {lookup(gift)?.image && <img src={lookup(gift)?.image} alt="" width={48} height={48} style={{ borderRadius: 10, objectFit: "cover" }} />}
         <span style={{ flex: 1, minWidth: 0 }}>
           <strong style={{ display: "block" }}>{name}</strong>
@@ -277,7 +277,9 @@ export function UpsellPreview({ input, lookup, device }: PreviewProps) {
   return (
     <Frame device={device} title={asText(input.title) || "Add-on"}>
       <div
-        style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", border: `1px dashed ${ACCENT}`, borderRadius: 12, background: ACCENT_SOFT }}
+        className="bxp-row"
+        data-selected="true"
+        style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", border: `1px dashed ${ACCENT}`, borderRadius: "var(--bb-radius, 12px)", background: ACCENT_SOFT }}
       >
         <input type="checkbox" readOnly aria-label="Add this product" style={{ width: 20, height: 20 }} />
         {lookup(product)?.image && <img src={lookup(product)!.image} alt="" width={48} height={48} style={{ borderRadius: 10, objectFit: "cover" }} />}

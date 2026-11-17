@@ -27,9 +27,10 @@
       assign heading = 'bundlebee.fbt_heading' | t
     endif
   -%}
+  {%- capture look_attrs -%}{%- render 'bb_look', offer: offer -%}{%- endcapture -%}
   <div
     class="bundlebee-fbt bundlebee-fbt--{{ layout }}"
-    {% render 'bb_look', offer: offer %}
+    {{ look_attrs }}
     data-bundlebee-fbt
     data-offer="{{ offer.id }}"
     data-kind="{{ offer.kind }}"

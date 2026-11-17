@@ -179,7 +179,13 @@
 .bundlebee-offer__option:nth-child(5) { animation-delay: 0.24s; }
 .bundlebee-offer__option:nth-child(6) { animation-delay: 0.3s; }
 
-/* Hover: the border fills with the accent colour, drawn from left to right. Nothing moves, grows or casts a shadow. */
+/* Hover: a 1px accent line draws itself around the border, clockwise from the top. Nothing moves, grows or casts a shadow. */
+@property --bb-sweep {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
 .bundlebee-offer__option,
 .bundlebee-fbt__item,
 .bundlebee-upsell {
@@ -191,31 +197,28 @@
 .bundlebee-upsell::before {
   content: "";
   position: absolute;
-  inset: -1.5px;
-  border: 1.5px solid var(--bb-primary);
+  inset: 0;
+  padding: 1px;
   border-radius: inherit;
   pointer-events: none;
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path 0.55s var(--bb-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  background: conic-gradient(from 0deg, var(--bb-primary) var(--bb-sweep), transparent var(--bb-sweep));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  transition: --bb-sweep 0.7s var(--bb-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .bundlebee-offer__option:hover::before,
 .bundlebee-fbt__item:hover::before,
 .bundlebee-upsell:hover::before {
-  clip-path: inset(0 0 0 0);
+  --bb-sweep: 360deg;
 }
 
 .bundlebee-offer__option.is-selected {
   border-color: var(--bb-primary);
   background: var(--bb-soft);
-  box-shadow: 0 6px 20px rgba(122, 61, 255, 0.16);
   animation: bb-select 0.32s var(--bb-ease);
-}
-
-@supports (color: color-mix(in srgb, red, blue)) {
-  .bundlebee-offer__option.is-selected {
-    box-shadow: 0 6px 20px color-mix(in srgb, var(--bb-primary) 20%, transparent);
-  }
 }
 
 .bundlebee-offer__option:has(:focus-visible) {
@@ -795,8 +798,8 @@ a.bundlebee-fbt__title:hover {
 
 .bundlebee-upsell:has(:checked) {
   border-style: solid;
-  background: #fff;
-  box-shadow: 0 6px 20px rgba(122, 61, 255, 0.18);
+  background: var(--bb-soft);
+  border-color: var(--bb-primary);
   animation: bb-select 0.32s var(--bb-ease);
 }
 
@@ -996,21 +999,26 @@ a.bundlebee-fbt__title:hover {
   background: rgba(0, 0, 0, 0.02);
 }
 
-/* Minimal fills only its bottom rule. */
+/* Minimal draws only its bottom rule: a 1px accent line grows along it from the left. */
 [data-design="minimal"] .bundlebee-offer__option::before,
 [data-design="minimal"] .bundlebee-fbt__item::before,
 [data-design="minimal"].bundlebee-upsell::before {
-  inset: 0;
-  border-width: 0 0 2px;
+  inset: auto 0 0 0;
+  height: 1px;
+  padding: 0;
   border-radius: 0;
+  background: var(--bb-primary);
+  -webkit-mask: none;
+  mask: none;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.6s var(--bb-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
-[data-design="minimal"] .bundlebee-offer__option.is-selected,
-[data-design="minimal"] .bundlebee-fbt__item.is-main {
-  background: transparent;
-  border-bottom-color: var(--bb-primary);
-  box-shadow: inset 3px 0 0 var(--bb-primary);
-  padding-left: 14px;
+[data-design="minimal"] .bundlebee-offer__option:hover::before,
+[data-design="minimal"] .bundlebee-fbt__item:hover::before,
+[data-design="minimal"].bundlebee-upsell:hover::before {
+  transform: scaleX(1);
 }
 
 [data-design="minimal"] .bundlebee-offer__divider::before,
@@ -1020,4 +1028,26 @@ a.bundlebee-fbt__title:hover {
 
 [data-design="minimal"] .bundlebee-offer__divider {
   justify-content: flex-start;
+}
+
+/* Arrangement: the options of a quantity, buy-X-get-Y or bundle offer side by side instead of one under another. */
+[data-layout="grid"] .bundlebee-offer__choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+[data-layout="grid"] .bundlebee-offer__option {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px 14px 14px;
+}
+
+[data-layout="grid"] .bundlebee-offer__option-main {
+  width: 100%;
+}
+
+[data-layout="grid"] .bundlebee-offer__option-price {
+  text-align: left;
 }

@@ -28,7 +28,8 @@
       assign has_variants = true
     endif
   -%}
-  <div class="bundlebee-offer" data-bundlebee-quantity-offer {% render 'bb_look', offer: offer %}>
+  {%- capture look_attrs -%}{%- render 'bb_look', offer: offer -%}{%- endcapture -%}
+  <div class="bundlebee-offer" data-bundlebee-quantity-offer {{ look_attrs }}>
     <p class="bundlebee-offer__divider"><span>{{ offer.title | escape }}</span></p>
     {%- if offer.timerMinutes > 0 -%}
       <p

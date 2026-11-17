@@ -39,7 +39,7 @@ export function renderPreview(type: OfferType, api: FormApi, device: PreviewDevi
   if (look.soft) style["--bb-soft"] = look.soft;
   if (look.radius !== null) style["--bb-radius"] = `${look.radius}px`;
   return (
-    <div data-design={look.design} style={style}>
+    <div data-design={look.design} data-layout={look.arrangement} style={style}>
       {renderPreviewBody(type, api, device)}
     </div>
   );

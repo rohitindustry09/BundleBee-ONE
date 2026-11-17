@@ -417,5 +417,5 @@ const BUILDERS: Record<OfferType, (api: FormApi) => WizardStep[]> = {
 /** The steps of a type with the shared Design step placed before the closing "Advanced" part. */
 export const stepsFor = (type: OfferType, api: FormApi): WizardStep[] => {
   const steps = BUILDERS[type](api);
-  return [...steps.slice(0, -1), designStep(api), ...steps.slice(-1)];
+  return [...steps.slice(0, -1), designStep(api, type), ...steps.slice(-1)];
 };

@@ -7,7 +7,7 @@
   assign look = offer.appearance
   assign design = look.design | default: 'cards'
 -%}
-data-design="{{ design | escape }}"
+data-design="{{ design | escape }}" data-layout="{{ look.arrangement | default: 'list' | escape }}"
 {%- if look.accent != blank or look.soft != blank or look.radius != blank %} style="
   {%- if look.accent != blank -%}--bb-primary:{{ look.accent | escape }};{%- endif -%}
   {%- if look.soft != blank -%}--bb-soft:{{ look.soft | escape }};{%- endif -%}

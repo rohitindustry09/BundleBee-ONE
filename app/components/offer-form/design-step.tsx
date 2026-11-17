@@ -1,7 +1,15 @@
 import type { FormApi } from "./fields";
 import type { WizardStep } from "../wizard/OfferWizard";
-import { cleanAppearance, DESIGNS } from "../../lib/offers";
-import type { Design } from "../../lib/offers";
+import { ARRANGEMENTS, cleanAppearance, DESIGNS } from "../../lib/offers";
+import type { Arrangement, Design, OfferType } from "../../lib/offers";
+
+/** The offers whose options can be laid side by side. */
+const ARRANGEABLE: readonly OfferType[] = ["quantity", "bogo", "bundle"];
+
+const ARRANGEMENT_INFO: Record<Arrangement, { label: string; note: string }> = {
+  list: { label: "List", note: "One option under another" },
+  grid: { label: "Side by side", note: "Options next to each other, like cards" },
+};
 
 /** Ready-made colour schemes: one click sets the accent and the selected-row background. */
 const SCHEMES = [
@@ -36,7 +44,7 @@ function Sketch({ design }: { design: Design }) {
   );
 }
 
-export function designStep(api: FormApi): WizardStep {
+export function designStep(api: FormApi, type: OfferType): WizardStep {
   const look = cleanAppearance(api.input.appearance);
   const set = (patch: Record<string, unknown>) => api.set({ appearance: { ...look, ...patch } });
   const custom = look.accent !== "" || look.soft !== "" || look.radius !== null;
@@ -78,6 +86,45 @@ export function designStep(api: FormApi): WizardStep {
             })}
           </div>
         </s-stack>
+
+        {ARRANGEABLE.includes(type) && (
+          <s-stack gap="small-200">
+            <s-text type="strong">Arrangement</s-text>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
+              {ARRANGEMENTS.map((arrangement) => {
+                const chosen = look.arrangement === arrangement;
+                return (
+                  <button
+                    key={arrangement}
+                    type="button"
+                    aria-pressed={chosen}
+                    onClick={() => set({ arrangement })}
+                    style={{
+                      display: "grid",
+                      gap: 8,
+                      padding: 12,
+                      textAlign: "left",
+                      font: "inherit",
+                      cursor: "pointer",
+                      background: chosen ? "#f6f1ff" : "#fff",
+                      border: `2px solid ${chosen ? "#7a3dff" : "#e5e7eb"}`,
+                      borderRadius: 12,
+                      transition: "border-color 0.25s, background 0.25s",
+                    }}
+                  >
+                    <span aria-hidden="true" style={arrangement === "grid" ? { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 4 } : { display: "grid", gap: 4 }}>
+                      {[0, 1, 2].map((n) => (
+                        <span key={n} style={{ height: arrangement === "grid" ? 30 : 12, borderRadius: 5, background: n === 1 ? "#e3dcff" : "#f1f1f4", boxShadow: n === 1 ? "inset 0 0 0 1.5px #7a3dff" : "none" }} />
+                      ))}
+                    </span>
+                    <strong style={{ fontSize: 13 }}>{ARRANGEMENT_INFO[arrangement].label}</strong>
+                    <span style={{ fontSize: 12, color: "#6b7280" }}>{ARRANGEMENT_INFO[arrangement].note}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </s-stack>
+        )}
 
         <s-stack gap="small-200">
           <s-text type="strong">Colour scheme</s-text>

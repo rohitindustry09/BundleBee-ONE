@@ -70,9 +70,13 @@ interface OfferBase {
 
 export const DESIGNS = ["cards", "soft", "minimal"] as const;
 export type Design = (typeof DESIGNS)[number];
+/** How the options of a row-style offer are arranged: one under another, or side by side. */
+export const ARRANGEMENTS = ["list", "grid"] as const;
+export type Arrangement = (typeof ARRANGEMENTS)[number];
 
 export interface Appearance {
   design: Design;
+  arrangement: Arrangement;
   /** Accent colour as #RRGGBB, or empty to use the theme embed's colour. */
   accent: string;
   /** Selected-row background as #RRGGBB, or empty for the embed's. */
@@ -90,6 +94,7 @@ export function cleanAppearance(value: unknown): Appearance {
   const radius = input.radius === null || input.radius === "" || input.radius === undefined ? null : whole(input.radius, 0, 28);
   return {
     design: DESIGNS.find((item) => item === input.design) ?? "cards",
+    arrangement: ARRANGEMENTS.find((item) => item === input.arrangement) ?? "list",
     accent: colour(input.accent),
     soft: colour(input.soft),
     radius,

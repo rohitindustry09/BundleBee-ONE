@@ -28,7 +28,7 @@ const info = (n) => ({ id: P(n), title: names[n - 1], handle: `p${n}`, image: ar
 
 const offers = [
   {
-    id: "q1", appearance: { design: "soft", accent: "#0f9d6b", soft: "#e6f7f0", radius: 16 }, type: "quantity", title: "Buy more, save more", enabled: true, productIds: [P(1)], badge: "Most popular", timerMinutes: 0,
+    id: "q1", appearance: { design: "cards", arrangement: "grid", accent: "#0f9d6b", soft: "#e6f7f0", radius: 16 }, type: "quantity", title: "Buy more, save more", enabled: true, productIds: [P(1)], badge: "Most popular", timerMinutes: 0,
     tiers: [
       { quantity: 1, kind: "percent", value: 0, label: "Single" },
       { quantity: 2, kind: "percent", value: 10, label: "Duo" },
