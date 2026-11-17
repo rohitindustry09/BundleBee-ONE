@@ -456,7 +456,7 @@ body {
 }
 
 .bx-offer--off {
-  opacity: 0.7;
+  opacity: 1;
 }
 
 .bx-offer-main {
@@ -889,7 +889,7 @@ body {
 @media (prefers-reduced-motion:reduce){.bx-switch,.bx-switch-knob,.bx-check-box,.bx-check-box svg,.bx-seg-item,.bx-input,.bx-select-btn,.bx-select-opt,.bx-meter-fill,.bx-toast,.bx-tip-text{transition:none}.bx-select-list{animation:none}}
 
 /* ---- an offer row while its change is being saved ---- */
-.bx-offer{overflow:hidden;transition:background-color .25s ease,border-color .25s ease,opacity .25s ease}
+.bx-offer{overflow:hidden;transition:background-color .25s ease,border-color .25s ease}
 .bx-offer[data-loading="true"]{background:var(--accent-soft);border-color:var(--accent);opacity:1}
 .bx-offer[data-loading="true"]::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.7) 50%,transparent 70%);transform:translateX(-100%);animation:bx-sweep .9s ease-in-out infinite}
 @keyframes bx-sweep{to{transform:translateX(100%)}}
