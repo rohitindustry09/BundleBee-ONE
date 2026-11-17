@@ -138,7 +138,10 @@ function Thumb({ src, size, radius = 10 }: { src?: string; size: number; radius?
 
 const CARD_BORDER = "1.5px solid #E5E7EB";
 
-function FbtItems({ layout, ids, lookup }: { layout: string; ids: string[]; lookup: PreviewProps["lookup"] }) {
+function FbtItems({ layout, ids, lookup, columns }: { layout: string; ids: string[]; lookup: PreviewProps["lookup"]; columns: number }) {
+  // Columns turn the classic row into a grid of that many columns (no plus signs); a number that already fits every product in one row changes nothing.
+  const wrapped = columns > 0 && columns < ids.length;
+  if (layout === "classic" && wrapped) layout = "grid";
   const price = money(2000);
   const tick = (on: boolean) => (
     <span aria-hidden="true" style={{ flex: "none", width: 18, height: 18, borderRadius: 5, background: on ? ACCENT : "#fff", border: `1.5px solid ${on ? ACCENT : "#D1D5DB"}`, color: "#fff", fontSize: 12, lineHeight: "15px", textAlign: "center" }}>
@@ -186,7 +189,7 @@ function FbtItems({ layout, ids, lookup }: { layout: string; ids: string[]; look
         style={
           scroll
             ? { display: "flex", gap: 10, overflowX: "auto", paddingBottom: 6 }
-            : { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(104px, 1fr))", gap: 10 }
+            : { display: "grid", gridTemplateColumns: wrapped ? `repeat(${columns}, minmax(0, 1fr))` : "repeat(auto-fill, minmax(104px, 1fr))", gap: 10 }
         }
       >
         {ids.map((id, index) => (
@@ -229,7 +232,7 @@ export function FbtPreview({ input, lookup, device }: PreviewProps) {
   const layout = asText(input.layout) || "classic";
   return (
     <Frame device={device} title={asText(input.title) || "Frequently bought together"}>
-      <FbtItems layout={layout} ids={ids} lookup={lookup} />
+      <FbtItems layout={layout} ids={ids} lookup={lookup} columns={Math.max(0, Math.round(num(input.columns)))} />
       <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
         <span>Total:</span>
         <strong>{money(total)}</strong>

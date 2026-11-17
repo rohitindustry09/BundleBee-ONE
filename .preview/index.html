@@ -1275,6 +1275,75 @@ a.bundlebee-fbt__title:hover {
   min-width: 64px;
   text-align: right;
 }
+
+/* ---- columns: the classic and grid layouts in a chosen number of columns ---- */
+
+.bundlebee-fbt[class*="bundlebee-cols--"] .bundlebee-fbt__items {
+  display: grid;
+  gap: 12px;
+}
+
+.bundlebee-fbt.bundlebee-cols--1 .bundlebee-fbt__items { grid-template-columns: minmax(0, 1fr); }
+.bundlebee-fbt.bundlebee-cols--2 .bundlebee-fbt__items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bundlebee-fbt.bundlebee-cols--3 .bundlebee-fbt__items { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bundlebee-fbt.bundlebee-cols--4 .bundlebee-fbt__items { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.bundlebee-fbt.bundlebee-cols--5 .bundlebee-fbt__items { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+/* A narrow column never gets more than two across. */
+@container (max-width: 359px) {
+  .bundlebee-fbt.bundlebee-cols--3 .bundlebee-fbt__items,
+  .bundlebee-fbt.bundlebee-cols--4 .bundlebee-fbt__items,
+  .bundlebee-fbt.bundlebee-cols--5 .bundlebee-fbt__items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The classic layout's tiles, in the grid. */
+.bundlebee-fbt--classic[class*="bundlebee-cols--"] .bundlebee-fbt__item {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 6px;
+  min-width: 0;
+  max-width: none;
+  padding: 14px 8px 10px;
+  text-align: center;
+}
+
+.bundlebee-fbt--classic[class*="bundlebee-cols--"] .bundlebee-fbt__item:not(:last-child)::after {
+  display: none;
+}
+
+.bundlebee-fbt--classic[class*="bundlebee-cols--"] .bundlebee-fbt__check {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+}
+
+.bundlebee-fbt--classic[class*="bundlebee-cols--"] .bundlebee-fbt__image {
+  width: 56px;
+  height: 56px;
+}
+
+.bundlebee-fbt--classic[class*="bundlebee-cols--"] .bundlebee-fbt__info {
+  width: 100%;
+  align-items: center;
+}
+
+.bundlebee-fbt--classic[class*="bundlebee-cols--"] .bundlebee-fbt__title {
+  font-size: 0.8em;
+}
+
+.bundlebee-fbt--classic[class*="bundlebee-cols--"] .bundlebee-dd__btn {
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 0.78em;
+}
+
+.bundlebee-fbt--classic[class*="bundlebee-cols--"] .bundlebee-fbt__price {
+  min-width: 0;
+  text-align: center;
+  font-size: 0.95em;
+}
 </style><style>.bb-g{background:var(--bb-soft,rgba(0,0,0,.04))!important;box-shadow:inset 3px 0 0 var(--bb-primary,#111);transition:background .3s}.bb-g>td,.bb-g td{border-color:transparent!important}.bb-g-tag{display:flex;width:fit-content;align-items:center;margin:0 0 8px;padding:2px 10px;border-radius:99px;background:var(--bb-primary,#111);color:#fff;font:600 11px/1.6 inherit;letter-spacing:.02em;animation:bb-g-in .35s ease both}@keyframes bb-g-in{from{opacity:0;transform:translateY(-4px)}}@media(prefers-reduced-motion:reduce){.bb-g-tag{animation:none}}</style></head><body>
 <div class="page"><div class="shot"></div><div>
 <h1>Gold Solitaire Ring</h1><p>$309.00</p>

@@ -10,9 +10,11 @@
 
   if offers.offers
     for candidate in offers.offers
-      if candidate.type == 'fbt' and candidate.enabled != false and candidate.mainProductId == anchor_id
-        assign offer = candidate
-        break
+      if candidate.type == 'fbt' and candidate.enabled != false
+        if candidate.mainProductId == anchor_id or candidate.showOnSuggested == true and candidate.productIds contains anchor_id
+          assign offer = candidate
+          break
+        endif
       endif
     endfor
   endif
@@ -22,6 +24,31 @@
   {%- liquid
     assign main_variant = product.selected_or_first_available_variant
     assign layout = offer.layout | default: 'classic'
+
+    comment
+      The set is the same on every page that shows it. On a suggested product's page the main product
+      takes its place among the suggestions, and this page's own product is left out of them.
+    endcomment
+    assign partner_ids = ''
+    if offer.mainProductId != anchor_id
+      assign partner_ids = offer.mainProductId
+    endif
+    for pid in offer.productIds
+      if pid != anchor_id
+        if partner_ids == blank
+          assign partner_ids = pid
+        else
+          assign partner_ids = partner_ids | append: ',' | append: pid
+        endif
+      endif
+    endfor
+    assign partner_list = partner_ids | split: ','
+    assign set_size = partner_list.size | plus: 1
+
+    assign cols = offer.columns | default: 0
+    if cols >= set_size
+      assign cols = 0
+    endif
     assign heading = offer.title
     if heading == blank
       assign heading = 'bundlebee.fbt_heading' | t
@@ -29,12 +56,12 @@
   -%}
   {%- render 'bb_look', offer: offer -%}
   <div
-    class="bundlebee-fbt bundlebee-fbt--{{ layout }} bundlebee-design--{{ offer.appearance.design | default: 'cards' | handleize }} bundlebee-layout--{{ offer.appearance.arrangement | default: 'list' | handleize }} bundlebee-look-{{ offer.id | handleize }}"
+    class="bundlebee-fbt bundlebee-fbt--{{ layout }} bundlebee-design--{{ offer.appearance.design | default: 'cards' | handleize }} bundlebee-layout--{{ offer.appearance.arrangement | default: 'list' | handleize }} bundlebee-look-{{ offer.id | handleize }}{% if cols > 0 %} bundlebee-cols--{{ cols }}{% endif %}"
     data-bundlebee-fbt
     data-offer="{{ offer.id }}"
     data-kind="{{ offer.kind }}"
     data-value="{{ offer.value }}"
-    data-set-size="{{ offer.productIds.size | plus: 1 }}"
+    data-set-size="{{ set_size }}"
     data-save-label="{{ 'bundlebee.save' | t | escape }}"
     data-added="{{ 'bundlebee.added' | t | escape }}"
     data-failed="{{ 'bundlebee.add_failed' | t | escape }}"
@@ -64,7 +91,7 @@
         </span>
         <span class="bundlebee-fbt__price" data-bundlebee-fbt-price>{{ main_variant.price | money }}</span>
       </li>
-      {%- for related_id in offer.productIds -%}
+      {%- for related_id in partner_list -%}
         {%- liquid
           assign info = products[related_id]
           assign related = null

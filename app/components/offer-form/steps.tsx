@@ -287,6 +287,10 @@ function fbtSteps(api: FormApi): WizardStep[] {
           <ProductsField api={api} heading="Main product" help="The suggestions show on this product's page." multiple={false} ids={main ? [main] : []} onIds={(ids) => api.set({ mainProductId: ids[0] ?? "" })} />
           <s-divider />
           <ProductsField api={api} heading="Suggested products" help="Up to five. Out-of-stock products are hidden automatically." max={LIMITS.fbtItems} ids={asList(api.input.productIds)} onIds={(ids) => api.set({ productIds: ids.filter((id) => id !== main) })} disabled={!main} disabledText="Choose the main product first." />
+          <s-stack gap="small-200">
+            <s-checkbox label="Also show this on the suggested products' pages" checked={api.input.showOnSuggested === true} onChange={(event) => api.set({ showOnSuggested: event.currentTarget.checked })} />
+            <s-text color="subdued">When on, a shopper looking at a suggested product sees the same set, with that product as "this item" and the main product suggested.</s-text>
+          </s-stack>
         </s-stack>
       ),
     },
@@ -304,7 +308,17 @@ function fbtSteps(api: FormApi): WizardStep[] {
             <s-option value="grid">Grid of cards</s-option>
             <s-option value="carousel">Carousel</s-option>
           </s-select>
-          <s-text color="subdued">Classic row needs a wide enough column for every product to sit in one row; in a narrower product column it shows the stacked list instead.</s-text>
+          {["classic", "grid"].includes(asText(api.input.layout) || "classic") && (
+            <s-select label="Columns" value={String(Number(api.input.columns) || 0)} onChange={(event) => api.set({ columns: Number(event.currentTarget.value) })}>
+              <s-option value="0">{(asText(api.input.layout) || "classic") === "classic" ? "Automatic: every product in one row" : "Automatic"}</s-option>
+              {Array.from({ length: Math.min(5, Math.max(1, asList(api.input.productIds).length)) }, (_, index) => index + 1).map((count) => (
+                <s-option key={count} value={String(count)}>
+                  {count === 1 ? "1 column" : `${count} columns`}
+                </s-option>
+              ))}
+            </s-select>
+          )}
+          <s-text color="subdued">The classic row needs a wide enough column for its products; in a narrower product column it shows the stacked list. Choose columns to put the products in a grid of that many columns instead.</s-text>
           <OnSwitch api={api} block="Shown on the product page automatically once BundleBee is turned on in your theme (see Help)." />
         </s-stack>
       ),

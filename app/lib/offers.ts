@@ -165,6 +165,10 @@ export interface FbtOffer extends OfferBase {
   kind: DiscountKind;
   /** The discount when the main product and all suggestions are bought together. */
   value: number;
+  /** Columns in the classic and grid layouts. 0 is automatic: one row for the classic layout. */
+  columns: number;
+  /** Whether the suggested products' own pages show the same set. */
+  showOnSuggested: boolean;
 }
 
 export interface GiftOffer extends OfferBase {
@@ -449,7 +453,8 @@ export function cleanOffer(input: unknown): Offer | null {
       const value = kind ? cleanValue(kind, input.value) : null;
       if (!mainProductId || productIds.length === 0 || kind === null || value === null) return null;
       const layout = FBT_LAYOUTS.find((item) => item === input.layout) ?? "classic";
-      return { ...base, type, layout, mainProductId, productIds, kind, value };
+      const columns = whole(input.columns, 0, 6) ?? 0;
+      return { ...base, type, layout, mainProductId, productIds, kind, value, columns, showOnSuggested: input.showOnSuggested === true };
     }
     case "gift": {
       const giftProductId = productIdOf(input.giftProductId);
