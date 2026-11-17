@@ -7,7 +7,8 @@ import { PLANS } from "../lib/plans";
 import { setupProgress, setupSteps } from "../lib/setup-steps";
 import type { StepStatus } from "../lib/setup-steps";
 import { embedEditorLink } from "../lib/theme-links";
-import { getDiscountIds, getOffers } from "../services/offers.server";
+import { offerWarnings } from "../lib/offer-health";
+import { fetchProductInfo, getDiscountIds, getOffers, storefrontProductIds } from "../services/offers.server";
 import { getDiscountsStatus, getPlan } from "../services/store-status.server";
 import { listThemes } from "../services/themes.server";
 import { authenticate } from "../shopify.server";
@@ -40,12 +41,17 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     embedLink,
   });
 
+  // Offers with a product that is gone or out of stock quietly show less: count them for a banner.
+  const info = await fetchProductInfo(admin, storefrontProductIds(enabled)).catch(() => null);
+  const needAttention = info ? enabled.filter((offer) => offerWarnings(offer, info).length > 0).length : 0;
+
   const limit = plan ? PLANS[plan].activeOffers : null;
   return {
     // Shown to ask for a review, but only once an offer has actually been used in an order.
     // eslint-disable-next-line no-undef
     reviewUrl: process.env.APP_STORE_REVIEW_URL ?? null,
     discount,
+    needAttention,
     steps,
     progress: setupProgress(steps),
     themesReadable: themes !== null,
@@ -228,6 +234,12 @@ export default function Dashboard() {
               </s-button>
             </s-stack>
           </s-stack>
+        </s-banner>
+      )}
+      {data.needAttention > 0 && (
+        <s-banner tone="warning" heading={`${data.needAttention} ${data.needAttention === 1 ? "offer needs" : "offers need"} attention`}>
+          A product in {data.needAttention === 1 ? "it is" : "them is"} out of stock or deleted, so {data.needAttention === 1 ? "it shows" : "they show"} less than you set up.{" "}
+          <s-link href="/app/offers">See which</s-link>
         </s-banner>
       )}
       {atLimit && data.plan && (

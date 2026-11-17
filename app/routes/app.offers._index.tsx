@@ -6,7 +6,8 @@ import { newOfferId } from "../lib/offer-form";
 import { TYPE_LABEL } from "../lib/offer-templates";
 import { LIMITS, tierLabel } from "../lib/offers";
 import type { Offer, OfferType } from "../lib/offers";
-import { getOffers, saveOffers } from "../services/offers.server";
+import { offerWarnings } from "../lib/offer-health";
+import { fetchProductInfo, getOffers, saveOffers, storefrontProductIds } from "../services/offers.server";
 import { planProblem } from "../services/store-status.server";
 import { authenticate } from "../shopify.server";
 
@@ -18,7 +19,16 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const config = await getOffers(admin);
   const type = new URL(request.url).searchParams.get("type");
   const known = type !== null && type in TYPE_LABEL;
-  return { offers: config.offers, initialType: (known ? type : "all") as TypeFilter };
+  // Products that are gone or out of stock quietly shrink or hide an offer: say so next to it.
+  const info = await fetchProductInfo(admin, storefrontProductIds(config.offers.filter((offer) => offer.enabled))).catch(() => null);
+  const warnings: Record<string, string[]> = {};
+  if (info) {
+    for (const offer of config.offers) {
+      const found = offerWarnings(offer, info);
+      if (found.length > 0) warnings[offer.id] = found;
+    }
+  }
+  return { offers: config.offers, warnings, initialType: (known ? type : "all") as TypeFilter };
 };
 
 /** Applies one bulk or single change to the saved offers. */
@@ -83,14 +93,15 @@ function summary(offer: Offer): string {
     case "fbt":
       return `Main product + ${offer.productIds.length} suggested · ${discountWords(offer.kind, offer.value)}`;
     case "gift":
-      return `Free gift over ${offer.trigger.kind === "subtotal" ? offer.trigger.value : count(offer.trigger.value, "item")}`;
+      if (offer.trigger.kind === "subtotal") return `Free gift over ${offer.trigger.value}`;
+      return offer.trigger.value > 1 ? `Free gift with ${count(offer.trigger.value, "item")}` : "Free gift with any purchase";
     case "checkbox_upsell":
       return `Checkbox on ${count(offer.hostProductIds.length, "product")} · ${offer.reward.kind === "free" ? "free" : discountWords(offer.reward.kind, offer.reward.value)}`;
   }
 }
 
 export default function Offers() {
-  const { offers, initialType } = useLoaderData<typeof loader>();
+  const { offers, warnings, initialType } = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
   const busy = fetcher.state !== "idle";
   const error = fetcher.data && !fetcher.data.ok ? fetcher.data.message : null;
@@ -214,6 +225,11 @@ export default function Offers() {
                   <s-stack gap="small-300">
                     <s-link href={`/app/offers/${offer.id}`}>{offer.title}</s-link>
                     <s-text color="subdued">{summary(offer)}</s-text>
+                    {warnings[offer.id]?.map((warning) => (
+                      <s-text key={warning} tone="warning">
+                        ⚠ {warning}
+                      </s-text>
+                    ))}
                   </s-stack>
                 </s-table-cell>
                 <s-table-cell>
