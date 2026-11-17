@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"><title>sk</title>
+<style>:root{--sk-acc:#4f46e5}body{font:14px Inter,system-ui;background:#f6f7f9;margin:0;padding:20px}.row{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid #e4e7ec;border-radius:12px;background:#fff;margin-bottom:10px}.row b{flex:1}</style></head><body>
+<div class="row" id="r1"><b>Row with a toggle</b><sakuga-toggle id="t1" label="Offer on"></sakuga-toggle></div>
+<div class="row"><b>Row with a checkbox</b><sakuga-checkbox id="c1">Offer is on</sakuga-checkbox></div>
+<div class="row"><sakuga-tabs id="tb" label="Status"><option value="all">All</option><option value="active">Active</option><option value="paused">Paused</option></sakuga-tabs></div>
+<div class="row"><sakuga-input id="in" label="Search offers" placeholder="Search"></sakuga-input></div>
+<div class="row"><sakuga-progress id="pg" label="Setup" value="0.66"></sakuga-progress></div>
+<div class="row"><sakuga-slider id="sl" label="Corner roundness" min="0" max="28" value="12" unit="px"></sakuga-slider></div>
+<sakuga-toast id="ts" style="position:fixed;left:24px;bottom:24px"></sakuga-toast>
+<script src="toggle.js"></script><script src="checkbox.js"></script><script src="tabs.js"></script><script src="input.js"></script><script src="progress.js"></script><script src="slider.js"></script><script src="toast.js"></script>
+</body></html>

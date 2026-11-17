@@ -1,3 +1,4 @@
+import { cleanIcon } from "./offer-icons";
 /**
  * What a merchant sets up. Seven offer types share one set of common settings (priority, schedule,
  * conditions, combining) and keep their own settings per type. This file has no imports so the
@@ -59,6 +60,8 @@ interface OfferBase {
   id: string;
   title: string;
   enabled: boolean;
+  /** The icon the merchant gave this offer in the app (one of OFFER_ICONS), or empty for its type's own. */
+  icon?: string;
   /** Lower runs first when several offers want the same items. */
   priority: number;
   schedule: Schedule;
@@ -425,6 +428,7 @@ export function cleanOffer(input: unknown): Offer | null {
     conditions: cleanConditions(input.conditions),
     combine: cleanCombine(input.combine),
     appearance: cleanAppearance(input.appearance),
+    icon: cleanIcon(input.icon),
   };
 
   switch (type) {

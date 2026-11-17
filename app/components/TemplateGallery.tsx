@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { IconTile } from "./ui/icons";
 import { Badge, Button, Card as UiCard, Tabs } from "./ui/ui";
+import { DEFAULT_ICON } from "../lib/offer-icons";
 import { renderPreview } from "./OfferForm";
 import type { FormApi } from "./offer-form/fields";
 import { blankInput } from "../lib/offer-form";
@@ -38,6 +40,8 @@ function TemplateCard({ template, index }: { template: OfferTemplate; index: num
   return (
     <UiCard index={Math.min(index, 8)} lift className="bx-tpl">
       <div className="bx-tpl-top">
+        <IconTile name={DEFAULT_ICON[template.type]} />
+        <div style={{ minWidth: 0 }}>
         <div className="bx-row" style={{ marginBottom: 6 }}>
           <Badge tone={template.available ? "info" : "plain"} dot={false}>
             {TYPE_LABEL[template.type]}
@@ -48,6 +52,7 @@ function TemplateCard({ template, index }: { template: OfferTemplate; index: num
         <p className="bx-muted" style={{ margin: "4px 0 0" }}>
           {template.description}
         </p>
+        </div>
       </div>
       {template.available && <div className="bx-tpl-stage">{renderPreview(template.type, api, "mobile")}</div>}
       <div className="bx-tpl-foot">

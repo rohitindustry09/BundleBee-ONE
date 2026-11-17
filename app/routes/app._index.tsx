@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Link, useFetcher, useLoaderData, useRevalidator, useRouteError } from "react-router";
-import { Badge, Button, Card, ConfirmDialog, Notice, Page, Ring, Stat, stagger } from "../components/ui/ui";
+import { SProgress } from "../components/ui/sakuga";
+import { Badge, Button, Card, ConfirmDialog, Notice, Page, Stat, stagger } from "../components/ui/ui";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import type { Analytics } from "../lib/analytics";
+import { IconTile } from "../components/ui/icons";
+import { iconOf } from "../lib/offer-icons";
 import { TYPE_LABEL } from "../lib/offer-templates";
 import { PLANS } from "../lib/plans";
 import { setupProgress, setupSteps } from "../lib/setup-steps";
@@ -67,6 +70,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     id: offer.id,
     title: offer.title,
     type: TYPE_LABEL[offer.type],
+    icon: iconOf(offer),
     enabled: offer.enabled,
     warned: (info ? offerWarnings(offer, info).length > 0 : false) || (overlaps[offer.id]?.length ?? 0) > 0,
   }));
@@ -347,27 +351,24 @@ export default function Dashboard() {
 
   return (
     <Page title="Dashboard" actions={<RefreshButton />}>
-      <section className="bx-hero">
-        <div className="bx-stack" style={{ gap: 18 }}>
+      <Card>
+        <div className="bx-status">
           <div>
-            <h1>{allDone ? "Your offers are live" : "Let us get BundleBee running"}</h1>
+            <h1>{allDone ? "Your offers are live" : "Finish setting up BundleBee"}</h1>
             <p>
               {allDone
-                ? "Everything is set up. Create another offer, or watch how shoppers use the ones you have."
-                : "Three quick steps and your offers show on your product pages and apply at checkout."}
+                ? "Everything is set up. Create another offer, or see how shoppers use the ones you have."
+                : `${data.progress.done} of ${data.progress.total} steps done. Your offers show on product pages and apply at checkout once these are finished.`}
             </p>
           </div>
           <div className="bx-actions">
-            <Button variant="secondary" to="/app/templates">
+            <Button variant="primary" to="/app/templates">
               Create offer
             </Button>
-            <Button variant="secondary" to="/app/offers">
-              All offers
-            </Button>
+            <Button to="/app/offers">All offers</Button>
           </div>
         </div>
-        <Ring done={data.progress.done} total={data.progress.total} caption="steps" />
-      </section>
+      </Card>
 
       {data.strays > 0 && <StrayDiscounts count={data.strays} />}
       {data.discount.hasErrors && (
@@ -439,6 +440,7 @@ export default function Dashboard() {
           <div className="bx-stack" style={{ gap: 10 }}>
             {data.recent.map((offer, index) => (
               <div key={offer.id} className={`bx-offer${offer.enabled ? "" : " bx-offer--off"}`} style={stagger(index)}>
+                <IconTile name={offer.icon} />
                 <div className="bx-offer-main">
                   <Link className="bx-offer-title" to={`/app/offers/${offer.id}`}>
                     {offer.title}
@@ -458,6 +460,9 @@ export default function Dashboard() {
           <p className="bx-muted" style={{ margin: "0 0 14px" }}>
             {data.progress.done} of {data.progress.total} steps done
           </p>
+          <div style={{ margin: "-6px 0 8px" }}>
+            <SProgress value={data.progress.total ? data.progress.done / data.progress.total : 0} label="Setup progress" doneLabel="All set ✓" />
+          </div>
           <ol className="bx-steps">
             {data.steps.map((step, index) => (
               <li key={step.id} className={`bx-step${step.status === "done" ? " bx-step--done" : ""}`} style={stagger(index)}>

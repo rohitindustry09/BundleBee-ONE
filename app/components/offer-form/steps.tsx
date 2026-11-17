@@ -1,3 +1,4 @@
+import { SCheckbox } from "../ui/sakuga";
 import { designStep } from "./design-step";
 import { CollectionsField, DiscountFields, NameField, OnSwitch, ProductsField } from "./fields";
 import type { FormApi } from "./fields";
@@ -345,7 +346,9 @@ function fbtSteps(api: FormApi): WizardStep[] {
           <s-divider />
           <ProductsField api={api} heading="Suggested products" help="Up to five. Out-of-stock products are hidden automatically." max={LIMITS.fbtItems} ids={asList(api.input.productIds)} onIds={(ids) => api.set({ productIds: ids.filter((id) => id !== main) })} disabled={!main} disabledText="Choose the main product first." />
           <s-stack gap="small-200">
-            <s-checkbox label="Also show this on the suggested products' pages" checked={api.input.showOnSuggested === true} onChange={(event) => api.set({ showOnSuggested: event.currentTarget.checked })} />
+            <SCheckbox checked={api.input.showOnSuggested === true} onChange={(next) => api.set({ showOnSuggested: next })}>
+              Also show this on the suggested products&apos; pages
+            </SCheckbox>
             <s-text color="subdued">When on, a shopper looking at a suggested product sees the same set, with that product as "this item" and the main product suggested.</s-text>
           </s-stack>
         </s-stack>

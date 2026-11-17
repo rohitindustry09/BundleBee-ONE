@@ -3,6 +3,7 @@ import { Outlet, useLoaderData, useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 
+import { ToastProvider } from "../components/ui/sakuga";
 import { PLANS_ENABLED } from "../lib/plans";
 import { authenticate } from "../shopify.server";
 
@@ -26,7 +27,9 @@ export default function App() {
         <s-link href="/app/guide">Help</s-link>
       </s-app-nav>
       <div className="bx">
-        <Outlet />
+        <ToastProvider>
+          <Outlet />
+        </ToastProvider>
       </div>
     </AppProvider>
   );

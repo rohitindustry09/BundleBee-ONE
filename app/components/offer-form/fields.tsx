@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useAppBridge } from "@shopify/app-bridge-react";
+import { SCheckbox } from "../ui/sakuga";
 import { ProductCard } from "../wizard/ProductCard";
 import { asText, pickedFromPicker } from "../../lib/offer-form";
 import type { OfferInput, PickedProduct, PickerProduct } from "../../lib/offer-form";
@@ -172,7 +173,9 @@ export function NameField({ api }: { api: FormApi }) {
 export function OnSwitch({ api, block }: { api: FormApi; block: string }) {
   return (
     <s-stack gap="small-200">
-      <s-checkbox label="Offer is on" checked={api.input.enabled !== false} onChange={(event) => api.set({ enabled: event.currentTarget.checked })} />
+      <SCheckbox checked={api.input.enabled !== false} onChange={(next) => api.set({ enabled: next })}>
+        Offer is on
+      </SCheckbox>
       <s-text color="subdued">{block}</s-text>
     </s-stack>
   );

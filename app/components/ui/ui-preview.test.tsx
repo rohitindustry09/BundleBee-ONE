@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, test } from "vitest";
 import { TemplateGallery } from "../TemplateGallery";
-import { Badge, Button, Card, Empty, Notice, Page, Ring, Stat, Switch, Tabs } from "./ui";
+import { Badge, Button, Card, Empty, Notice, Page, Progress, Stat, Switch, Tabs } from "./ui";
 
 const noop = () => undefined;
 
@@ -15,7 +15,7 @@ function Sample() {
   return (
     <div className="bx">
       <Page title="Dashboard" actions={<Button variant="ghost" small>Refresh</Button>}>
-        <section className="bx-hero">
+        <section className="bx-status">
           <div className="bx-stack" style={{ gap: 18 }}>
             <div>
               <h1>Your offers are live</h1>
@@ -26,7 +26,7 @@ function Sample() {
               <Button variant="light">All offers</Button>
             </div>
           </div>
-          <Ring done={2} total={3} caption="steps" />
+          <Progress done={2} total={3} label="Setup" />
         </section>
         <Notice tone="warn" title="1 offer needs attention" action={<Button small>See which</Button>}>
           A product in it is out of stock or deleted, so it shows less than you set up.
@@ -83,7 +83,7 @@ function Sample() {
         </Card>
         <Tabs label="x" value="all" onChange={noop} options={[{ value: "all", label: "All" }, { value: "on", label: "Active" }]} />
         <Card>
-          <Empty art="🐝" title="Create your first offer" action={<Button variant="primary">Browse templates</Button>}>
+          <Empty icon="percent" title="Create your first offer" action={<Button variant="primary">Browse templates</Button>}>
             Start from a template.
           </Empty>
         </Card>
@@ -100,7 +100,7 @@ describe("the app's own look", () => {
         <Sample />
       </MemoryRouter>,
     );
-    expect(html).toContain("bx-hero");
+    expect(html).toContain("bx-status");
     expect(html).toContain("bx-tpl");
     if (process.env.PREVIEW === "1") {
       const css = readFileSync(resolve(__dirname, "../../styles/ui.css"), "utf8");

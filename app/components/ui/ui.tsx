@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router";
+import { IconTile } from "./icons";
 
 /** The building blocks of the app's own look (see app/styles/ui.css). Everything is plain React and CSS. */
 
@@ -136,12 +137,10 @@ export function Tabs<T extends string>({ value, options, onChange, label }: { va
   );
 }
 
-export function Empty({ art, title, children, action }: { art: string; title: string; children: ReactNode; action?: ReactNode }) {
+export function Empty({ icon, title, children, action }: { icon: string; title: string; children: ReactNode; action?: ReactNode }) {
   return (
     <div className="bx-empty">
-      <div className="bx-empty-art" aria-hidden="true">
-        {art}
-      </div>
+      <IconTile name={icon} large />
       <h2>{title}</h2>
       <p>{children}</p>
       {action}
@@ -201,21 +200,12 @@ export function Stat({ label, value, format = (n) => String(Math.round(n)), note
   );
 }
 
-/** A circle that fills to a share of 100, with a number inside. */
-export function Ring({ done, total, caption }: { done: number; total: number; caption: string }) {
-  const radius = 48;
-  const length = 2 * Math.PI * radius;
-  const share = total > 0 ? done / total : 0;
+/** A slim bar that fills to a share of the total. */
+export function Progress({ done, total, label }: { done: number; total: number; label: string }) {
+  const share = total > 0 ? Math.round((done / total) * 100) : 0;
   return (
-    <div className="bx-ring" role="img" aria-label={`${done} of ${total} ${caption}`}>
-      <svg width="112" height="112" viewBox="0 0 112 112" aria-hidden="true">
-        <circle className="bx-ring-track" cx="56" cy="56" r={radius} fill="none" strokeWidth="9" />
-        <circle className="bx-ring-bar" cx="56" cy="56" r={radius} fill="none" strokeWidth="9" style={{ ["--len" as string]: length, ["--off" as string]: length * (1 - share) }} />
-      </svg>
-      <div className="bx-ring-text">
-        {done}/{total}
-        <small>{caption}</small>
-      </div>
+    <div className="bx-progress" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={label}>
+      <span style={{ width: `${share}%` }} />
     </div>
   );
 }

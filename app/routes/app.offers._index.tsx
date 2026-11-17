@@ -1,7 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Link, useFetcher, useLoaderData, useRouteError } from "react-router";
-import { Badge, Button, Card, ConfirmDialog, Empty, Notice, Page, stagger, Switch, Tabs } from "../components/ui/ui";
+import { IconTile } from "../components/ui/icons";
+import { SInput, STabs, SToggle, useToast } from "../components/ui/sakuga";
+import { Badge, Button, Card, ConfirmDialog, Empty, Notice, Page, stagger } from "../components/ui/ui";
+import { iconOf } from "../lib/offer-icons";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { newOfferId } from "../lib/offer-form";
 import { TYPE_LABEL } from "../lib/offer-templates";
@@ -100,21 +103,20 @@ function summary(offer: Offer): string {
   }
 }
 
-const ICON: Record<OfferType, string> = {
-  quantity: "📈",
-  bundle: "📦",
-  bogo: "➕",
-  mix_match: "🧩",
-  fbt: "🤝",
-  gift: "🎁",
-  checkbox_upsell: "✅",
-};
-
 export default function Offers() {
   const { offers, warnings, initialType } = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
   const busy = fetcher.state !== "idle";
   const error = fetcher.data && !fetcher.data.ok ? fetcher.data.message : null;
+  const toast = useToast();
+  const told = useRef<unknown>(null);
+  useEffect(() => {
+    const data = fetcher.data;
+    if (!data || !data.ok || told.current === data) return;
+    told.current = data;
+    const words: Record<string, string> = { activate: "Offer turned on", pause: "Offer paused", delete: "Offer deleted", duplicate: "Offer duplicated" };
+    toast.show(words[data.intent] ?? "Saved");
+  }, [fetcher.data, toast]);
 
   const [query, setQuery] = useState("");
   const [type, setType] = useState<TypeFilter>(initialType);
@@ -153,7 +155,7 @@ export default function Offers() {
       <Page title="Offers" actions={<Button variant="primary" to="/app/templates">Create offer</Button>}>
         <Card>
           <Empty
-            art="🐝"
+            icon="percent"
             title="Create your first offer"
             action={
               <Button variant="primary" to="/app/templates">
@@ -186,7 +188,7 @@ export default function Offers() {
 
       <div className="bx-spread">
         <div className="bx-row">
-          <input className="bx-input" type="search" placeholder="Search offers" aria-label="Search offers" value={query} onChange={(event) => setQuery(event.currentTarget.value)} />
+          <SInput label="Search offers" placeholder="Search offers" value={query} onChange={setQuery} />
           <select className="bx-input" aria-label="Type" value={type} onChange={(event) => setType(event.currentTarget.value as TypeFilter)} style={{ minWidth: 0 }}>
             <option value="all">All types</option>
             {Object.entries(TYPE_LABEL).map(([value, label]) => (
@@ -196,7 +198,7 @@ export default function Offers() {
             ))}
           </select>
         </div>
-        <Tabs
+        <STabs
           label="Status"
           value={status}
           onChange={setStatus}
@@ -213,9 +215,7 @@ export default function Offers() {
           const on = stateOf(offer);
           return (
             <article key={offer.id} className={`bx-offer${on ? "" : " bx-offer--off"}`} style={stagger(Math.min(index, 10))}>
-              <span className="bx-offer-icon" aria-hidden="true">
-                {ICON[offer.type]}
-              </span>
+              <IconTile name={iconOf(offer)} />
               <div className="bx-offer-main">
                 <Link className="bx-offer-title" to={`/app/offers/${offer.id}`}>
                   {offer.title}
@@ -241,13 +241,13 @@ export default function Offers() {
                   Delete
                 </Button>
               </div>
-              <Switch checked={on} disabled={busy} label={`${on ? "Pause" : "Activate"} ${offer.title}`} onChange={(next) => run(next ? "activate" : "pause", [offer.id])} />
+              <SToggle checked={on} disabled={busy} label={`${on ? "Pause" : "Activate"} ${offer.title}`} onChange={(next) => run(next ? "activate" : "pause", [offer.id])} />
             </article>
           );
         })}
         {visible.length === 0 && (
           <Card>
-            <Empty art="🔎" title="No offers match">
+            <Empty icon="search" title="No offers match">
               Try a different search or clear the filters.
             </Empty>
           </Card>
