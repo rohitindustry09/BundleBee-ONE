@@ -85,6 +85,12 @@ var bar = document.createElement("div");
 bar.className = "bundlebee-gift-bar bundlebee-gift-bar--" + (node.getAttribute("data-position") === "top" ? "top" : "bottom");
 bar.setAttribute("role", "status");
 bar.hidden = true;
+var fill = document.createElement("span");
+fill.className = "bundlebee-gift-bar__fill";
+var text = document.createElement("span");
+text.className = "bundlebee-gift-bar__text";
+bar.appendChild(fill);
+bar.appendChild(text);
 document.body.appendChild(bar);
 return bar;
 }
@@ -130,8 +136,11 @@ var done = gifts.node.getAttribute("data-done") || "";
 var next = gifts.list.filter(function (gift) {
 return quantity === 0 || !reached(gift, subtotal, quantity);
 })[0];
+var text = giftBar.querySelector(".bundlebee-gift-bar__text");
+var fill = giftBar.querySelector(".bundlebee-gift-bar__fill");
 if (!next) {
-giftBar.textContent = done.replace("[gift]", gifts.list[0].name);
+text.textContent = done.replace("[gift]", gifts.list[0].name);
+fill.style.width = "100%";
 giftBar.classList.add("is-done");
 giftBar.hidden = false;
 return;
@@ -140,7 +149,10 @@ giftBar.classList.remove("is-done");
 var left = next.kind === "quantity"
 ? String(Math.max(0, next.value - quantity))
 : formatMoney(Math.max(0, Math.round(next.value * 100 * currencyRate()) - subtotal), format);
-giftBar.textContent = more.replace("[amount]", left).replace("[gift]", next.name);
+text.textContent = more.replace("[amount]", left).replace("[gift]", next.name);
+var target = next.kind === "quantity" ? next.value : Math.round(next.value * 100 * currencyRate());
+var have = next.kind === "quantity" ? quantity : subtotal;
+fill.style.width = Math.max(0, Math.min(100, Math.round((have / target) * 100))) + "%";
 giftBar.hidden = false;
 void cart;
 }

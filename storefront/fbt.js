@@ -34,6 +34,20 @@ function fbtItems(root) {
   return picked;
 }
 
+/** Sets a number's text; if it changed, it gives a small nudge so the shopper notices. */
+function setText(node, text) {
+  if (node.textContent === text) return;
+  var changed = node.textContent !== "";
+  node.textContent = text;
+  if (!changed) return;
+  node.classList.remove("is-bump");
+  void node.offsetWidth;
+  node.classList.add("is-bump");
+  window.setTimeout(function () {
+    node.classList.remove("is-bump");
+  }, 400);
+}
+
 function updateFbt(root) {
   var format = root.getAttribute("data-money-format") || "";
   var picked = fbtItems(root);
@@ -47,20 +61,20 @@ function updateFbt(root) {
 
   picked.forEach(function (entry) {
     var price = entry.item.querySelector("[data-bundlebee-fbt-price]");
-    if (price) price.textContent = formatMoney(entry.price, format);
+    if (price) setText(price, formatMoney(entry.price, format));
     entry.item.classList.toggle("is-off", !entry.on);
   });
   var totalNode = root.querySelector("[data-bundlebee-fbt-total]");
   var was = root.querySelector("[data-bundlebee-fbt-was]");
   var save = root.querySelector("[data-bundlebee-fbt-save]");
-  if (totalNode) totalNode.textContent = formatMoney(total - off, format);
+  if (totalNode) setText(totalNode, formatMoney(total - off, format));
   if (was) {
     was.hidden = off <= 0;
     was.textContent = off > 0 ? formatMoney(total, format) : "";
   }
   if (save) {
     save.hidden = off <= 0;
-    save.textContent = off > 0 ? (root.getAttribute("data-save-label") || "Save") + " " + formatMoney(off, format) : "";
+    setText(save, off > 0 ? (root.getAttribute("data-save-label") || "Save") + " " + formatMoney(off, format) : "");
   }
   var add = root.querySelector("[data-bundlebee-fbt-add]");
   if (add) add.disabled = chosen.length === 0;
@@ -81,6 +95,12 @@ function fbtAdd(root, items, button) {
   addToCart(items)
     .then(function () {
       fbtStatus(root, root.getAttribute("data-added") || "", false);
+      if (button) {
+        button.classList.add("is-added");
+        window.setTimeout(function () {
+          button.classList.remove("is-added");
+        }, 1800);
+      }
       return announceCartChange();
     })
     .then(function () {

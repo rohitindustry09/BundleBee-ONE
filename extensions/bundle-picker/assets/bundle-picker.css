@@ -1,12 +1,33 @@
-.bundlebee-offer {
+/* BundleBee storefront styles.
+   Look: set in the theme editor (App embeds > BundleBee) through --bb-primary, --bb-soft, --bb-radius.
+   Motion: every animation is switched off for shoppers who ask for reduced motion (end of file). */
+
+.bundlebee-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.bundlebee-offer,
+.bundlebee-fbt {
   --bb-primary: #7a3dff;
   --bb-soft: #f3eeff;
   --bb-ink: #111827;
   --bb-radius: 12px;
+  --bb-line: #e5e7eb;
+  --bb-ease: cubic-bezier(0.22, 1, 0.36, 1);
   display: flex;
   flex-direction: column;
   gap: 12px;
   font-family: inherit;
+  box-sizing: border-box;
+  animation: bb-rise 0.45s var(--bb-ease) both;
+}
+
+.bundlebee-offer *,
+.bundlebee-fbt * {
+  box-sizing: border-box;
 }
 
 .bundlebee-offer__title {
@@ -14,39 +35,96 @@
   font-weight: 600;
 }
 
-.bundlebee-offer__choices {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.bundlebee-offer__hint {
+  padding: 12px;
+  border: 1px dashed rgba(0, 0, 0, 0.2);
+  border-radius: 6px;
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 0.9em;
 }
 
-.bundlebee-offer__option {
+/* A centred section heading between two lines. */
+.bundlebee-offer__divider {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid rgba(0, 0, 0, 0.14);
-  border-radius: var(--bb-radius);
-  cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  margin: 0;
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
+.bundlebee-offer__divider::before,
+.bundlebee-offer__divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.18);
+  transform-origin: center;
+  animation: bb-line 0.7s var(--bb-ease) both;
+}
+
+/* ---- rows: quantity breaks, buy X get Y, bundles ---- */
+
+.bundlebee-offer__choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bundlebee-offer__option {
+  position: relative;
+  color: var(--bb-ink);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--bb-line);
+  border-radius: var(--bb-radius);
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s var(--bb-ease);
+  animation: bb-rise 0.45s var(--bb-ease) both;
+}
+
+.bundlebee-offer__option:nth-child(2) { animation-delay: 0.06s; }
+.bundlebee-offer__option:nth-child(3) { animation-delay: 0.12s; }
+.bundlebee-offer__option:nth-child(4) { animation-delay: 0.18s; }
+.bundlebee-offer__option:nth-child(5) { animation-delay: 0.24s; }
+.bundlebee-offer__option:nth-child(6) { animation-delay: 0.3s; }
+
 .bundlebee-offer__option:hover {
-  border-color: rgba(0, 0, 0, 0.3);
+  border-color: var(--bb-primary);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(17, 24, 39, 0.08);
 }
 
 .bundlebee-offer__option.is-selected {
-  border: 2px solid var(--bb-primary);
-  padding: 11px 13px;
+  border-color: var(--bb-primary);
   background: var(--bb-soft);
+  box-shadow: 0 6px 20px rgba(122, 61, 255, 0.16);
+  animation: bb-select 0.32s var(--bb-ease);
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+  .bundlebee-offer__option.is-selected {
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--bb-primary) 20%, transparent);
+  }
+}
+
+.bundlebee-offer__option:has(:focus-visible) {
+  outline: 2px solid var(--bb-primary);
+  outline-offset: 2px;
 }
 
 .bundlebee-offer__radio {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   margin: 0;
   accent-color: var(--bb-primary);
+  cursor: pointer;
 }
 
 .bundlebee-offer__option-main {
@@ -73,12 +151,75 @@
   font-weight: 600;
 }
 
+.bundlebee-offer__option-price {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.bundlebee-offer__option-was {
+  color: rgba(0, 0, 0, 0.45);
+  font-weight: 400;
+  font-size: 0.85em;
+  text-decoration: line-through;
+}
+
+/* The floating tag on the best row, like "Most popular". */
+.bundlebee-offer__ribbon {
+  position: absolute;
+  top: -11px;
+  right: 16px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--bb-ink);
+  color: #fff;
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  animation: bb-drop 0.5s var(--bb-ease) 0.3s both;
+}
+
+.bundlebee-offer__pill {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--bb-primary);
+  color: #fff;
+  font-size: 0.7em;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.bundlebee-offer__pill:not([hidden]) {
+  animation: bb-pop 0.4s var(--bb-ease) both;
+}
+
+.bundlebee-offer__timer {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--bb-soft);
+  color: var(--bb-primary);
+  font-size: 0.85em;
+  font-weight: 600;
+  text-align: center;
+  animation: bb-breathe 2.4s ease-in-out infinite;
+}
+
+/* Bundle chips with a round picture. */
 .bundlebee-offer__items {
   display: flex;
   flex-basis: 100%;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
 .bundlebee-offer__item-chip {
@@ -89,6 +230,12 @@
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.06);
   font-size: 0.8em;
+  transition: transform 0.2s var(--bb-ease), background-color 0.2s ease;
+}
+
+.bundlebee-offer__item-chip:hover {
+  transform: translateY(-1px);
+  background: rgba(0, 0, 0, 0.1);
 }
 
 .bundlebee-offer__item-chip:has(> :first-child:not(img)) {
@@ -103,92 +250,6 @@
   object-fit: cover;
 }
 
-.bundlebee-offer__option-price {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  font-weight: 600;
-  text-align: right;
-}
-
-.bundlebee-offer__option-was {
-  color: rgba(0, 0, 0, 0.45);
-  font-weight: 400;
-  font-size: 0.85em;
-  text-decoration: line-through;
-}
-
-.bundlebee-offer__hint {
-  padding: 12px;
-  border: 1px dashed rgba(0, 0, 0, 0.2);
-  border-radius: 6px;
-  color: rgba(0, 0, 0, 0.6);
-  font-size: 0.9em;
-}
-
-/* Kaching-style structure: a centred section heading between two lines. */
-.bundlebee-offer__divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
-  font-size: 0.8em;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.bundlebee-offer__divider::before,
-.bundlebee-offer__divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: rgba(0, 0, 0, 0.18);
-}
-
-.bundlebee-offer__option {
-  position: relative;
-}
-
-/* The floating tag on the best row, like "Most popular". */
-.bundlebee-offer__ribbon {
-  position: absolute;
-  top: -10px;
-  right: 14px;
-  padding: 2px 10px;
-  border-radius: 6px;
-  background: #111;
-  color: #fff;
-  font-size: 0.72em;
-  font-weight: 700;
-}
-
-.bundlebee-offer__pill {
-  margin-left: 8px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--bb-primary);
-  color: #fff;
-  font-size: 0.7em;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  vertical-align: middle;
-}
-
-.bundlebee-offer__timer {
-  margin: 0;
-  padding: 8px 12px;
-  border-radius: 6px;
-  background: var(--bb-soft);
-  color: var(--bb-primary);
-  font-size: 0.85em;
-  font-weight: 600;
-  text-align: center;
-}
-
 /* One variant picker per unit, shown only inside the chosen row. */
 .bundlebee-offer__units {
   display: none;
@@ -200,6 +261,7 @@
 
 .bundlebee-offer__option.is-selected .bundlebee-offer__units {
   display: flex;
+  animation: bb-reveal 0.3s var(--bb-ease) both;
 }
 
 .bundlebee-offer__unit {
@@ -215,53 +277,99 @@
   font-weight: 600;
 }
 
-.bundlebee-offer__unit-select {
-  flex: 1;
+.bundlebee-offer__unit-select,
+.bundlebee-fbt__variant {
+  width: 100%;
   min-width: 0;
-  padding: 4px 8px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 4px 28px 4px 10px;
   border: 1px solid rgba(0, 0, 0, 0.2);
-  border-radius: 6px;
-  background: #fff;
+  border-radius: 8px;
+  background-color: #fff;
   color: inherit;
   font: inherit;
   font-size: 0.85em;
+  text-overflow: ellipsis;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-/* ---- frequently bought together, mix and match, upsell, free gift bar ---- */
+.bundlebee-offer__unit-select:hover,
+.bundlebee-fbt__variant:hover {
+  border-color: var(--bb-primary);
+}
+
+.bundlebee-offer__unit-select:focus-visible,
+.bundlebee-fbt__variant:focus-visible {
+  outline: 2px solid var(--bb-primary);
+  outline-offset: 1px;
+}
+
+/* ---- frequently bought together ---- */
 
 .bundlebee-fbt {
-  --bb-primary: #7a3dff;
-  --bb-soft: #f3eeff;
-  --bb-radius: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  font-family: inherit;
+  container-type: inline-size;
 }
 
 .bundlebee-fbt__items,
 .bundlebee-mix__items {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* The base card is a row (picture, name, price): it is the stacked list, and how every layout looks when narrow. */
 .bundlebee-fbt__item {
   position: relative;
+  color: var(--bb-ink);
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
   padding: 10px 12px;
-  border: 1px solid rgba(0, 0, 0, 0.14);
+  border: 1.5px solid var(--bb-line);
   border-radius: var(--bb-radius);
   background: #fff;
+  transition: border-color 0.2s ease, box-shadow 0.25s ease, transform 0.2s var(--bb-ease), opacity 0.25s ease;
+  animation: bb-rise 0.45s var(--bb-ease) both;
+}
+
+.bundlebee-fbt__item:nth-child(2) { animation-delay: 0.07s; }
+.bundlebee-fbt__item:nth-child(3) { animation-delay: 0.14s; }
+.bundlebee-fbt__item:nth-child(4) { animation-delay: 0.21s; }
+.bundlebee-fbt__item:nth-child(5) { animation-delay: 0.28s; }
+.bundlebee-fbt__item:nth-child(6) { animation-delay: 0.35s; }
+
+.bundlebee-fbt__item:hover {
+  border-color: var(--bb-primary);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(17, 24, 39, 0.09);
+}
+
+.bundlebee-fbt__item.is-main {
+  background: var(--bb-soft);
+  border-color: var(--bb-primary);
 }
 
 .bundlebee-fbt__item.is-off {
   opacity: 0.55;
+}
+
+.bundlebee-fbt__item.is-off .bundlebee-fbt__image {
+  filter: grayscale(1);
+}
+
+.bundlebee-fbt__check {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -8px 0 -8px -8px;
 }
 
 .bundlebee-fbt__check input {
@@ -269,70 +377,80 @@
   height: 20px;
   margin: 0;
   accent-color: var(--bb-primary);
-}
-
-.bundlebee-fbt__check {
-  display: inline-flex;
-  min-width: 44px;
-  min-height: 44px;
-  align-items: center;
-  justify-content: center;
+  cursor: pointer;
 }
 
 .bundlebee-fbt__image {
   flex: none;
-  width: 56px;
-  height: 56px;
+  width: 64px;
+  height: 64px;
   border-radius: 10px;
   object-fit: cover;
+  background: #f3f4f6;
+  transition: transform 0.35s var(--bb-ease), filter 0.25s ease;
+}
+
+.bundlebee-fbt__item:hover .bundlebee-fbt__image {
+  transform: scale(1.05);
 }
 
 .bundlebee-fbt__info {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+  width: 100%;
   min-width: 0;
 }
 
 .bundlebee-fbt__title {
+  display: -webkit-box;
+  overflow: hidden;
   color: inherit;
-  font-size: 0.95em;
+  font-size: 0.92em;
+  line-height: 1.35;
   text-decoration: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
-.bundlebee-fbt__variant {
-  max-width: 100%;
-  min-height: 36px;
-  padding: 4px 8px;
-  border: 1px solid rgba(0, 0, 0, 0.2);
-  border-radius: 8px;
-  background: #fff;
-  color: inherit;
-  font: inherit;
-  font-size: 0.85em;
+a.bundlebee-fbt__title:hover {
+  color: var(--bb-primary);
 }
 
 .bundlebee-fbt__price {
   flex: none;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .bundlebee-fbt__add-one {
   display: none;
+  width: 100%;
   min-height: 44px;
   padding: 8px 14px;
-  border: 1px solid var(--bb-primary);
+  border: 1.5px solid var(--bb-primary);
   border-radius: 10px;
   background: transparent;
   color: var(--bb-primary);
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.bundlebee-fbt__add-one:hover:not(:disabled) {
+  background: var(--bb-primary);
+  color: #fff;
+}
+
+.bundlebee-fbt__add-one:active:not(:disabled),
+.bundlebee-fbt__add:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .bundlebee-mix .bundlebee-fbt__add-one {
   display: inline-block;
+  width: auto;
 }
 
 .bundlebee-fbt__summary {
@@ -348,7 +466,14 @@
   gap: 8px;
 }
 
+/* A number that just changed gives a small nudge. */
+.is-bump {
+  animation: bb-bump 0.35s var(--bb-ease);
+}
+
 .bundlebee-fbt__add {
+  position: relative;
+  overflow: hidden;
   min-height: 48px;
   padding: 12px 16px;
   border: 0;
@@ -358,6 +483,30 @@
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+  transition: filter 0.2s ease, transform 0.15s ease, background-color 0.3s ease;
+}
+
+.bundlebee-fbt__add:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+/* A soft sheen that sweeps across the button on hover. */
+.bundlebee-fbt__add::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+  transform: translateX(-120%);
+}
+
+.bundlebee-fbt__add:hover:not(:disabled)::after {
+  transform: translateX(120%);
+  transition: transform 0.7s ease;
+}
+
+.bundlebee-fbt__add.is-added {
+  background: #1a7f37;
+  animation: bb-pop 0.4s var(--bb-ease);
 }
 
 .bundlebee-fbt__add:disabled,
@@ -368,7 +517,6 @@
 
 .bundlebee-fbt__add:focus-visible,
 .bundlebee-fbt__add-one:focus-visible,
-.bundlebee-fbt__variant:focus-visible,
 .bundlebee-fbt__check input:focus-visible,
 .bundlebee-upsell__check:focus-visible {
   outline: 2px solid var(--bb-primary);
@@ -381,35 +529,67 @@
   font-size: 0.9em;
 }
 
+.bundlebee-fbt__status:not([hidden]) {
+  animation: bb-rise 0.3s var(--bb-ease) both;
+}
+
 .bundlebee-fbt__status.is-error {
   color: #b42318;
 }
 
-/* Layout: classic row, images joined by plus signs */
-.bundlebee-fbt--classic .bundlebee-fbt__items {
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 14px 30px;
+/* ---- layouts ----
+   Classic: pictures joined by plus signs. When there is room for every card in one row it is a row;
+   otherwise it falls back to the stacked list, so it never wraps with a plus sign hanging at a line end.
+   data-count is how many cards there are, which decides how wide the row needs to be. */
+
+.bundlebee-fbt--classic .bundlebee-fbt__item::after {
+  display: none;
 }
 
-.bundlebee-fbt--classic .bundlebee-fbt__item {
-  flex-direction: column;
-  width: 150px;
-  text-align: center;
+@container (min-width: 380px) {
+  .bundlebee-fbt--classic[data-set-size="2"] .bundlebee-fbt__items { flex-direction: row; gap: 30px; }
+  .bundlebee-fbt--classic[data-set-size="2"] .bundlebee-fbt__item { flex: 1 1 0; flex-direction: column; max-width: 200px; text-align: center; }
+  .bundlebee-fbt--classic[data-set-size="2"] .bundlebee-fbt__item:not(:last-child)::after { display: block; }
+}
+@container (min-width: 520px) {
+  .bundlebee-fbt--classic[data-set-size="3"] .bundlebee-fbt__items { flex-direction: row; gap: 30px; }
+  .bundlebee-fbt--classic[data-set-size="3"] .bundlebee-fbt__item { flex: 1 1 0; flex-direction: column; max-width: 200px; text-align: center; }
+  .bundlebee-fbt--classic[data-set-size="3"] .bundlebee-fbt__item:not(:last-child)::after { display: block; }
+}
+@container (min-width: 660px) {
+  .bundlebee-fbt--classic[data-set-size="4"] .bundlebee-fbt__items { flex-direction: row; gap: 30px; }
+  .bundlebee-fbt--classic[data-set-size="4"] .bundlebee-fbt__item { flex: 1 1 0; flex-direction: column; max-width: 200px; text-align: center; }
+  .bundlebee-fbt--classic[data-set-size="4"] .bundlebee-fbt__item:not(:last-child)::after { display: block; }
+}
+@container (min-width: 800px) {
+  .bundlebee-fbt--classic[data-set-size="5"] .bundlebee-fbt__items { flex-direction: row; gap: 30px; }
+  .bundlebee-fbt--classic[data-set-size="5"] .bundlebee-fbt__item { flex: 1 1 0; flex-direction: column; max-width: 200px; text-align: center; }
+  .bundlebee-fbt--classic[data-set-size="5"] .bundlebee-fbt__item:not(:last-child)::after { display: block; }
+}
+@container (min-width: 940px) {
+  .bundlebee-fbt--classic[data-set-size="6"] .bundlebee-fbt__items { flex-direction: row; gap: 30px; }
+  .bundlebee-fbt--classic[data-set-size="6"] .bundlebee-fbt__item { flex: 1 1 0; flex-direction: column; max-width: 200px; text-align: center; }
+  .bundlebee-fbt--classic[data-set-size="6"] .bundlebee-fbt__item:not(:last-child)::after { display: block; }
 }
 
-.bundlebee-fbt--classic .bundlebee-fbt__image {
-  width: 96px;
-  height: 96px;
-}
-
+/* the plus sign between two classic cards */
 .bundlebee-fbt--classic .bundlebee-fbt__item:not(:last-child)::after {
   content: "+";
   position: absolute;
-  top: 50px;
-  right: -24px;
-  font-size: 1.4em;
+  top: 50%;
+  right: -22px;
+  width: 14px;
+  margin-top: -14px;
+  color: var(--bb-primary);
+  font-size: 1.5em;
   font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+
+/* Layout: classic and the one-row cards, in a card: picture on top, name, option, price. */
+.bundlebee-fbt--classic .bundlebee-fbt__check {
+  margin: 0;
 }
 
 /* Layout: compact, one tight line each, no pictures */
@@ -417,21 +597,35 @@
   display: none;
 }
 
+.bundlebee-fbt--compact .bundlebee-fbt__items {
+  gap: 0;
+}
+
 .bundlebee-fbt--compact .bundlebee-fbt__item {
-  padding: 4px 8px;
+  color: inherit;
+  padding: 6px 4px;
   border-width: 0 0 1px;
   border-radius: 0;
+  background: transparent;
+}
+
+.bundlebee-fbt--compact .bundlebee-fbt__item:hover {
+  transform: none;
+  box-shadow: none;
+  background: var(--bb-soft);
 }
 
 /* Layout: grid cards, each with its own add button */
 .bundlebee-fbt--grid .bundlebee-fbt__items {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
 }
 
 .bundlebee-fbt--grid .bundlebee-fbt__item,
 .bundlebee-fbt--carousel .bundlebee-fbt__item {
   flex-direction: column;
+  align-items: stretch;
   text-align: center;
 }
 
@@ -441,9 +635,14 @@
   height: 120px;
 }
 
+.bundlebee-fbt--grid .bundlebee-fbt__check,
+.bundlebee-fbt--carousel .bundlebee-fbt__check {
+  align-self: flex-start;
+}
+
 .bundlebee-fbt--grid .bundlebee-fbt__add-one,
 .bundlebee-fbt--carousel .bundlebee-fbt__add-one {
-  display: inline-block;
+  display: block;
 }
 
 .bundlebee-fbt--grid .is-main .bundlebee-fbt__add-one,
@@ -454,15 +653,19 @@
 /* Layout: carousel, a row that scrolls sideways */
 .bundlebee-fbt--carousel .bundlebee-fbt__items {
   flex-direction: row;
+  gap: 12px;
   overflow-x: auto;
+  padding: 4px 2px 10px;
   scroll-snap-type: x mandatory;
-  padding-bottom: 6px;
+  scrollbar-width: thin;
 }
 
 .bundlebee-fbt--carousel .bundlebee-fbt__item {
   flex: 0 0 170px;
   scroll-snap-align: start;
 }
+
+/* ---- mix and match ---- */
 
 .bundlebee-mix__lead,
 .bundlebee-mix__progress {
@@ -473,23 +676,39 @@
 .bundlebee-mix__progress {
   color: var(--bb-primary);
   font-weight: 600;
+  transition: color 0.3s ease;
 }
 
 .bundlebee-mix__progress.is-done {
   color: #1a7f37;
 }
 
-/* Checkbox upsell */
+/* ---- checkbox upsell ---- */
+
 .bundlebee-upsell {
+  color: var(--bb-ink);
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
-  border: 1px dashed var(--bb-primary);
+  padding: 14px 16px;
+  border: 1.5px dashed var(--bb-primary);
   border-radius: var(--bb-radius);
   background: var(--bb-soft);
   cursor: pointer;
+  transition: background-color 0.25s ease, border-style 0.25s ease, box-shadow 0.25s ease, transform 0.2s var(--bb-ease);
+}
+
+.bundlebee-upsell:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(17, 24, 39, 0.08);
+}
+
+.bundlebee-upsell:has(:checked) {
+  border-style: solid;
+  background: #fff;
+  box-shadow: 0 6px 20px rgba(122, 61, 255, 0.18);
+  animation: bb-select 0.32s var(--bb-ease);
 }
 
 .bundlebee-upsell__check {
@@ -498,6 +717,7 @@
   height: 22px;
   margin: 0;
   accent-color: var(--bb-primary);
+  cursor: pointer;
 }
 
 .bundlebee-upsell__text {
@@ -516,40 +736,121 @@
   font-size: 0.85em;
 }
 
-/* Free gift progress bar (from the BundleBee core embed) */
+/* ---- free gift bar (from the BundleBee app embed) ---- */
+
 .bundlebee-gift-bar {
   position: fixed;
   left: 0;
   right: 0;
   z-index: 40;
-  padding: 10px 16px;
+  overflow: hidden;
+  padding: 11px 16px;
   background: #111827;
   color: #fff;
   font-size: 0.9em;
   font-weight: 600;
   text-align: center;
+  transition: background-color 0.4s ease;
 }
 
 .bundlebee-gift-bar--bottom {
   bottom: 0;
+  animation: bb-from-bottom 0.5s var(--bb-ease) both;
 }
 
 .bundlebee-gift-bar--top {
   top: 0;
+  animation: bb-from-top 0.5s var(--bb-ease) both;
 }
 
 .bundlebee-gift-bar.is-done {
   background: #1a7f37;
 }
 
-@media (max-width: 600px) {
-  .bundlebee-fbt--classic .bundlebee-fbt__item {
-    width: 130px;
+/* how close the cart is to the gift */
+.bundlebee-gift-bar__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: rgba(255, 255, 255, 0.16);
+  transition: width 0.6s var(--bb-ease);
+}
+
+.bundlebee-gift-bar__text {
+  position: relative;
+}
+
+/* ---- motion ---- */
+
+@keyframes bb-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes bb-line {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes bb-select {
+  0% { transform: scale(0.985); }
+  60% { transform: scale(1.012); }
+  100% { transform: scale(1); }
+}
+
+@keyframes bb-pop {
+  0% { opacity: 0; transform: scale(0.6); }
+  70% { opacity: 1; transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+@keyframes bb-drop {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes bb-bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.14); color: var(--bb-primary); }
+  100% { transform: scale(1); }
+}
+
+@keyframes bb-reveal {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes bb-breathe {
+  0%, 100% { background-color: var(--bb-soft); }
+  50% { background-color: #fff; }
+}
+
+@keyframes bb-from-bottom {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+@keyframes bb-from-top {
+  from { transform: translateY(-100%); }
+  to { transform: none; }
+}
+
+@media (max-width: 520px) {
+  .bundlebee-offer__option {
+    padding: 12px 12px;
   }
 }
 
+/* Anyone who asks their device for less motion gets none. */
 @media (prefers-reduced-motion: reduce) {
-  .bundlebee-offer__option {
-    transition: none;
+  .bundlebee-offer,
+  .bundlebee-fbt,
+  .bundlebee-offer *,
+  .bundlebee-fbt *,
+  .bundlebee-upsell,
+  .bundlebee-gift-bar,
+  .bundlebee-gift-bar * {
+    animation: none !important;
+    transition: none !important;
   }
 }
