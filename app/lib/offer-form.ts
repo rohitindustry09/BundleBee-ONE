@@ -89,7 +89,7 @@ export function blankInput(type: OfferType, overrides: OfferInput = {}): OfferIn
     case "fbt":
       return { ...base, mainProductId: "", productIds: [], layout: "classic", columns: 0, showOnSuggested: true, kind: "percent", value: 10, ...overrides };
     case "gift":
-      return { ...base, giftProductId: "", quantity: 1, trigger: { kind: "quantity", value: 1 }, showOn: { kind: "all", collectionIds: [], productIds: [] }, ...overrides };
+      return { ...base, giftProductId: "", quantity: 1, trigger: { kind: "quantity", value: 1 }, showOn: { kind: "all", collectionIds: [], productIds: [] }, tiers: [], ...overrides };
     case "checkbox_upsell":
       return {
         ...base,

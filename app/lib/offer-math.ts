@@ -1,4 +1,4 @@
-import { bestTier, dealsOf, tierLabel } from "./offers";
+import { bestTier, dealsOf, giftsOf, tierLabel } from "./offers";
 import type {
   BogoDeal,
   BogoOffer,
@@ -288,10 +288,13 @@ function offerLines(cart: Cart, productId: string, offerId: string): CartLine[] 
 }
 
 function applyGift(cart: Cart, offer: GiftOffer, info: CartInfo): void {
-  const reached = offer.trigger.kind === "subtotal" ? info.subtotal >= offer.trigger.value : info.totalQuantity >= offer.trigger.value;
-  if (!reached) return;
-  const parts = cart.take(offerLines(cart, offer.giftProductId, offer.id), offer.quantity);
-  cart.priceReward(parts, { kind: "free", value: 0 }, offer.title, offer.id);
+  // Each gift unlocks on its own: spend 50 and the first arrives, spend 100 and the second joins it.
+  for (const gift of giftsOf(offer)) {
+    const reached = gift.trigger.kind === "subtotal" ? info.subtotal >= gift.trigger.value : info.totalQuantity >= gift.trigger.value;
+    if (!reached) continue;
+    const parts = cart.take(offerLines(cart, gift.giftProductId, offer.id), gift.quantity);
+    cart.priceReward(parts, { kind: "free", value: 0 }, offer.title, offer.id);
+  }
 }
 
 function applyUpsell(cart: Cart, offer: UpsellOffer): void {

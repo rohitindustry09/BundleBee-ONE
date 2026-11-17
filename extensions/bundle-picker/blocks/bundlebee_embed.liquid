@@ -113,6 +113,21 @@
               "value": {{ candidate.trigger.value }},
               "name": {{ info.title | json }}
             }
+            {%- for tier in candidate.tiers -%}
+              {%- assign tier_info = products[tier.giftProductId] -%}
+              {%- assign tier_live = all_products[tier_info.handle] -%}
+              {%- if tier_info.variantId != blank and tier_live.available or tier_info.variantId != blank and tier_info.available -%}
+                ,{
+                  "id": {{ candidate.id | json }},
+                  "title": {{ candidate.title | json }},
+                  "variant": {{ tier_info.variantId | json }},
+                  "quantity": {{ tier.quantity }},
+                  "kind": {{ tier.trigger.kind | json }},
+                  "value": {{ tier.trigger.value }},
+                  "name": {{ tier_info.title | json }}
+                }
+              {%- endif -%}
+            {%- endfor -%}
           {%- endif -%}
         {%- endif -%}
       {%- endfor -%}

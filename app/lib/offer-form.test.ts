@@ -59,14 +59,18 @@ describe("blankInput and checkInput", () => {
 
 describe("templates", () => {
   test.each(TEMPLATES.filter((template) => template.available))("%# $name makes a valid offer once its products are chosen", (template) => {
-    const input = { ...blankInput(template.type, template.input), title: "T", ...FILL[template.type] };
+    const input: Record<string, unknown> = { ...blankInput(template.type, template.input), title: "T", ...FILL[template.type] };
+    // a template with extra gifts starts with their products empty: the merchant chooses them
+    if (Array.isArray(input.tiers)) input.tiers = (input.tiers as Record<string, unknown>[]).map((tier) => ({ ...tier, giftProductId: "gid://shopify/Product/8" }));
     const checked = checkInput(input);
     expect("offer" in checked, `${template.id}: ${JSON.stringify(checked)}`).toBe(true);
   });
 
   test("only available templates can be started", () => {
     expect(findTemplate("volume")?.type).toBe("quantity");
-    expect(findTemplate("build-a-box")).toBeNull();
+    expect(findTemplate("build-a-box")?.type).toBe("mix_match");
+    expect(findTemplate("progressive-gifts")?.type).toBe("gift");
+    expect(findTemplate("subscription")).toBeNull();
     expect(findTemplate("nope")).toBeNull();
     expect(findTemplate(null)).toBeNull();
   });

@@ -74,6 +74,28 @@ describe("the free gift card on a product page", () => {
   });
 });
 
+describe("progressive gifts on a product page", () => {
+  const second = { [P(8)]: { id: P(8), title: "Bigger Gift", handle: "bigger-gift", image: "", variantId: "80", priceCents: 2000, available: true } };
+  const tiers = [{ giftProductId: P(8), quantity: 1, trigger: { kind: "subtotal", value: 100 } }];
+  const renderWith = (offer: unknown, products: Record<string, unknown>) =>
+    liquid.parseAndRender(template, { product: { id: 1, collections: [] }, offers: { v: 2, offers: [offer] }, products, all_products: {}, uid: "u" });
+
+  test("every gift of the offer gets its own card, each saying how to get it", async () => {
+    const html = await renderWith(gift({ trigger: { kind: "subtotal", value: 50 }, tiers }), { ...giftInfo(), ...second });
+    expect(html.match(/bundlebee-gift__card/g)).toHaveLength(2);
+    expect(html).toContain("Gift Card");
+    expect(html).toContain("Bigger Gift");
+    expect(html).toContain('{"amount":"$50.00"}');
+    expect(html).toContain('{"amount":"$100.00"}');
+  });
+
+  test("a gift that cannot be bought is left out and the others still show", async () => {
+    const out = { [P(8)]: { ...second[P(8)], available: false } };
+    const html = await renderWith(gift({ tiers }), { ...giftInfo(), ...out });
+    expect(html.match(/bundlebee-gift__card/g)).toHaveLength(1);
+  });
+});
+
 describe("saving a gift offer", () => {
   const input = (extra: Record<string, unknown> = {}) => ({ id: "o1", enabled: true, type: "gift", title: "Free gift", giftProductId: P(9), quantity: 1, trigger: { kind: "quantity", value: 1 }, ...extra });
 

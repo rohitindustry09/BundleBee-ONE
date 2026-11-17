@@ -1447,3 +1447,7 @@ a.bundlebee-fbt__title:hover {
   text-align: center;
   font-size: 0.95em;
 }
+
+.bundlebee-gift {
+  gap: 8px;
+}

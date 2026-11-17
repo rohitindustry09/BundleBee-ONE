@@ -213,6 +213,36 @@ export interface GiftOffer extends OfferBase {
   trigger: { kind: "subtotal" | "quantity"; value: number };
   /** Where the gift card shows on product pages (the unlock rule is the trigger, whatever is bought). */
   showOn: GiftShowOn;
+  /** More gifts after the first, each with its own unlock: "spend 50 get A, spend 100 get B too". */
+  tiers: GiftTier[];
+}
+
+export interface GiftTier {
+  giftProductId: string;
+  quantity: number;
+  trigger: { kind: "subtotal" | "quantity"; value: number };
+}
+
+/** Every gift of an offer: the first one, then the extra ones. */
+export function giftsOf(offer: GiftOffer): GiftTier[] {
+  return [{ giftProductId: offer.giftProductId, quantity: offer.quantity, trigger: offer.trigger }, ...(offer.tiers ?? [])];
+}
+
+/** The extra gifts a merchant added: the unreadable ones dropped, no more than the limit. */
+export function cleanGiftTiers(value: unknown): GiftTier[] {
+  if (!Array.isArray(value)) return [];
+  const out: GiftTier[] = [];
+  for (const raw of value) {
+    if (!isRecord(raw)) continue;
+    const giftProductId = productIdOf(raw.giftProductId);
+    const quantity = whole(raw.quantity, 1, LIMITS.giftQuantity) ?? 1;
+    const trigger = isRecord(raw.trigger) ? raw.trigger : {};
+    const kind = trigger.kind === "quantity" ? "quantity" : trigger.kind === "subtotal" ? "subtotal" : null;
+    const amount = numberOf(trigger.value);
+    if (!giftProductId || kind === null || !Number.isFinite(amount) || amount <= 0 || amount > LIMITS.maxAmount) continue;
+    out.push({ giftProductId, quantity, trigger: { kind, value: Math.round(amount * 100) / 100 } });
+  }
+  return out.slice(0, LIMITS.giftTiers);
 }
 
 export interface GiftShowOn {
@@ -254,6 +284,7 @@ export interface OffersConfig {
 
 export const LIMITS = {
   bogoDeals: 4,
+  giftTiers: 3,
   offers: 50,
   productsPerOffer: 100,
   tiers: 5,
@@ -504,7 +535,7 @@ export function cleanOffer(input: unknown): Offer | null {
       const showOn = cleanShowOn(input.showOn);
       // A "show on" with nothing chosen would show nowhere: fall back to every product page.
       const usable = showOn.kind === "all" || (showOn.kind === "collections" ? showOn.collectionIds.length > 0 : showOn.productIds.length > 0);
-      return { ...base, type, giftProductId, quantity, trigger: { kind, value: Math.round(amount * 100) / 100 }, showOn: usable ? showOn : { ...showOn, kind: "all" } };
+      return { ...base, type, giftProductId, quantity, trigger: { kind, value: Math.round(amount * 100) / 100 }, showOn: usable ? showOn : { ...showOn, kind: "all" }, tiers: cleanGiftTiers(input.tiers) };
     }
     case "checkbox_upsell": {
       const hostProductIds = cleanProductIds(input.hostProductIds);
@@ -602,6 +633,15 @@ export function offerProblems(input: unknown): string[] {
       const showOn = cleanShowOn(input.showOn);
       if (showOn.kind === "collections" && showOn.collectionIds.length === 0) problems.push("Choose the collections that show the gift, or show it on every product.");
       if (showOn.kind === "products" && showOn.productIds.length === 0) problems.push("Choose the products that show the gift, or show it on every product.");
+      if (Array.isArray(input.tiers)) {
+        input.tiers.forEach((raw: unknown, index: number) => {
+          const tier = isRecord(raw) ? raw : {};
+          const when = isRecord(tier.trigger) ? tier.trigger : {};
+          if (!productIdOf(tier.giftProductId)) problems.push(`Gift ${index + 2}: choose the gift product.`);
+          else if (!(when.kind === "subtotal" || when.kind === "quantity") || !(numberOf(when.value) > 0)) problems.push(`Gift ${index + 2}: enter what the shopper must reach to get it.`);
+        });
+        if (input.tiers.length > LIMITS.giftTiers) problems.push(`Use at most ${LIMITS.giftTiers + 1} gifts in one offer.`);
+      }
       break;
     }
     case "checkbox_upsell":

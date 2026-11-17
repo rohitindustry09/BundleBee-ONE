@@ -121,7 +121,7 @@ export function MixPreview({ input, lookup, device }: PreviewProps) {
         {pool.slice(0, 4).map((id, index) => (
           <div key={id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 12px", border: "1.5px solid #E5E7EB", borderRadius: 12, background: "#fff" }}>
             <Thumb src={lookup(id)?.image} size={44} />
-            <span style={{ flex: 1, minWidth: 0, fontSize: 13 }}>{nameOf(lookup, id)}</span>
+            <span style={{ flex: 1, minWidth: 0, fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nameOf(lookup, id)}</span>
             <strong style={{ fontSize: 13 }}>{money(2000)}</strong>
             {stepper(index === 0 ? chosen : 0)}
           </div>
@@ -220,13 +220,17 @@ function FbtItems({ layout, ids, lookup, columns }: { layout: string; ids: strin
 
   // classic: pictures joined by plus signs
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+    <div style={{ display: "flex", alignItems: "flex-start", gap: 4 }}>
       {ids.map((id, index) => (
-        <span key={id} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-          {index > 0 && <strong aria-hidden="true">+</strong>}
-          <span style={{ display: "grid", justifyItems: "center", gap: 4, width: 84, textAlign: "center", fontSize: 11 }}>
-            <Thumb src={lookup(id)?.image} size={64} />
-            {nameOf(lookup, id)}
+        <span key={id} style={{ display: "contents" }}>
+          {index > 0 && (
+            <strong aria-hidden="true" style={{ flex: "none", marginTop: 16 }}>
+              +
+            </strong>
+          )}
+          <span style={{ display: "grid", justifyItems: "center", gap: 4, flex: "1 1 0", minWidth: 0, textAlign: "center", fontSize: 11 }}>
+            <Thumb src={lookup(id)?.image} size={52} />
+            <span style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nameOf(lookup, id)}</span>
           </span>
         </span>
       ))}
@@ -263,20 +267,29 @@ export function GiftPreview({ input, lookup, device }: PreviewProps) {
   const gift = asText(input.giftProductId);
   if (!gift) return <Hint>Choose the gift product to see a preview.</Hint>;
   const trigger = asRecord(input.trigger);
+  const extra = Array.isArray(input.tiers) ? (input.tiers as Record<string, unknown>[]).filter((tier) => asText(tier.giftProductId)) : [];
+  const ruleOf = (when: Record<string, unknown>) => {
+    const isAny = when.kind !== "subtotal" && num(when.value) <= 1;
+    if (isAny) return "Added to your cart automatically with any purchase";
+    return when.kind === "quantity" ? `Free when you buy ${num(when.value)} items` : `Free when your cart reaches ${money(Math.round(num(when.value) * 100))}`;
+  };
+  const card = (id: string, when: Record<string, unknown>, key: string) => (
+    <div key={key} className="bxp-row" data-selected="true" style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", border: `1.5px solid ${ACCENT}`, borderRadius: "var(--bb-radius, 12px)", background: ACCENT_SOFT }}>
+      {lookup(id)?.image && <img src={lookup(id)?.image} alt="" width={48} height={48} style={{ borderRadius: 10, objectFit: "cover" }} />}
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <strong style={{ display: "block" }}>{nameOf(lookup, id)}</strong>
+        <span style={{ fontSize: 12, opacity: 0.7 }}>{ruleOf(when)}</span>
+      </span>
+      <span style={{ padding: "2px 9px", borderRadius: 999, background: ACCENT, color: "#fff", fontSize: 11, fontWeight: 700 }}>FREE</span>
+    </div>
+  );
   const isAny = trigger.kind !== "subtotal" && num(trigger.value) <= 1;
   const amount = trigger.kind === "quantity" ? `${num(trigger.value)} items` : money(Math.round(num(trigger.value) * 100));
   const name = nameOf(lookup, gift);
-  const rule = isAny ? "Added to your cart automatically with any purchase" : `Free when your cart reaches ${amount}`;
   return (
     <Frame device={device} title={asText(input.title) || "Free gift with your order"}>
-      <div className="bxp-row" data-selected="true" style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", border: `1.5px solid ${ACCENT}`, borderRadius: "var(--bb-radius, 12px)", background: ACCENT_SOFT }}>
-        {lookup(gift)?.image && <img src={lookup(gift)?.image} alt="" width={48} height={48} style={{ borderRadius: 10, objectFit: "cover" }} />}
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <strong style={{ display: "block" }}>{name}</strong>
-          <span style={{ fontSize: 12, opacity: 0.7 }}>{rule}</span>
-        </span>
-        <span style={{ padding: "2px 9px", borderRadius: 999, background: ACCENT, color: "#fff", fontSize: 11, fontWeight: 700 }}>FREE</span>
-      </div>
+      {card(gift, trigger, "first")}
+      {extra.map((tier, index) => card(asText(tier.giftProductId), asRecord(tier.trigger), `tier${index}`))}
       <div style={{ padding: "8px 12px", borderRadius: 8, background: "#111827", color: "#fff", fontSize: 13, textAlign: "center", fontWeight: 600 }}>
         {isAny ? `Add anything to get a free ${name}` : `Add ${amount} more to get a free ${name}`}
       </div>

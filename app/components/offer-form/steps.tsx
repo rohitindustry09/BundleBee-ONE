@@ -399,6 +399,40 @@ function setUnlock(api: FormApi, mode: string) {
 
 // ---- free gift --------------------------------------------------------------------------------
 
+interface GiftTierInput {
+  giftProductId: unknown;
+  quantity: unknown;
+  trigger: Record<string, unknown>;
+}
+
+const tierRows = (api: FormApi): GiftTierInput[] =>
+  (Array.isArray(api.input.tiers) ? (api.input.tiers as Record<string, unknown>[]) : []).map((tier) => ({ giftProductId: tier.giftProductId, quantity: tier.quantity, trigger: asRecord(tier.trigger) }));
+
+/** One extra gift: its product, how many, and what the cart must reach for it to be added. */
+function GiftTierRow({ api, index, tier, onChange, onRemove }: { api: FormApi; index: number; tier: GiftTierInput; onChange: (patch: Partial<GiftTierInput>) => void; onRemove: () => void }) {
+  const id = asText(tier.giftProductId);
+  const kind = tier.trigger.kind === "quantity" ? "quantity" : "subtotal";
+  return (
+    <div style={{ padding: 12, border: "1px solid #e4e7ec", borderRadius: 12, display: "grid", gap: 12 }}>
+      <s-stack direction="inline" justifyContent="space-between" alignItems="center">
+        <s-text type="strong">Gift {index + 2}</s-text>
+        <s-button variant="tertiary" tone="critical" accessibilityLabel={`Remove gift ${index + 2}`} onClick={onRemove}>
+          Remove
+        </s-button>
+      </s-stack>
+      <ProductsField api={api} heading="Gift product" multiple={false} ids={id ? [id] : []} onIds={(ids) => onChange({ giftProductId: ids[0] ?? "" })} />
+      <s-grid gridTemplateColumns="1fr 1fr" gap="base">
+        <s-select label="Unlocked when the cart reaches" value={kind} onChange={(event) => onChange({ trigger: { ...tier.trigger, kind: event.currentTarget.value } })}>
+          <s-option value="subtotal">An amount</s-option>
+          <s-option value="quantity">A number of items</s-option>
+        </s-select>
+        <s-number-field label={kind === "quantity" ? "Items" : "Cart total"} min={1} value={asText(tier.trigger.value)} onInput={(event) => onChange({ trigger: { ...tier.trigger, value: event.currentTarget.value } })} />
+      </s-grid>
+      <s-number-field label="How many are free" min={1} max={LIMITS.giftQuantity} step={1} value={asText(tier.quantity)} onInput={(event) => onChange({ quantity: event.currentTarget.value })} />
+    </div>
+  );
+}
+
 function giftSteps(api: FormApi): WizardStep[] {
   const gift = asText(api.input.giftProductId);
   const trigger = asRecord(api.input.trigger);
@@ -425,6 +459,33 @@ function giftSteps(api: FormApi): WizardStep[] {
           </s-select>
           {unlock !== "any" && (
             <s-number-field label={unlock === "quantity" ? "Number of items" : "Cart total"} min={unlock === "quantity" ? 2 : 1} value={asText(trigger.value)} onInput={(event) => nested(api, "trigger", { value: event.currentTarget.value })} />
+          )}
+          <s-stack gap="small-200">
+            <s-text type="strong">More gifts</s-text>
+            <s-text color="subdued">Give a bigger gift as the cart grows: for example one gift over $50, and a second one over $100. Each one is added when its own level is reached.</s-text>
+          </s-stack>
+          {tierRows(api).map((tier, index) => (
+            <GiftTierRow
+              key={index}
+              api={api}
+              index={index}
+              tier={tier}
+              onChange={(patch) => api.set({ tiers: tierRows(api).map((row, at) => (at === index ? { ...row, ...patch } : row)) })}
+              onRemove={() => api.set({ tiers: tierRows(api).filter((_, at) => at !== index) })}
+            />
+          ))}
+          {tierRows(api).length < LIMITS.giftTiers && (
+            <s-stack direction="inline">
+              <s-button
+                onClick={() =>
+                  api.set({
+                    tiers: [...tierRows(api), { giftProductId: "", quantity: "1", trigger: { kind: "subtotal", value: String((Number(asRecord(api.input.trigger).value) || 50) * 2) } }],
+                  })
+                }
+              >
+                Add another gift
+              </s-button>
+            </s-stack>
           )}
           <s-select label="Show the gift on" value={asText(showOn.kind) || "all"} onChange={(event) => nested(api, "showOn", { kind: event.currentTarget.value })}>
             <s-option value="all">Every product page</s-option>

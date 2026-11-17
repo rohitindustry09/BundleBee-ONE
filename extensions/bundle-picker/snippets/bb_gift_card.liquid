@@ -1,0 +1,23 @@
+{%- comment -%}
+  One gift on a product page: its picture, its name, and how to get it. Takes: info (the gift product's saved
+  details), kind and value (what unlocks it).
+{%- endcomment -%}
+{%- assign amount_text = value | times: 100 | money -%}
+<div class="bundlebee-gift__card">
+  {%- if info.image != blank -%}
+    <img class="bundlebee-gift__image" src="{{ info.image }}" width="56" height="56" alt="" loading="lazy">
+  {%- endif -%}
+  <span class="bundlebee-gift__text">
+    <span class="bundlebee-gift__name">{{ info.title | escape }}</span>
+    <span class="bundlebee-gift__rule">
+      {%- if kind == 'subtotal' -%}
+        {{ 'bundlebee.gift_rule_subtotal' | t: amount: amount_text }}
+      {%- elsif value > 1 -%}
+        {{ 'bundlebee.gift_rule_quantity' | t: count: value }}
+      {%- else -%}
+        {{ 'bundlebee.gift_rule_any' | t }}
+      {%- endif -%}
+    </span>
+  </span>
+  <span class="bundlebee-offer__pill">{{ 'bundlebee.free' | t }}</span>
+</div>

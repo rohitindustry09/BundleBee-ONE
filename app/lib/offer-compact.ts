@@ -94,6 +94,7 @@ export function packOffer(offer: Offer): Packed {
       out.q = offer.quantity;
       out.tk = offer.trigger.kind === "subtotal" ? "s" : "q";
       out.tv = offer.trigger.value;
+      if (offer.tiers?.length) out.gt = offer.tiers.map((tier) => [short(tier.giftProductId), tier.quantity, tier.trigger.kind === "subtotal" ? "s" : "q", tier.trigger.value]);
       break;
     case "checkbox_upsell":
       out.h = shorts(offer.hostProductIds);
@@ -168,6 +169,11 @@ export function unpackOffer(packed: unknown): Offer | null {
       input.giftProductId = long(p.gp);
       input.quantity = p.q;
       input.trigger = { kind: p.tk === "s" ? "subtotal" : "quantity", value: p.tv };
+      input.tiers = (Array.isArray(p.gt) ? p.gt : []).map((tier: unknown[]) => ({
+        giftProductId: long(tier[0]),
+        quantity: tier[1],
+        trigger: { kind: tier[2] === "s" ? "subtotal" : "quantity", value: tier[3] },
+      }));
       break;
     case "checkbox_upsell":
       input.hostProductIds = longs(p.h);

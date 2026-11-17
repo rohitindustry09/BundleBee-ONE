@@ -18,6 +18,7 @@ const SAMPLE_PRODUCTS: Record<string, PickedProduct> = {
   [P(2)]: { id: P(2), title: "Partner product" },
   [P(3)]: { id: P(3), title: "Another partner" },
   [P(9)]: { id: P(9), title: "Free gift" },
+  [P(8)]: { id: P(8), title: "Bigger gift" },
 };
 
 const SAMPLE_FILL: Record<OfferType, OfferInput> = {
@@ -30,9 +31,39 @@ const SAMPLE_FILL: Record<OfferType, OfferInput> = {
   checkbox_upsell: { hostProductIds: [P(1)], productId: P(2) },
 };
 
+/** The template's own starting values with stand-in products, so every card can be drawn. */
+function sampleInput(template: OfferTemplate): OfferInput {
+  const input: OfferInput = { ...blankInput(template.type, template.input), ...SAMPLE_FILL[template.type] };
+  if (Array.isArray(input.tiers)) input.tiers = (input.tiers as Record<string, unknown>[]).map((tier) => ({ ...tier, giftProductId: tier.giftProductId || P(8) }));
+  return input;
+}
+
+/** What a template that is not ready yet will look like. */
+function SubscriptionMock() {
+  const row = (selected: boolean, title: string, note: string, price: string) => (
+    <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 13px", border: selected ? "2px solid var(--bb-primary, #7a3dff)" : "1px solid #e5e7eb", borderRadius: "var(--bb-radius, 12px)", background: selected ? "var(--bb-soft, #f3eeff)" : "#fff" }}>
+      <span style={{ width: 18, height: 18, borderRadius: "50%", border: `2px solid ${selected ? "var(--bb-primary, #7a3dff)" : "#9ca3af"}`, display: "grid", placeItems: "center" }}>
+        {selected && <span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--bb-primary, #7a3dff)" }} />}
+      </span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <strong style={{ display: "block", fontSize: 13 }}>{title}</strong>
+        <span style={{ fontSize: 12, color: "#6b7280" }}>{note}</span>
+      </span>
+      <strong style={{ fontSize: 13 }}>{price}</strong>
+    </div>
+  );
+  return (
+    <div style={{ display: "grid", gap: 8, background: "#fff", border: "1px solid #e5e7eb", borderRadius: 12, padding: 14 }}>
+      <strong style={{ fontSize: 15 }}>Subscribe and save</strong>
+      {row(false, "One-time purchase", "Pay once", "$40.00")}
+      {row(true, "Subscribe and save 15%", "Delivered every 30 days. Cancel anytime.", "$34.00")}
+    </div>
+  );
+}
+
 function TemplateCard({ template, index }: { template: OfferTemplate; index: number }) {
   const api: FormApi = {
-    input: { ...blankInput(template.type, template.input), ...SAMPLE_FILL[template.type] },
+    input: sampleInput(template),
     products: SAMPLE_PRODUCTS,
     set: () => undefined,
     remember: () => undefined,
@@ -54,7 +85,7 @@ function TemplateCard({ template, index }: { template: OfferTemplate; index: num
         </p>
         </div>
       </div>
-      {template.available && <div className="bx-tpl-stage">{renderPreview(template.type, api, "mobile")}</div>}
+      <div className="bx-tpl-stage">{template.available ? renderPreview(template.type, api, "mobile") : <SubscriptionMock />}</div>
       <div className="bx-tpl-foot">
         {template.available ? (
           <Button variant="primary" to={`/app/offers/new?template=${template.id}`}>

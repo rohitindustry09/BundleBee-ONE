@@ -77,9 +77,16 @@ function drawBar(cart, subtotal, quantity) {
   var format = gifts.node.getAttribute("data-money-format") || "";
   var more = gifts.node.getAttribute("data-more") || "";
   var done = gifts.node.getAttribute("data-done") || "";
-  var next = gifts.list.filter(function (gift) {
-    return quantity === 0 || !reached(gift, subtotal, quantity);
-  })[0];
+  var next = null;
+  var nearest = Infinity;
+  gifts.list.forEach(function (gift) {
+    if (quantity !== 0 && reached(gift, subtotal, quantity)) return;
+    var need = gift.kind === "quantity" ? gift.value - quantity : Math.round(gift.value * 100 * currencyRate()) - subtotal;
+    if (need < nearest) {
+      nearest = need;
+      next = gift;
+    }
+  });
   var text = giftBar.querySelector(".bundlebee-gift-bar__text");
   var fill = giftBar.querySelector(".bundlebee-gift-bar__fill");
   if (!next) {

@@ -42,7 +42,7 @@ export function productIdsOfOffer(offer: Offer): string[] {
     case "fbt":
       return [offer.mainProductId, ...offer.productIds];
     case "gift":
-      return [offer.giftProductId];
+      return [offer.giftProductId, ...(offer.tiers ?? []).map((tier) => tier.giftProductId)];
     case "checkbox_upsell":
       return [...offer.hostProductIds, offer.productId];
   }
