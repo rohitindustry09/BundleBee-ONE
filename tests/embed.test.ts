@@ -31,14 +31,14 @@ const info = (n: number, available = true) => ({ id: P(n), title: `Product ${n}`
 const settings = { accent: "#FF0000", soft: "#FFEEEE", radius: 8, placement: "above", show_bar: true, position: "bottom" };
 
 async function embed(offers: unknown[], options: { page?: string; productId?: number; products?: Record<string, unknown> } = {}) {
-  return liquid.parseAndRender(source("bundlebee_embed.liquid"), {
+  return (await liquid.parseAndRender(source("bundlebee_embed.liquid"), {
     request: { page_type: options.page ?? "product" },
     product: options.page === "index" ? undefined : shopProduct(options.productId ?? 1, 2000),
     shop: { money_format: "${{amount}}" },
     all_products: { p1: shopProduct(1, 2000), p2: shopProduct(2, 1500) },
     app: { metafields: { bundlebee: { offers: { value: { v: 2, offers } }, products: { value: options.products ?? { [P(2)]: info(2), [P(9)]: info(9) } } } } },
     block: { id: "e", settings: { ...settings } },
-  });
+  })).replace(/<!-- bundlebee:[^>]*-->/, "");
 }
 
 async function slot(offers: unknown[], designMode = false, productId = 1) {
