@@ -894,3 +894,21 @@ body {
 .bx-offer[data-loading="true"]::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.7) 50%,transparent 70%);transform:translateX(-100%);animation:bx-sweep .9s ease-in-out infinite}
 @keyframes bx-sweep{to{transform:translateX(100%)}}
 @media (prefers-reduced-motion:reduce){.bx-offer[data-loading="true"]::after{animation:none;display:none}}
+
+/* ---- offer list layouts ---- */
+.bx-toolbar-end{margin-left:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bx-toolbar .bx-toolbar-end .bx-seg{margin-left:0}
+.bx-offers{display:grid;gap:12px}
+.bx-offers--cards{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.bx-offers--cards .bx-offer{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"icon main toggle" "badge badge badge" "actions actions actions";align-items:start;gap:12px 14px;padding:16px}
+.bx-offers--cards .bx-offer>:nth-child(1){grid-area:icon}
+.bx-offers--cards .bx-offer>:nth-child(2){grid-area:main}
+.bx-offers--cards .bx-offer>:nth-child(3){grid-area:badge;justify-self:start}
+.bx-offers--cards .bx-offer>:nth-child(4){grid-area:actions;justify-content:flex-start;padding-top:10px;border-top:1px solid var(--line)}
+.bx-offers--cards .bx-offer>:nth-child(5){grid-area:toggle}
+.bx-offers--cards .bx-offer-title{white-space:normal}
+.bx-offers--compact{gap:0;border:1px solid var(--line);border-radius:var(--r);background:#fff;overflow:hidden}
+.bx-offers--compact .bx-offer{border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:9px 16px;gap:12px}
+.bx-offers--compact .bx-offer:last-child{border-bottom:0}
+.bx-offers--compact .bx-offer-sum{display:none}
+.bx-offers--compact .bx-offer>:nth-child(1){display:none}

@@ -103,6 +103,9 @@ function summary(offer: Offer): string {
   }
 }
 
+type ViewMode = "list" | "cards" | "compact";
+const VIEW_KEY = "bundlebee.offers.view";
+
 interface Job {
   intent: string;
   ids: string[];
@@ -126,6 +129,23 @@ export default function Offers() {
   const [type, setType] = useState<TypeFilter>(initialType);
   const [status, setStatus] = useState<StatusFilter>("all");
   const [toDelete, setToDelete] = useState<Offer | null>(null);
+  const [view, setView] = useState<ViewMode>("list");
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(VIEW_KEY);
+      if (saved === "list" || saved === "cards" || saved === "compact") setView(saved);
+    } catch {
+      // storage can be unavailable; the list view is fine
+    }
+  }, []);
+  const chooseView = (next: ViewMode) => {
+    setView(next);
+    try {
+      window.localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      // not remembered, still shown
+    }
+  };
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -215,7 +235,8 @@ export default function Offers() {
           onChange={setType}
           options={[{ value: "all", label: "All types" }, ...Object.entries(TYPE_LABEL).map(([value, label]) => ({ value: value as TypeFilter, label }))]}
         />
-        <STabs
+        <div className="bx-toolbar-end">
+          <STabs
           label="Status"
           value={status}
           onChange={setStatus}
@@ -225,9 +246,20 @@ export default function Offers() {
             { value: "paused", label: "Paused" },
           ]}
         />
+          <STabs
+            label="Layout"
+            value={view}
+            onChange={chooseView}
+            options={[
+              { value: "list", label: "List" },
+              { value: "cards", label: "Cards" },
+              { value: "compact", label: "Compact" },
+            ]}
+          />
+        </div>
       </div>
 
-      <div className="bx-stack" style={{ gap: 12 }}>
+      <div className={`bx-offers bx-offers--${view}`}>
         {visible.map((offer, index) => {
           const on = stateOf(offer);
           const saving = loading(offer);
