@@ -5,7 +5,12 @@
   in the cart in step with the cart. The look (colours, corners) is set here, in the theme editor.
   Nothing is loaded on pages that have no offer and no gift.
 {%- endcomment -%}
-<!-- bundlebee: offers={{ app.metafields.bundlebee.offers.value.offers.size | default: 0 }} products={{ app.metafields.bundlebee.products.value | size }} raw={{ app.metafields.bundlebee.offers.value | size }} -->
+<!-- bundlebee: offers={{ app.metafields.bundlebee.offers.value.offers.size | default: 0 }} products={{ app.metafields.bundlebee.products.value | size }} raw={{ app.metafields.bundlebee.offers.value | size }}
+{%- for candidate in app.metafields.bundlebee.offers.value.offers -%}
+  {%- if candidate.type == 'gift' -%}
+    {%- assign gift_probe = app.metafields.bundlebee.products.value[candidate.giftProductId] %} gift enabled={{ candidate.enabled }} product={{ candidate.giftProductId }} variant={{ gift_probe.variantId }} available={{ gift_probe.available }}
+  {%- endif -%}
+{%- endfor %} -->
 {%- liquid
   assign offers = app.metafields.bundlebee.offers.value
   assign products = app.metafields.bundlebee.products.value
