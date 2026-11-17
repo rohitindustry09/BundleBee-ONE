@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
+import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Link, useFetcher, useLoaderData, useRevalidator, useRouteError } from "react-router";
 import { Badge, Button, Card, Notice, Page, Ring, Stat, stagger } from "../components/ui/ui";
 import { boundary } from "@shopify/shopify-app-react-router/server";
@@ -10,7 +10,7 @@ import { setupProgress, setupSteps } from "../lib/setup-steps";
 import type { StepStatus } from "../lib/setup-steps";
 import { embedEditorLink } from "../lib/theme-links";
 import { offerWarnings } from "../lib/offer-health";
-import { fetchProductInfo, getDiscountIds, getOffers, storefrontProductIds } from "../services/offers.server";
+import { fetchProductInfo, findStrayDiscounts, getDiscountIds, getOffers, removeStrayDiscounts, storefrontProductIds } from "../services/offers.server";
 import { getDiscountsStatus, getPlan } from "../services/store-status.server";
 import { listThemes } from "../services/themes.server";
 import { authenticate } from "../shopify.server";
@@ -21,11 +21,20 @@ const REFRESH_MS = 30_000;
 /** How often the order numbers are read again (they are slower to get). */
 const ANALYTICS_MS = 5 * 60_000;
 
+/** "Remove the extras": deletes leftover BundleBee discounts that stack on the real one. */
+export const action = async ({ request }: ActionFunctionArgs) => {
+  const { admin } = await authenticate.admin(request);
+  const form = await request.formData();
+  if (form.get("intent") !== "cleanup") return { removed: 0 };
+  return { removed: await removeStrayDiscounts(admin, await getDiscountIds(admin)) };
+};
+
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
   const config = await getOffers(admin);
   const [discountIds, themes, plan] = await Promise.all([getDiscountIds(admin), listThemes(admin), getPlan(admin)]);
   const discount = await getDiscountsStatus(admin, discountIds);
+  const strays = (await findStrayDiscounts(admin, discountIds)).length;
 
   const enabled = config.offers.filter((offer) => offer.enabled);
   const live = themes?.find((theme) => theme.live) ?? null;
@@ -62,6 +71,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     reviewUrl: process.env.APP_STORE_REVIEW_URL ?? null,
     discount,
     needAttention,
+    strays,
     recent,
     totalOffers: config.offers.length,
     steps,
@@ -236,6 +246,31 @@ function Results({ reviewUrl }: { reviewUrl: string | null }) {
   );
 }
 
+function StrayDiscounts({ count }: { count: number }) {
+  const fetcher = useFetcher<typeof action>();
+  return (
+    <Notice
+      tone="bad"
+      title={`${count} extra BundleBee ${count === 1 ? "discount is" : "discounts are"} stacking on your offers`}
+      action={
+        <Button
+          variant="primary"
+          loading={fetcher.state !== "idle"}
+          onClick={() => {
+            const form = new FormData();
+            form.set("intent", "cleanup");
+            fetcher.submit(form, { method: "POST" });
+          }}
+        >
+          Remove the extras
+        </Button>
+      }
+    >
+      Old copies of your offers are still running at checkout, even ones you paused. That is why a deal like buy 1 get 1 free can make everything free. Removing them is safe: the offers you see here keep working.
+    </Notice>
+  );
+}
+
 export default function Dashboard() {
   const data = useLoaderData<typeof loader>();
   const discountBadge = DISCOUNT_BADGE[data.discount.state];
@@ -266,6 +301,7 @@ export default function Dashboard() {
         <Ring done={data.progress.done} total={data.progress.total} caption="steps" />
       </section>
 
+      {data.strays > 0 && <StrayDiscounts count={data.strays} />}
       {data.discount.hasErrors && (
         <Notice tone="bad" title="Shopify reported an error running your discount">
           Your offers may not be applying at checkout. Open an offer and save it again to rebuild the discount; if this keeps happening, check Discounts in your Shopify admin.
