@@ -23,7 +23,7 @@ const BUNDLES = {
     source: "fbt",
   },
   "bundlebee-mix.js": {
-    helpers: ["constants", "each", "post", "getCart", "announceCartChange", "addToCart"],
+    helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeQuantity", "setThemeVariant", "post", "getCart", "announceCartChange", "addToCart", "group"],
     source: "mix",
   },
   "bundlebee-dropdown.js": {

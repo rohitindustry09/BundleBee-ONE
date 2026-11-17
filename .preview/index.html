@@ -848,26 +848,13 @@ a.bundlebee-fbt__title:hover {
   transition: color 0.3s ease;
 }
 
-.bundlebee-mix__card.is-done {
-  border-color: #1a7f37;
-  background: #e8f6ec;
-}
-
-.bundlebee-mix__card.is-done .bundlebee-mix__bar > span {
-  background: #1a7f37;
-}
-
-.bundlebee-mix__progress.is-done {
-  color: #1a7f37;
-}
-
 .bundlebee-mix__progress.is-done::before {
   content: "";
   flex: none;
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #1a7f37 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.4 2.4 4.6-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat;
+  background: var(--bb-primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.4 2.4 4.6-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat;
 }
 
 /* the − 0 + stepper */
@@ -1612,9 +1599,12 @@ a.bundlebee-fbt__title:hover {
     class="bundlebee-offer bundlebee-mix bundlebee-design--cards bundlebee-layout--list bundlebee-look-m1"
     data-bundlebee-mix
     data-choose="3"
+    data-current="1"
     data-pool="1,2,3,"
     data-message-more="mix more"
     data-message-done="mix done"
+    data-added="added"
+    data-failed="add failed"
    
   >
     <p class="bundlebee-offer__divider"><span>Mix and save</span></p>
@@ -1627,7 +1617,7 @@ a.bundlebee-fbt__title:hover {
       <div class="bundlebee-mix__bar" aria-hidden="true"><span data-bundlebee-mix-bar></span></div>
       <p class="bundlebee-mix__progress" data-bundlebee-mix-progress role="status"></p>
     </div>
-    <ul class="bundlebee-mix__items"><li class="bundlebee-fbt__item"><img class="bundlebee-fbt__image" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2080%2080%22%3E%3Crect%20width%3D%2280%22%20height%3D%2280%22%20fill%3D%22%23f4efe6%22%2F%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2240%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%23c9962b%22%20stroke-width%3D%229%22%2F%3E%3C%2Fsvg%3E" width="56" height="56" alt="" loading="lazy"><span class="bundlebee-fbt__info">
+    <ul class="bundlebee-mix__items"><li class="bundlebee-fbt__item" data-product="1" data-count="0"><img class="bundlebee-fbt__image" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2080%2080%22%3E%3Crect%20width%3D%2280%22%20height%3D%2280%22%20fill%3D%22%23f4efe6%22%2F%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2240%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%23c9962b%22%20stroke-width%3D%229%22%2F%3E%3C%2Fsvg%3E" width="56" height="56" alt="" loading="lazy"><span class="bundlebee-fbt__info">
               <a class="bundlebee-fbt__title" href="/products/p1">Gold Solitaire Ring</a><input type="hidden" data-bundlebee-mix-variant value="10"></span>
             <span class="bundlebee-fbt__price">$309.00</span>
             <span class="bundlebee-step" role="group" aria-label="Gold Solitaire Ring">
@@ -1635,7 +1625,7 @@ a.bundlebee-fbt__title:hover {
               <span class="bundlebee-step__count" data-bundlebee-mix-count aria-live="polite">0</span>
               <button type="button" class="bundlebee-step__btn" data-bundlebee-mix-more aria-label="more">+</button>
             </span>
-          </li><li class="bundlebee-fbt__item"><img class="bundlebee-fbt__image" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2080%2080%22%3E%3Crect%20width%3D%2280%22%20height%3D%2280%22%20fill%3D%22%23f4efe6%22%2F%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2240%22%20r%3D%2222%22%20fill%3D%22none%22%20stroke%3D%22%238a6d3b%22%20stroke-width%3D%229%22%2F%3E%3C%2Fsvg%3E" width="56" height="56" alt="" loading="lazy"><span class="bundlebee-fbt__info">
+          </li><li class="bundlebee-fbt__item" data-product="2" data-count="0"><img class="bundlebee-fbt__image" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2080%2080%22%3E%3Crect%20width%3D%2280%22%20height%3D%2280%22%20fill%3D%22%23f4efe6%22%2F%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2240%22%20r%3D%2222%22%20fill%3D%22none%22%20stroke%3D%22%238a6d3b%22%20stroke-width%3D%229%22%2F%3E%3C%2Fsvg%3E" width="56" height="56" alt="" loading="lazy"><span class="bundlebee-fbt__info">
               <a class="bundlebee-fbt__title" href="/products/p2">Gold Coin Pendant</a><select class="bundlebee-fbt__variant" data-bundlebee-mix-variant aria-label="variant"><option value="20" selected >1g</option><option value="21"  >2g</option><option value="22"  disabled>3g</option></select></span>
             <span class="bundlebee-fbt__price">$123.00</span>
             <span class="bundlebee-step" role="group" aria-label="Gold Coin Pendant">
@@ -1643,7 +1633,7 @@ a.bundlebee-fbt__title:hover {
               <span class="bundlebee-step__count" data-bundlebee-mix-count aria-live="polite">0</span>
               <button type="button" class="bundlebee-step__btn" data-bundlebee-mix-more aria-label="more">+</button>
             </span>
-          </li><li class="bundlebee-fbt__item"><img class="bundlebee-fbt__image" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2080%2080%22%3E%3Crect%20width%3D%2280%22%20height%3D%2280%22%20fill%3D%22%23f4efe6%22%2F%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2240%22%20r%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%23b88a2e%22%20stroke-width%3D%229%22%2F%3E%3C%2Fsvg%3E" width="56" height="56" alt="" loading="lazy"><span class="bundlebee-fbt__info">
+          </li><li class="bundlebee-fbt__item" data-product="3" data-count="0"><img class="bundlebee-fbt__image" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2080%2080%22%3E%3Crect%20width%3D%2280%22%20height%3D%2280%22%20fill%3D%22%23f4efe6%22%2F%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2240%22%20r%3D%2224%22%20fill%3D%22none%22%20stroke%3D%22%23b88a2e%22%20stroke-width%3D%229%22%2F%3E%3C%2Fsvg%3E" width="56" height="56" alt="" loading="lazy"><span class="bundlebee-fbt__info">
               <a class="bundlebee-fbt__title" href="/products/p3">Gold Chain</a><input type="hidden" data-bundlebee-mix-variant value="30"></span>
             <span class="bundlebee-fbt__price">$215.00</span>
             <span class="bundlebee-step" role="group" aria-label="Gold Chain">
@@ -1652,6 +1642,7 @@ a.bundlebee-fbt__title:hover {
               <button type="button" class="bundlebee-step__btn" data-bundlebee-mix-more aria-label="more">+</button>
             </span>
           </li></ul>
+    <p class="bundlebee-fbt__status" data-bundlebee-mix-status role="status" hidden></p>
   </div>
   <script src="bundlebee-mix.js" defer></script>
   <script src="bundlebee-dropdown.js" defer></script>
@@ -2313,6 +2304,45 @@ var GROUP = "_bb_group";
 function each(list, run) {
 for (var i = 0; i < list.length; i += 1) run(list[i], i);
 }
+function isCartForm(form) {
+return form instanceof HTMLFormElement && ADD_TO_CART_FORM.test(form.getAttribute("action") || "");
+}
+function themeFields(name) {
+var found = [];
+var inputs = document.querySelectorAll('[name="' + name + '"]');
+for (var i = 0; i < inputs.length; i += 1) {
+if (inputs[i].form && isCartForm(inputs[i].form)) found.push(inputs[i]);
+}
+return found;
+}
+function setField(field, value) {
+field.value = String(value);
+field.dispatchEvent(new Event("input", { bubbles: true }));
+field.dispatchEvent(new Event("change", { bubbles: true }));
+}
+function setThemeQuantity(quantity) {
+var fields = themeFields("quantity");
+if (!fields.length) {
+var forms = document.querySelectorAll('form[action*="/cart/add"]');
+fields = [];
+for (var i = 0; i < forms.length; i += 1) {
+if (!isCartForm(forms[i]) || !forms[i].querySelector('[name="id"]')) continue;
+var input = document.createElement("input");
+input.type = "hidden";
+input.name = "quantity";
+forms[i].appendChild(input);
+fields.push(input);
+}
+}
+fields.forEach(function (field) {
+setField(field, quantity);
+});
+}
+function setThemeVariant(variantId) {
+themeFields("id").forEach(function (field) {
+setField(field, variantId);
+});
+}
 function post(url, body) {
 var send = nativeFetch || window.fetch;
 return send(url, {
@@ -2357,97 +2387,154 @@ return null;
 function addToCart(items) {
 return post("/cart/add.js", { items: items });
 }
-function mixCounts(cart, pool) {
-var byVariant = {};
-var total = 0;
-cart.items.forEach(function (item) {
-if (item.properties && item.properties[REF]) return;
-if (pool.indexOf(String(item.product_id)) === -1) return;
-byVariant[item.variant_id] = (byVariant[item.variant_id] || 0) + item.quantity;
-total += item.quantity;
-});
-return { byVariant: byVariant, total: total };
+function newGroup(size) {
+try { window.localStorage.setItem("bb_g", "1"); } catch (e) {}
+return Math.random().toString(36).slice(2, 8) + "-" + size;
 }
-function drawMix(root, cart) {
+function withGroup(item, gid) {
+(item.properties = item.properties || {})[GROUP] = gid;
+return item;
+}
+function tagThemeForm(gid) {
+var field = themeFields("id")[0];
+if (!field) return;
+var input = document.createElement("input");
+input.type = "hidden";
+input.name = "properties[" + GROUP + "]";
+input.value = gid;
+field.form.appendChild(input);
+window.setTimeout(function () { input.remove(); }, 1500);
+}
+var MAX_EACH = 20;
+function countOf(row) {
+return Number(row.getAttribute("data-count")) || 0;
+}
+function drawMix(root) {
 var choose = Number(root.getAttribute("data-choose")) || 0;
-var pool = (root.getAttribute("data-pool") || "").split(",").filter(Boolean);
-var counts = mixCounts(cart, pool);
-each(root.querySelectorAll("li"), function (row) {
-var control = row.querySelector("[data-bundlebee-mix-variant]");
-var count = control ? counts.byVariant[control.value] || 0 : 0;
+var total = 0;
+each(root.querySelectorAll("li[data-product]"), function (row) {
+var count = countOf(row);
+total += count;
 var shown = row.querySelector("[data-bundlebee-mix-count]");
 if (shown) shown.textContent = String(count);
 var less = row.querySelector("[data-bundlebee-mix-less]");
 if (less) less.disabled = count === 0;
+var more = row.querySelector("[data-bundlebee-mix-more]");
+if (more) more.disabled = count >= MAX_EACH;
 row.classList.toggle("is-picked", count > 0);
 });
 var progress = root.querySelector("[data-bundlebee-mix-progress]");
 var bar = root.querySelector("[data-bundlebee-mix-bar]");
-var card = root.querySelector("[data-bundlebee-mix-card]");
 if (!progress || !choose) return;
-var rest = counts.total % choose;
-var done = counts.total > 0 && rest === 0;
+var rest = total % choose;
+var done = total > 0 && rest === 0;
 if (bar) bar.style.width = (done ? 100 : Math.round((rest / choose) * 100)) + "%";
-if (card) card.classList.toggle("is-done", done);
 progress.classList.toggle("is-done", done);
 progress.textContent = done
 ? root.getAttribute("data-message-done") || ""
 : (root.getAttribute("data-message-more") || "").replace("[have]", String(rest)).replace("[need]", String(choose)).replace("[more]", String(choose - rest));
 }
-function updateMix(root) {
-return getCart()
-.then(function (cart) {
-drawMix(root, cart);
-return cart;
-})
-.catch(function () {
-return null;
+function mixStatus(root, message, isError) {
+var node = root.querySelector("[data-bundlebee-mix-status]");
+if (!node) return;
+node.hidden = !message;
+node.textContent = message || "";
+node.classList.toggle("is-error", Boolean(isError));
+}
+function clearMix(root) {
+each(root.querySelectorAll("li[data-product]"), function (row) {
+row.setAttribute("data-count", "0");
 });
+drawMix(root);
 }
 function initMix(root) {
 if (root.getAttribute("data-bb-init")) return;
 root.setAttribute("data-bb-init", "1");
-updateMix(root);
+drawMix(root);
 root.addEventListener("click", function (event) {
 var button = event.target.closest && event.target.closest("[data-bundlebee-mix-more], [data-bundlebee-mix-less]");
 if (!button || button.disabled) return;
-var row = button.closest("li");
-var control = row && row.querySelector("[data-bundlebee-mix-variant]");
-if (!control) return;
-var adding = button.hasAttribute("data-bundlebee-mix-more");
-var buttons = root.querySelectorAll("[data-bundlebee-mix-more], [data-bundlebee-mix-less]");
-each(buttons, function (item) {
-item.disabled = true;
-});
-var step = adding
-? addToCart([{ id: Number(control.value), quantity: 1 }])
-: getCart().then(function (cart) {
-var line = cart.items.filter(function (item) {
-return String(item.variant_id) === String(control.value) && !(item.properties && item.properties[REF]);
-})[0];
-return line ? post("/cart/change.js", { id: line.key, quantity: line.quantity - 1 }) : null;
-});
-step
-.then(announceCartChange)
-.catch(function () {
-})
-.then(function () {
-return updateMix(root);
-})
-.then(function () {
-each(buttons, function (item) {
-if (!item.hasAttribute("data-bundlebee-mix-less")) item.disabled = false;
-});
-updateMix(root);
-});
-});
-root.addEventListener("change", function () {
-updateMix(root);
-});
-document.addEventListener("bundlebee:cart-updated", function () {
-updateMix(root);
+var row = button.closest("li[data-product]");
+if (!row) return;
+var next = countOf(row) + (button.hasAttribute("data-bundlebee-mix-more") ? 1 : -1);
+row.setAttribute("data-count", String(Math.max(0, Math.min(MAX_EACH, next))));
+mixStatus(root, "", false);
+drawMix(root);
 });
 }
+var passing = false;
+function holdForMix(event, resume) {
+if (passing) return;
+var root = document.querySelector("[data-bundlebee-mix]");
+if (!root) return;
+var current = root.getAttribute("data-current");
+var mine = null;
+var others = [];
+each(root.querySelectorAll("li[data-product]"), function (row) {
+var count = countOf(row);
+var control = row.querySelector("[data-bundlebee-mix-variant]");
+if (count <= 0 || !control) return;
+if (row.getAttribute("data-product") === current) mine = { id: Number(control.value), quantity: count };
+else others.push({ id: Number(control.value), quantity: count });
+});
+if (mine) {
+setThemeVariant(mine.id);
+setThemeQuantity(mine.quantity);
+}
+if (!others.length) return;
+event.preventDefault();
+event.stopImmediatePropagation();
+var gid = newGroup(others.length + (mine ? 1 : 0));
+others.forEach(function (item) {
+withGroup(item, gid);
+});
+if (mine) tagThemeForm(gid);
+mixStatus(root, "", false);
+addToCart(others)
+.then(function () {
+if (mine) {
+passing = true;
+try {
+resume();
+} finally {
+passing = false;
+}
+clearMix(root);
+return null;
+}
+return announceCartChange().then(function () {
+mixStatus(root, root.getAttribute("data-added") || "", false);
+clearMix(root);
+});
+})
+.catch(function () {
+mixStatus(root, root.getAttribute("data-failed") || "", true);
+});
+}
+document.addEventListener(
+"click",
+function (event) {
+var button = event.target.closest && event.target.closest('button, input[type="submit"]');
+if (!button || !button.form || !isCartForm(button.form) || button.disabled) return;
+if (button.type && button.type !== "submit") return;
+holdForMix(event, function () {
+button.click();
+});
+},
+true,
+);
+document.addEventListener(
+"submit",
+function (event) {
+var form = event.target;
+if (!isCartForm(form)) return;
+holdForMix(event, function () {
+if (form.requestSubmit) form.requestSubmit(event.submitter || undefined);
+else form.submit();
+});
+},
+true,
+);
 function start() {
 each(document.querySelectorAll("[data-bundlebee-mix]"), initMix);
 if (window.MutationObserver) {

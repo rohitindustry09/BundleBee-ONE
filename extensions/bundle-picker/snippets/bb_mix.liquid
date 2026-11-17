@@ -33,9 +33,12 @@
     class="bundlebee-offer bundlebee-mix bundlebee-design--{{ offer.appearance.design | default: 'cards' | handleize }} bundlebee-layout--{{ offer.appearance.arrangement | default: 'list' | handleize }} bundlebee-look-{{ offer.id | handleize }}"
     data-bundlebee-mix
     data-choose="{{ offer.choose }}"
+    data-current="{{ product.id }}"
     data-pool="{{ pool_ids }}"
     data-message-more="{{ 'bundlebee.mix_more' | t | escape }}"
     data-message-done="{{ 'bundlebee.mix_done' | t | escape }}"
+    data-added="{{ 'bundlebee.added' | t | escape }}"
+    data-failed="{{ 'bundlebee.add_failed' | t | escape }}"
    
   >
     <p class="bundlebee-offer__divider"><span>{{ offer.title | escape }}</span></p>
@@ -61,7 +64,7 @@
         -%}
         {%- if pool_product and pool_product.available -%}
           {%- assign first = pool_product.selected_or_first_available_variant -%}
-          <li class="bundlebee-fbt__item">
+          <li class="bundlebee-fbt__item" data-product="{{ pool_product.id }}" data-count="0">
             {%- if pool_product.featured_image -%}
               <img class="bundlebee-fbt__image" src="{{ pool_product.featured_image | image_url: width: 160 }}" width="56" height="56" alt="" loading="lazy">
             {%- endif -%}
@@ -87,6 +90,7 @@
         {%- endif -%}
       {%- endfor -%}
     </ul>
+    <p class="bundlebee-fbt__status" data-bundlebee-mix-status role="status" hidden></p>
   </div>
   <script src="{{ 'bundlebee-mix.js' | asset_url }}" defer></script>
   <script src="{{ 'bundlebee-dropdown.js' | asset_url }}" defer></script>
