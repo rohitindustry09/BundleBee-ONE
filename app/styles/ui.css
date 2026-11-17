@@ -116,12 +116,30 @@ body {
   animation-delay: calc(var(--i, 0) * 70ms);
 }
 
-/* Hover on cards, offers and steps: a 1px amber line draws itself around the border, clockwise from the top.
-   Nothing moves, grows or casts a shadow. */
-@property --bx-sweep {
-  syntax: "<angle>";
+/* Hover on cards, offers and steps: a 1px amber line draws itself around the border, starting at the top left
+   and running clockwise. Nothing moves, grows or casts a shadow. */
+@property --bx-t {
+  syntax: "<percentage>";
   inherits: false;
-  initial-value: 0deg;
+  initial-value: 0%;
+}
+
+@property --bx-r {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+@property --bx-b {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+@property --bx-l {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
 }
 
 .bx-card--lift,
@@ -136,21 +154,23 @@ body {
   content: "";
   position: absolute;
   inset: -1px;
-  padding: 1px;
   border-radius: inherit;
   pointer-events: none;
-  background: conic-gradient(from 0deg, var(--amber) var(--bx-sweep), transparent var(--bx-sweep));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  transition: --bx-sweep 0.8s var(--ease);
+  background:
+    linear-gradient(var(--amber), var(--amber)) top left / var(--bx-t) 1px no-repeat,
+    linear-gradient(var(--amber), var(--amber)) top right / 1px var(--bx-r) no-repeat,
+    linear-gradient(var(--amber), var(--amber)) bottom right / var(--bx-b) 1px no-repeat,
+    linear-gradient(var(--amber), var(--amber)) bottom left / 1px var(--bx-l) no-repeat;
+  transition: --bx-t 0.2s linear 0s, --bx-r 0.2s linear 0.20s, --bx-b 0.2s linear 0.40s, --bx-l 0.2s linear 0.60s;
 }
 
 .bx-card--lift:hover::after,
 .bx-offer:hover::after,
 .bx-step:hover::after {
-  --bx-sweep: 360deg;
+  --bx-t: 100%;
+  --bx-r: 100%;
+  --bx-b: 100%;
+  --bx-l: 100%;
 }
 
 .bx-tpl::after {

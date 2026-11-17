@@ -179,11 +179,30 @@
 .bundlebee-offer__option:nth-child(5) { animation-delay: 0.24s; }
 .bundlebee-offer__option:nth-child(6) { animation-delay: 0.3s; }
 
-/* Hover: a 1px accent line draws itself around the border, clockwise from the top. Nothing moves, grows or casts a shadow. */
-@property --bb-sweep {
-  syntax: "<angle>";
+/* Hover: a 1px accent line draws itself around the border, starting at the top left and running clockwise.
+   Nothing moves, grows or casts a shadow. */
+@property --bb-t {
+  syntax: "<percentage>";
   inherits: false;
-  initial-value: 0deg;
+  initial-value: 0%;
+}
+
+@property --bb-r {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+@property --bb-b {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+@property --bb-l {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
 }
 
 .bundlebee-offer__option,
@@ -197,22 +216,24 @@
 .bundlebee-upsell::before {
   content: "";
   position: absolute;
-  inset: 0;
-  padding: 1px;
+  inset: -1.5px;
   border-radius: inherit;
   pointer-events: none;
-  background: conic-gradient(from 0deg, var(--bb-primary) var(--bb-sweep), transparent var(--bb-sweep));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  transition: --bb-sweep 0.7s var(--bb-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  background:
+    linear-gradient(var(--bb-primary), var(--bb-primary)) top left / var(--bb-t) 1px no-repeat,
+    linear-gradient(var(--bb-primary), var(--bb-primary)) top right / 1px var(--bb-r) no-repeat,
+    linear-gradient(var(--bb-primary), var(--bb-primary)) bottom right / var(--bb-b) 1px no-repeat,
+    linear-gradient(var(--bb-primary), var(--bb-primary)) bottom left / 1px var(--bb-l) no-repeat;
+  transition: --bb-t 0.16s linear 0s, --bb-r 0.16s linear 0.16s, --bb-b 0.16s linear 0.32s, --bb-l 0.16s linear 0.48s;
 }
 
 .bundlebee-offer__option:hover::before,
 .bundlebee-fbt__item:hover::before,
 .bundlebee-upsell:hover::before {
-  --bb-sweep: 360deg;
+  --bb-t: 100%;
+  --bb-r: 100%;
+  --bb-b: 100%;
+  --bb-l: 100%;
 }
 
 .bundlebee-offer__option.is-selected {
