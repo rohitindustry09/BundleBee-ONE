@@ -103,10 +103,14 @@ function summary(offer: Offer): string {
   }
 }
 
+interface Job {
+  intent: string;
+  ids: string[];
+}
+
 export default function Offers() {
   const { offers, warnings, initialType } = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
-  const busy = fetcher.state !== "idle";
   const error = fetcher.data && !fetcher.data.ok ? fetcher.data.message : null;
   const toast = useToast();
   const told = useRef<unknown>(null);
@@ -133,21 +137,38 @@ export default function Offers() {
     );
   }, [offers, query, type, status]);
 
-  const run = (intent: string, ids: string[]) => {
-    const form = new FormData();
-    form.set("intent", intent);
-    ids.forEach((id) => form.append("id", id));
-    fetcher.submit(form, { method: "POST" });
-  };
+  // Changes go out one after another, so several offers can be flipped quickly and the rest of the page stays usable.
+  const [queue, setQueue] = useState<Job[]>([]);
+  const [working, setWorking] = useState<Job | null>(null);
+  const inFlight = useRef(false);
+  const run = (intent: string, ids: string[]) => setQueue((jobs) => [...jobs, { intent, ids }]);
 
-  // An offer flipped in this session shows its new state at once, before the save comes back.
-  const pending = busy ? String(fetcher.formData?.get("intent") ?? "") : "";
-  const pendingIds = busy ? fetcher.formData?.getAll("id").map(String) ?? [] : [];
+  useEffect(() => {
+    if (fetcher.state !== "idle") {
+      inFlight.current = true;
+      return;
+    }
+    if (inFlight.current) {
+      inFlight.current = false;
+      setWorking(null);
+      return;
+    }
+    if (working || queue.length === 0) return;
+    const [next, ...rest] = queue;
+    setWorking(next);
+    setQueue(rest);
+    const form = new FormData();
+    form.set("intent", next.intent);
+    next.ids.forEach((id) => form.append("id", id));
+    fetcher.submit(form, { method: "POST" });
+  }, [fetcher, fetcher.state, queue, working]);
+
+  // An offer being saved shows its new state at once, and its row shows that it is loading.
+  const jobs = working ? [working, ...queue] : queue;
+  const loading = (offer: Offer) => jobs.some((job) => job.ids.includes(offer.id));
   const stateOf = (offer: Offer) => {
-    if (!pendingIds.includes(offer.id)) return offer.enabled;
-    if (pending === "activate") return true;
-    if (pending === "pause") return false;
-    return offer.enabled;
+    const last = jobs.filter((job) => job.ids.includes(offer.id) && (job.intent === "activate" || job.intent === "pause")).at(-1);
+    return last ? last.intent === "activate" : offer.enabled;
   };
 
   if (offers.length === 0) {
@@ -209,8 +230,9 @@ export default function Offers() {
       <div className="bx-stack" style={{ gap: 12 }}>
         {visible.map((offer, index) => {
           const on = stateOf(offer);
+          const saving = loading(offer);
           return (
-            <article key={offer.id} className={`bx-offer${on ? "" : " bx-offer--off"}`} style={stagger(Math.min(index, 10))}>
+            <article key={offer.id} className={`bx-offer${on ? "" : " bx-offer--off"}`} data-loading={saving} style={stagger(Math.min(index, 10))}>
               <IconTile name={iconOf(offer)} />
               <div className="bx-offer-main">
                 <Link className="bx-offer-title" to={`/app/offers/${offer.id}`}>
@@ -227,17 +249,17 @@ export default function Offers() {
               </div>
               <Badge tone={warnings[offer.id] ? "warn" : on ? "ok" : "plain"}>{warnings[offer.id] ? "Needs attention" : on ? "Active" : "Paused"}</Badge>
               <div className="bx-offer-actions">
-                <Button variant="ghost" small disabled={busy} to={`/app/offers/${offer.id}`}>
+                <Button variant="ghost" small to={`/app/offers/${offer.id}`}>
                   Edit
                 </Button>
-                <Button variant="ghost" small disabled={busy} onClick={() => run("duplicate", [offer.id])}>
+                <Button variant="ghost" small disabled={saving} onClick={() => run("duplicate", [offer.id])}>
                   Duplicate
                 </Button>
-                <Button variant="ghost" small disabled={busy} onClick={() => setToDelete(offer)}>
+                <Button variant="ghost" small disabled={saving} onClick={() => setToDelete(offer)}>
                   Delete
                 </Button>
               </div>
-              <SToggle checked={on} disabled={busy} label={`${on ? "Pause" : "Activate"} ${offer.title}`} onChange={(next) => run(next ? "activate" : "pause", [offer.id])} />
+              <SToggle checked={on} disabled={saving} label={`${on ? "Pause" : "Activate"} ${offer.title}`} onChange={(next) => run(next ? "activate" : "pause", [offer.id])} />
             </article>
           );
         })}
