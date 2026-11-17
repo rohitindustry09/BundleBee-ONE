@@ -1,4 +1,6 @@
+import { Icon } from "../ui/icons";
 import type { FormApi } from "./fields";
+import { cleanIcon, DEFAULT_ICON, OFFER_ICONS } from "../../lib/offer-icons";
 import type { WizardStep } from "../wizard/OfferWizard";
 import { ARRANGEMENTS, cleanAppearance, DESIGNS } from "../../lib/offers";
 import type { Arrangement, Design, OfferType } from "../../lib/offers";
@@ -48,12 +50,48 @@ export function designStep(api: FormApi, type: OfferType): WizardStep {
   const look = cleanAppearance(api.input.appearance);
   const set = (patch: Record<string, unknown>) => api.set({ appearance: { ...look, ...patch } });
   const custom = look.accent !== "" || look.soft !== "" || look.radius !== null;
+  const icon = cleanIcon(api.input.icon);
+  const standard = DEFAULT_ICON[type];
 
   return {
     key: "design",
     label: "Design",
     content: (
       <s-stack gap="base">
+        <s-stack gap="small-200">
+          <s-text type="strong">Icon</s-text>
+          <s-text color="subdued">Marks this offer in your offers list. It is for you: shoppers do not see it.</s-text>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {OFFER_ICONS.map((name) => {
+              const chosen = (icon || standard) === name;
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={chosen}
+                  aria-label={name.replace("-", " ")}
+                  title={name.replace("-", " ")}
+                  onClick={() => api.set({ icon: name === standard ? "" : name })}
+                  style={{
+                    display: "grid",
+                    placeItems: "center",
+                    width: 40,
+                    height: 40,
+                    cursor: "pointer",
+                    color: chosen ? "#4f46e5" : "#344054",
+                    background: chosen ? "#eef2ff" : "#fff",
+                    border: `1.5px solid ${chosen ? "#4f46e5" : "#e4e7ec"}`,
+                    borderRadius: 10,
+                    transition: "border-color 0.2s, background 0.2s, color 0.2s",
+                  }}
+                >
+                  <Icon name={name} size={18} />
+                </button>
+              );
+            })}
+          </div>
+        </s-stack>
+
         <s-stack gap="small-200">
           <s-text type="strong">Layout style</s-text>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 10 }}>

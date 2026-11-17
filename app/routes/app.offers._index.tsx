@@ -225,7 +225,7 @@ export default function Offers() {
                 </span>
                 {warnings[offer.id]?.map((warning) => (
                   <div className="bx-offer-warn" key={warning}>
-                    ⚠ {warning}
+                    {warning}
                   </div>
                 ))}
               </div>
