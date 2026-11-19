@@ -1282,3 +1282,9 @@ body { background: #f3efe7; }
 
 /* lighter glass: a smaller blur is much cheaper to draw while scrolling and moving between pages */
 .bx-card, .bx-hero-facts, .bx-seg { -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); }
+
+/* ---- no entrance animations: a page is drawn once, complete, so there is never a second load after the loading screen ---- */
+.bx-page, .bx-card, .bx-offer, .bx-step, .bx-rank li { animation: none; }
+.bx-skeleton { animation: bx-fade-in 0.28s ease both; }
+.bx-skel::after { animation: bx-sweep 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .bx-skeleton, .bx-skel::after { animation: none; } }

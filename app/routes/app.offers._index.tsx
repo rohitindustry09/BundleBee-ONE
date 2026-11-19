@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Link, useFetcher, useLoaderData, useRouteError } from "react-router";
 import { IconTile } from "../components/ui/icons";
@@ -103,6 +103,8 @@ function summary(offer: Offer): string {
   }
 }
 
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 type ViewMode = "list" | "cards" | "compact";
 const VIEW_KEY = "bundlebee.offers.view";
 
@@ -130,7 +132,8 @@ export default function Offers() {
   const [status, setStatus] = useState<StatusFilter>("all");
   const [toDelete, setToDelete] = useState<Offer | null>(null);
   const [view, setView] = useState<ViewMode>("list");
-  useEffect(() => {
+  // Read before the first paint, so the page does not draw as a list and then switch to the layout you chose.
+  useIsoLayoutEffect(() => {
     try {
       const saved = window.localStorage.getItem(VIEW_KEY);
       if (saved === "list" || saved === "cards" || saved === "compact") setView(saved);
