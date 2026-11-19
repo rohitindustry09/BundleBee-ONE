@@ -70,8 +70,8 @@ upsell line that carries its own offer's id and whose trigger holds, so adding t
 
 ## 5. Known limits (honest)
 
-- Dashboard results are worked out live from the 200 newest orders of the last 30 days. Per-offer credit is matched by the
-  discount's name on the order. Views and conversion are not tracked (no stored events).
+- The app does not read orders (that would need Shopify's protected customer data approval), so the Dashboard has no sales
+  results. Views and conversion are not tracked either (no stored events).
 - Fixed amounts are typed in the store's currency and converted by Shopify's rate in the Function; the product page shows the
   converted price for products, but an *amount-off* tier's text on a non-store currency is only as exact as the rate Shopify gives the page.
   Percentages are exact everywhere.

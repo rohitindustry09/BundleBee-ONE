@@ -4,15 +4,14 @@ Status of each item is honest: **done** is built and tested in this repository; 
 
 ## What you must do in the Partner Dashboard
 
-1. **Protected customer data access** (app → API access requests → Protected customer data access). BundleBee reads orders
-   (totals and discount names, for the Dashboard results) and customers' order counts at checkout. It does not read names, addresses,
-   phone numbers or email addresses, so request **Level 1** only and do not tick the Level 2 fields.
+1. **Protected customer data access.** BundleBee no longer reads orders, so there is nothing to request for them. The one place a
+   customer field is used is the discount Function's first-order check (`buyerIdentity.customer.numberOfOrders`). If Shopify's
+   review asks about it, declare it as Level 1 (an order count only, never names, addresses, phones or emails), or remove the
+   "first order only" condition.
 2. **Plans** (app → Distribution/Pricing → managed pricing). Create the paid plan and its price. The Free and Unlimited plans in the
    app (`app/lib/plans.ts`) only say what each plan allows; the price lives on Shopify. Set `SHOPIFY_APP_HANDLE` to the app's handle.
-3. **Scopes.** `shopify.app.toml` asks for `read_customers, read_inventory, read_markets, read_orders, read_products, read_themes,
-   write_discounts`. `read_customers`, `read_inventory` and `read_markets` are not used by any code yet (they were requested for
-   customer, margin and market targeting). **Shopify's review can reject unused scopes: remove those three from the config before
-   submitting unless you build those features.**
+3. **Scopes.** `shopify.app.toml` asks only for `read_products, read_themes, write_discounts`: pick products and read their prices,
+   check the theme block is on, and create the discount that applies the offers. After changing scopes, run `shopify app deploy`.
 4. **App listing**: icon, screenshots, the text in the draft below, the privacy policy URL, the support email.
 5. **Release the app version** with `shopify app deploy` (see DEPLOY.md), then **submit for review**.
 
@@ -33,7 +32,6 @@ Status of each item is honest: **done** is built and tested in this repository; 
 | Accessibility: keyboard, focus styles, 44px targets, labels | done on storefront blocks; admin uses Polaris |
 | Price shown on the product page equals checkout price | done (tests across every discount kind, bundle and FBT) |
 | Billing through Shopify | **you**: create the plan (see 2) |
-| Review prompt only after a successful offer | done (shown on the Dashboard once an offer was used in an order, if `APP_STORE_REVIEW_URL` is set) |
 | Works with Markets (currency) | done for amounts in the Function; product-page prices follow the shopper's currency |
 
 ## Instructions for the reviewer
@@ -65,13 +63,12 @@ No account, payment or customer data is needed to review the app.
   - Free gifts added and removed automatically with the cart
   - Schedules, cart conditions, first-order offers and country targeting
   - Priority and combining rules; works with discount codes and shipping discounts
-  - Results on the Dashboard: orders, revenue and average order value with offers
   - Works with your theme's own Add to cart button; no theme code to edit
 - **Pricing table:** from the plans created in the Partner Dashboard (Free: 2 offers on at once; Unlimited: no limit).
 - **Screenshots to take:** Dashboard, Offers list, Templates gallery, the offer editor with preview, a product page with Quantity
   offer, a product page with Frequently bought together, the Help page.
 - **Support:** the support email (`SUPPORT_EMAIL`) and a privacy policy URL that says: BundleBee stores only login sessions;
-  it reads orders and products from the merchant's own store to show results; it stores no customer data.
+  it reads products and themes from the merchant's own store to run the offers; it does not read orders and stores no customer data.
 
 ## Not built yet (be clear about it in the listing)
 

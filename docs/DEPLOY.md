@@ -27,7 +27,7 @@ Set these on the host. See `.env.example` for what each is.
 - `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`: from the app's Partner Dashboard page. Never commit them.
 - `SHOPIFY_APP_URL`: the environment's public address.
 - `SCOPES`: the same list as the config file.
-- `SUPPORT_EMAIL`, `SHOPIFY_APP_HANDLE`, `APP_STORE_REVIEW_URL`: optional, for the Help page, the plan page link and the review prompt.
+- `SUPPORT_EMAIL`, `SHOPIFY_APP_HANDLE`: optional, for the Help page and the plan page link.
 
 ## Database
 

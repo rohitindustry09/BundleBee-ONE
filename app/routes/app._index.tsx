@@ -2,27 +2,22 @@ import { useEffect, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Link, useFetcher, useLoaderData, useRevalidator, useRouteError } from "react-router";
 import { SProgress } from "../components/ui/controls";
-import { Badge, Button, Card, ConfirmDialog, Notice, Page, Section, Stat, stagger } from "../components/ui/ui";
+import { Badge, Button, Card, ConfirmDialog, Notice, Page, stagger } from "../components/ui/ui";
 import { boundary } from "@shopify/shopify-app-react-router/server";
-import type { Analytics } from "../lib/analytics";
 import { IconTile } from "../components/ui/icons";
 import { iconOf } from "../lib/offer-icons";
 import { TYPE_LABEL } from "../lib/offer-templates";
 import { PLANS } from "../lib/plans";
 import { setupProgress, setupSteps } from "../lib/setup-steps";
-import type { StepStatus } from "../lib/setup-steps";
 import { embedEditorLink } from "../lib/theme-links";
 import { offerWarnings, overlapWarnings } from "../lib/offer-health";
 import { deleteAutomaticDiscount, fetchProductInfo, findStrayDiscounts, getDiscountIds, getOffers, listActiveDiscounts, removeStrayDiscounts, storefrontProductIds } from "../services/offers.server";
 import { getDiscountsStatus, getPlan } from "../services/store-status.server";
 import { listThemes } from "../services/themes.server";
 import { authenticate } from "../shopify.server";
-import type { loader as analyticsLoader } from "./app.analytics";
 
 /** How often the setup status re-checks the store while the page is open and visible. */
 const REFRESH_MS = 30_000;
-/** How often the order numbers are read again (they are slower to get). */
-const ANALYTICS_MS = 5 * 60_000;
 
 /** "Remove the extras": deletes leftover BundleBee discounts that stack on the real one. */
 export const action = async ({ request }: ActionFunctionArgs) => {
@@ -77,9 +72,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
   const limit = plan ? PLANS[plan].activeOffers : null;
   return {
-    // Shown to ask for a review, but only once an offer has actually been used in an order.
-    // eslint-disable-next-line no-undef
-    reviewUrl: process.env.APP_STORE_REVIEW_URL ?? null,
     discount,
     needAttention,
     strays,
@@ -103,16 +95,6 @@ const DISCOUNT_BADGE = {
   MISSING: { tone: "plain", label: "Discount not created yet" },
 } as const;
 
-function formatMoney(amount: number | null, currency: string | null): string {
-  if (amount === null) return "–";
-  if (!currency) return amount.toFixed(2);
-  try {
-    return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(amount);
-  } catch {
-    return amount.toFixed(2);
-  }
-}
-
 function RefreshButton() {
   const revalidator = useRevalidator();
   useEffect(() => {
@@ -135,137 +117,6 @@ function RefreshButton() {
   );
 }
 
-function Skeletons() {
-  return (
-    <div className="bx-grid" aria-busy="true" aria-label="Loading order numbers">
-      {[0, 1, 2, 3].map((n) => (
-        <Card key={n} index={n}>
-          <div className="bx-skel" style={{ height: 14, width: "55%" }} />
-          <div className="bx-skel" style={{ height: 32, width: "70%", marginTop: 12 }} />
-        </Card>
-      ))}
-    </div>
-  );
-}
-
-function OrderNumbers({ analytics, currency, sampled, days }: { analytics: Analytics; currency: string | null; sampled: boolean; days: number }) {
-  const lift = analytics.liftPercent;
-  const money = (value: number) => formatMoney(value, currency);
-  return (
-    <div className="bx-stack">
-      <div className="bx-grid">
-        <Stat index={0} icon="bag" label="Orders with an offer" value={analytics.ordersWithOffers} note={`of ${analytics.orders} orders`} />
-        <Stat index={1} icon="trending-up" label="Revenue from those orders" value={analytics.revenueWithOffers ?? 0} format={money} />
-        <Stat index={2} icon="tag" label="Discounts given" value={analytics.discountGiven ?? 0} format={money} />
-        <Stat
-          index={3}
-          icon="layers"
-          label="Average order value"
-          value={analytics.aovWith ?? 0}
-          format={money}
-          note={
-            lift === null ? (
-              "No orders without an offer to compare"
-            ) : (
-              <>
-                <span className={lift >= 0 ? "bx-trend-up" : undefined}>
-                  {lift >= 0 ? "▲ +" : "▼ "}
-                  {lift}%
-                </span>{" "}
-                vs {formatMoney(analytics.aovWithout, currency)} without
-              </>
-            )
-          }
-        />
-      </div>
-      {sampled && <span className="bx-muted">Based on the newest orders from the last {days} days.</span>}
-      {analytics.topOffers.length > 0 && (
-        <Card index={4}>
-          <h2>Top offers</h2>
-          <ol className="bx-rank">
-            {analytics.topOffers.map((offer, index) => (
-              <li key={offer.offerId ?? "other"} style={stagger(index)}>
-                <span className="bx-rank-n">{index + 1}</span>
-                {offer.offerId ? (
-                  <Link className="bx-rank-title" to={`/app/offers/${offer.offerId}`}>
-                    {offer.title}
-                  </Link>
-                ) : (
-                  <strong className="bx-rank-title">{offer.title}</strong>
-                )}
-                <span className="bx-muted">
-                  {offer.orders} orders · {formatMoney(offer.discount, currency)} off
-                </span>
-              </li>
-            ))}
-          </ol>
-        </Card>
-      )}
-    </div>
-  );
-}
-
-function Results({ reviewUrl }: { reviewUrl: string | null }) {
-  const fetcher = useFetcher<typeof analyticsLoader>();
-  const [started, setStarted] = useState(false);
-
-  useEffect(() => {
-    if (!started) {
-      setStarted(true);
-      fetcher.load("/app/analytics");
-    }
-    const timer = window.setInterval(() => fetcher.load("/app/analytics"), ANALYTICS_MS);
-    return () => window.clearInterval(timer);
-    // fetcher.load is stable for the life of the page; the timer must not restart when state changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  if (!fetcher.data) {
-    return fetcher.state === "idle" && started ? <span className="bx-muted">Could not load order numbers.</span> : <Skeletons />;
-  }
-  const { result } = fetcher.data;
-  if ("blocked" in result) {
-    return result.blocked === "protected-data" ? (
-      <Notice tone="warn" title="Order results need Shopify's approval">
-        To show how your offers perform, BundleBee reads your orders, which Shopify treats as protected customer data. The app has to be approved for it once, in the Shopify Dev Dashboard (your app, then API access requests, then Protected customer data access). Offers keep working in the meantime.
-      </Notice>
-    ) : (
-      <Notice tone="warn" title="Could not read your orders">
-        Results could not be loaded just now. Reopen the app and approve any updated permissions, then try again.
-      </Notice>
-    );
-  }
-  if (result.analytics.orders === 0) {
-    return (
-      <Card>
-        <span className="bx-muted">No orders in the last {result.days} days yet. Results appear here as soon as shoppers use an offer.</span>
-      </Card>
-    );
-  }
-  if (result.analytics.ordersWithOffers === 0) {
-    return (
-      <Card>
-        <span className="bx-muted">{`None of the ${result.analytics.orders} orders in the last ${result.days} days used an offer yet.`}</span>
-      </Card>
-    );
-  }
-  return (
-    <div className="bx-stack">
-      <OrderNumbers analytics={result.analytics} currency={result.currency} sampled={result.sampled} days={result.days} />
-      {reviewUrl && (
-        <span className="bx-muted">
-          Glad your offers are working?{" "}
-          <a href={reviewUrl} target="_blank" rel="noopener noreferrer">
-            Leave a review
-          </a>{" "}
-          so other merchants can find BundleBee.
-        </span>
-      )}
-    </div>
-  );
-}
-
-/** Everything that discounts orders in the store: what else could be stacking on a BundleBee offer. */
 function StoreDiscounts({ discounts }: { discounts: { id: string; title: string; how: "automatic" | "code"; ours: boolean; madeBy: string | null }[] }) {
   const fetcher = useFetcher<typeof action>();
   const [asking, setAsking] = useState<{ id: string; title: string } | null>(null);
@@ -273,7 +124,7 @@ function StoreDiscounts({ discounts }: { discounts: { id: string; title: string;
     <Card index={3}>
       <h2>Discounts active in your store</h2>
       <p className="bx-muted" style={{ margin: "0 0 12px" }}>
-        BundleBee should be the only one discounting these products. If a cart comes out cheaper than an offer says, look for another discount here. Another app's discount keeps working at checkout even after its widgets are turned off in your theme, until you turn it off in that app or deactivate it in Shopify Discounts.
+        BundleBee should be the only one discounting these products. If a cart comes out cheaper than an offer says, look for another discount here. Another app&apos;s discount keeps working at checkout even after its widgets are turned off in your theme, until you turn it off in that app or deactivate it in Shopify Discounts.
       </p>
       {fetcher.data?.message && (
         <div style={{ marginBottom: 12 }}>
@@ -360,10 +211,13 @@ export default function Dashboard() {
     <Page title="Dashboard" actions={<RefreshButton />}>
       <section className="bx-hero">
         <div className="bx-hero-main">
-          <span className={`bx-live${allDone ? "" : " bx-live--setup"}`}>
-            <i aria-hidden="true" />
-            {allDone ? "Live" : "Setup in progress"}
-          </span>
+          <div className="bx-row" style={{ gap: 8 }}>
+            <span className={`bx-live${allDone ? "" : " bx-live--setup"}`}>
+              <i aria-hidden="true" />
+              {allDone ? "Live" : "Setup in progress"}
+            </span>
+            <Badge tone={discountBadge.tone}>{discountBadge.label}</Badge>
+          </div>
           <h1>{allDone ? "Your offers are live" : "Finish setting up BundleBee"}</h1>
           <p>
             {allDone
@@ -443,9 +297,6 @@ export default function Dashboard() {
           Upgrade to run more offers at once.
         </Notice>
       )}
-
-      <Section title="Results" note="How your offers did over the last 30 days" action={<Badge tone={discountBadge.tone}>{discountBadge.label}</Badge>} />
-      <Results reviewUrl={data.reviewUrl} />
 
       {data.storeDiscounts.length > 0 && <StoreDiscounts discounts={data.storeDiscounts} />}
 
