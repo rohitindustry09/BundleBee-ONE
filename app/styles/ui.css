@@ -1340,3 +1340,16 @@ body { background: #f3efe7; }
 /* an offer row on hover: an even honey outline drawn inside the row, on all four sides (an outline follows the rounded corners and is never thin on one side) */
 .bx-offer { outline: 2px solid transparent; outline-offset: -2px; transition: outline-color 0.25s ease, background-color 0.25s ease; }
 .bx-offer:hover, .bx-offers--rows .bx-offer:hover, .bx-offers--compact .bx-offer:hover { border-color: transparent; box-shadow: none; outline-color: #e0a100; }
+
+/* ---- the two status pills at the top of the Hive: one height, one type style, one kind of dot ---- */
+.bx-hero-main > .bx-row { gap: 8px; }
+.bx-live, .bx-hero .bx-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 28px; padding: 0 13px 0 11px; border-radius: 999px;
+  font: 600 12.5px/1 "Plus Jakarta Sans", Inter, sans-serif; letter-spacing: 0; text-transform: none; white-space: nowrap;
+}
+.bx-live { border: 1px solid var(--glass-line); background: rgba(255, 255, 255, 0.85); color: var(--ink-2); }
+.bx-live i { width: 8px; height: 8px; border-radius: 50%; background: #2f9e6b; box-shadow: 0 0 0 3px rgba(47, 158, 107, 0.2); }
+.bx-live--setup i { background: #f0a000; box-shadow: 0 0 0 3px rgba(240, 160, 0, 0.24); }
+.bx-hero .bx-badge { border: 1px solid transparent; }
+.bx-hero .bx-badge::before { width: 8px; height: 8px; opacity: 1; }
