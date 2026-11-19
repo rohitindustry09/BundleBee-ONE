@@ -115,7 +115,7 @@ export function TemplateGallery() {
           ]}
         />
       </div>
-      <div className="bx-grid" style={{ ["--min" as string]: "320px" }} key={filter}>
+      <div className="bx-grid bx-tpl-grid" style={{ ["--min" as string]: "320px" }} key={filter}>
         {shown.map((template, index) => (
           <TemplateCard key={template.id} template={template} index={index} />
         ))}
