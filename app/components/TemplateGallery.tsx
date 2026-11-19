@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Icon } from "./ui/icons";
-import { Badge, Button, Card as UiCard, Tabs } from "./ui/ui";
+import { Badge, Button, Card as UiCard } from "./ui/ui";
+import { STabs } from "./ui/controls";
 import { DEFAULT_ICON } from "../lib/offer-icons";
 import { renderPreview } from "./OfferForm";
 import type { FormApi } from "./offer-form/fields";
@@ -107,7 +108,7 @@ export function TemplateGallery() {
   return (
     <div className="bx-stack">
       <div>
-        <Tabs
+        <STabs
           label="Templates to show"
           value={filter}
           onChange={setFilter}
