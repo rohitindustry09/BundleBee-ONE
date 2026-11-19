@@ -1350,3 +1350,29 @@ body { background: #f3efe7; }
 .bx-live--setup i { background: #f0a000; box-shadow: 0 0 0 3px rgba(240, 160, 0, 0.24); }
 .bx-hero .bx-badge { border: 1px solid transparent; }
 .bx-hero .bx-badge::before { width: 8px; height: 8px; opacity: 1; }
+
+/* ---- an offer row while its change is saved: the row stays light, a warm sheen sweeps across it and a thin honey line runs along its foot ---- */
+.bx-offer[data-loading="true"] {
+  background: linear-gradient(115deg, #ffffff 0%, #fffaec 55%, #fff4d2 100%);
+  border-color: transparent;
+  outline-color: rgba(224, 161, 0, 0.45);
+  box-shadow: 0 10px 24px -16px rgba(180, 120, 0, 0.55);
+}
+.bx-offer[data-loading="true"]::after {
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 226, 140, 0.55) 48%, rgba(255, 255, 255, 0.85) 52%, transparent 70%);
+  animation: bx-sweep 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.bx-offer[data-loading="true"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 38%;
+  background: linear-gradient(90deg, transparent, #f4b400 55%, transparent);
+  transform: translate3d(-100%, 0, 0);
+  animation: bx-run 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+@keyframes bx-run { to { transform: translate3d(265%, 0, 0); } }
+@media (prefers-reduced-motion: reduce) { .bx-offer[data-loading="true"]::before { animation: none; transform: none; width: 100%; } }
