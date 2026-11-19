@@ -36,8 +36,10 @@ describe("QuantityOfferPreview", () => {
   });
 
   test("the preview price field starts at a reasonable default", () => {
-    render(<QuantityOfferPreview tiers={[{ quantity: "2", kind: "percent", value: "50" }]} />);
-    expect(screen.getByRole("spinbutton")).toHaveValue(20);
+    const { container } = render(<QuantityOfferPreview tiers={[{ quantity: "2", kind: "percent", value: "50" }]} />);
+    const field = container.querySelector("s-number-field") as (HTMLElement & { value?: string }) | null;
+    expect(field).not.toBeNull();
+    expect(Number(field!.value ?? field!.getAttribute("value"))).toBe(20);
   });
 });
 

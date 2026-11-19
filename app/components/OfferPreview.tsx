@@ -79,21 +79,22 @@ export function Frame({ device, title, children }: { device: PreviewDevice; titl
 
 export function PriceField({ cents, onChange }: { cents: number; onChange: (cents: number) => void }) {
   return (
-    <label className="bxp-price" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontSize: 13, color: "#6d7175" }}>
-      Preview with each product priced at
-      <input
-        type="number"
-        min={0}
-        step="0.01"
-        value={(cents / 100).toFixed(2)}
-        onChange={(event) => {
-          const value = Number(event.currentTarget.value);
-          if (Number.isFinite(value) && value >= 0) onChange(Math.round(value * 100));
-        }}
-        className="bx-input"
-        style={{ width: 88, minWidth: 0, height: 34, padding: "0 12px", textAlign: "right" }}
-      />
-    </label>
+    <div className="bxp-price" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, fontSize: 13, color: "#6d7175" }}>
+      <span>Preview with each product priced at</span>
+      <div style={{ width: 120 }}>
+        <s-number-field
+          label="Price of each product in the preview"
+          labelAccessibilityVisibility="exclusive"
+          min={0}
+          step={0.01}
+          value={(cents / 100).toFixed(2)}
+          onInput={(event) => {
+            const value = Number(event.currentTarget.value);
+            if (Number.isFinite(value) && value >= 0) onChange(Math.round(value * 100));
+          }}
+        />
+      </div>
+    </div>
   );
 }
 
