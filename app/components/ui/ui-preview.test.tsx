@@ -144,7 +144,7 @@ describe("the app's own look", () => {
       const css = readFileSync(resolve(__dirname, "../../styles/ui.css"), "utf8");
       const gift = readFileSync(resolve(__dirname, "../../../extensions/bundle-picker/assets/bundle-picker.css"), "utf8");
       mkdirSync(resolve(__dirname, "../../../.preview"), { recursive: true });
-      writeFileSync(resolve(__dirname, "../../../.preview/app.html"), `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>App preview</title><link rel="stylesheet" href="https://cdn.shopify.com/static/fonts/inter/v4/styles.css"><style>${css}</style><style>${gift}</style></head><body>${html}</body></html>`);
+      writeFileSync(resolve(__dirname, "../../../.preview/app.html"), `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>App preview</title><link rel="stylesheet" href="https://cdn.shopify.com/static/fonts/inter/v4/styles.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600&display=swap"><style>${css}</style><style>${gift}</style></head><body>${html}</body></html>`);
     }
   });
 });
