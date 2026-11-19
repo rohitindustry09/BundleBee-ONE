@@ -1,5 +1,6 @@
 import { Button, Card, Notice, Page } from "../ui/ui";
 import { STabs } from "../ui/controls";
+import { SmoothHeight } from "../ui/smooth-height";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import type { PreviewDevice } from "../OfferPreview";
@@ -25,7 +26,13 @@ interface OfferWizardProps {
   onSave: () => void;
 }
 
-function DeviceToggle({ device, onChange }: { device: PreviewDevice; onChange: (device: PreviewDevice) => void }) {
+function DeviceToggle({
+  device,
+  onChange,
+}: {
+  device: PreviewDevice;
+  onChange: (device: PreviewDevice) => void;
+}) {
   return (
     <STabs
       label="Preview size"
@@ -44,7 +51,17 @@ function DeviceToggle({ device, onChange }: { device: PreviewDevice; onChange: (
  * live storefront preview beside it. The rarely-used settings are in one closed "Advanced" section
  * at the end. "Save as draft" saves the offer switched off.
  */
-export function OfferWizard({ heading, subtitle, backHref, steps, preview, saving, problems, onSaveDraft, onSave }: OfferWizardProps) {
+export function OfferWizard({
+  heading,
+  subtitle,
+  backHref,
+  steps,
+  preview,
+  saving,
+  problems,
+  onSaveDraft,
+  onSave,
+}: OfferWizardProps) {
   const [device, setDevice] = useState<PreviewDevice>("desktop");
   const main = steps.slice(0, -1);
   const advanced = steps.at(-1);
@@ -98,7 +115,9 @@ export function OfferWizard({ heading, subtitle, backHref, steps, preview, savin
               <h2 style={{ margin: 0 }}>Live preview</h2>
               <DeviceToggle device={device} onChange={setDevice} />
             </div>
-            {preview(device)}
+            <div className="bx-preview-scroll">
+              <SmoothHeight>{preview(device)}</SmoothHeight>
+            </div>
           </Card>
         </div>
       </div>
