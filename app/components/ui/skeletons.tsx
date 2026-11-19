@@ -1,9 +1,14 @@
 import type { CSSProperties, ReactNode } from "react";
+import { DEFAULT_ICON } from "../../lib/offer-icons";
+import { TEMPLATES, TYPE_LABEL } from "../../lib/offer-templates";
+import { Icon } from "./icons";
+import { SInput, SSelect, STabs } from "./controls";
+import { Button } from "./ui";
 
 /**
- * Loading screens drawn like the pages they stand in for: the same header, the same glass tiles in the
- * same places, with soft shimmering bars where the text and controls will be. They show while a page is
- * on its way, so the layout does not jump when it arrives.
+ * Loading screens drawn like the pages they stand in for. Whatever never changes from one visit to the next
+ * (page titles, headings, labels, buttons, template names) is shown as it really is; only what depends on the
+ * store (numbers, offers, product pictures) is a shimmering bar.
  */
 
 /** One shimmering bar. */
@@ -27,14 +32,15 @@ function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-function Header({ withAction = true }: { withAction?: boolean }) {
+/** The page header: the real title and subtitle when the page has fixed ones, bars when it does not. */
+function Header({ title, subtitle, actions }: { title?: string; subtitle?: string; actions?: ReactNode }) {
   return (
     <header className="bx-head">
-      <div style={{ display: "grid", gap: 10 }}>
-        <Bone w={190} h={28} r={10} />
-        <Bone w={320} h={13} />
+      <div>
+        {title ? <h1 className="bx-title">{title}</h1> : <Bone w={190} h={28} r={10} />}
+        {subtitle ? <p className="bx-sub">{subtitle}</p> : <Bone w={320} h={13} style={{ marginTop: 10 }} />}
       </div>
-      {withAction && <Bone w={110} h={36} r={999} />}
+      {actions && <div className="bx-actions">{actions}</div>}
     </header>
   );
 }
@@ -59,33 +65,39 @@ const Row = () => (
   </div>
 );
 
+const noop = () => undefined;
+
 export function DashboardSkeleton() {
   return (
     <Shell>
-      <Header withAction={false} />
+      <Header title="Hive" subtitle="Your offers and your store at a glance" />
       <section className="bx-hero" style={{ animation: "none" }}>
         <div className="bx-hero-main" style={{ alignItems: "flex-start" }}>
           <Bone w={86} h={24} r={999} />
           <Bone w={340} h={34} r={12} style={{ margin: "16px 0 10px" }} />
           <Bone w={420} h={13} style={{ marginBottom: 8 }} />
           <Bone w={280} h={13} style={{ marginBottom: 22 }} />
-          <div style={{ display: "flex", gap: 8 }}>
-            <Bone w={112} h={36} r={999} />
-            <Bone w={100} h={36} r={999} />
+          <div className="bx-actions">
+            <Button variant="primary" to="/app/templates">
+              Create offer
+            </Button>
+            <Button to="/app/offers">All offers</Button>
           </div>
         </div>
-        <div className="bx-hero-facts">
-          {[0, 1, 2].map((n) => (
-            <div key={n} style={{ display: "grid", gap: 8 }}>
-              <Bone w={70} h={11} />
-              <Bone w={36} h={26} r={8} />
+        <dl className="bx-hero-facts">
+          {["Active offers", "Total offers", "Need attention"].map((label) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>
+                <Bone w={34} h={26} r={8} style={{ marginTop: 4 }} />
+              </dd>
             </div>
           ))}
-        </div>
+        </dl>
       </section>
       <div className="bx-bento">
         <Tile className="bx-span-7">
-          <Bone w={110} h={16} style={{ marginBottom: 16 }} />
+          <h2 style={{ marginBottom: 14 }}>Your offers</h2>
           <div className="bx-offers bx-offers--rows">
             {[0, 1, 2].map((n) => (
               <Row key={n} />
@@ -93,8 +105,8 @@ export function DashboardSkeleton() {
           </div>
         </Tile>
         <Tile className="bx-span-5">
-          <Bone w={80} h={16} style={{ marginBottom: 8 }} />
-          <Bone w={140} h={12} style={{ marginBottom: 16 }} />
+          <h2>Setup</h2>
+          <Bone w={140} h={12} style={{ margin: "4px 0 16px" }} />
           <div style={{ display: "grid", gap: 8 }}>
             {[0, 1, 2, 3].map((n) => (
               <div key={n} className="bx-step" style={{ animation: "none" }}>
@@ -115,13 +127,38 @@ export function DashboardSkeleton() {
 export function OffersSkeleton() {
   return (
     <Shell>
-      <Header />
+      <Header
+        title="Offers"
+        actions={
+          <Button variant="primary" to="/app/templates">
+            Create offer
+          </Button>
+        }
+      />
       <div className="bx-toolbar">
-        <Bone w={300} h={36} r={14} />
-        <Bone w={170} h={36} r={14} />
+        <SInput label="Search offers" placeholder="Search offers" value="" onChange={noop} />
+        <SSelect label="Type" value="all" onChange={noop} options={[{ value: "all", label: "All types" }, ...Object.entries(TYPE_LABEL).map(([value, label]) => ({ value, label }))]} />
         <div className="bx-toolbar-end">
-          <Bone w={190} h={38} r={999} />
-          <Bone w={210} h={38} r={999} />
+          <STabs
+            label="Status"
+            value="all"
+            onChange={noop}
+            options={[
+              { value: "all", label: "All" },
+              { value: "active", label: "Active" },
+              { value: "paused", label: "Paused" },
+            ]}
+          />
+          <STabs
+            label="Layout"
+            value="list"
+            onChange={noop}
+            options={[
+              { value: "list", label: "List" },
+              { value: "cards", label: "Cards" },
+              { value: "compact", label: "Compact" },
+            ]}
+          />
         </div>
       </div>
       <div className="bx-offers bx-offers--list">
@@ -134,25 +171,45 @@ export function OffersSkeleton() {
 }
 
 export function TemplatesSkeleton() {
+  const featured = TEMPLATES.filter((template) => template.featured);
   return (
     <Shell>
-      <Header />
-      <Bone w={150} h={38} r={999} />
+      <Header
+        title="Honeycomb"
+        subtitle="Pick a ready-made offer to start from. Each card shows what shoppers will see, and you can change everything after."
+        actions={<Button to="/app/offers">My offers</Button>}
+      />
+      <STabs
+        label="Templates to show"
+        value="popular"
+        onChange={noop}
+        options={[
+          { value: "popular", label: "Popular" },
+          { value: "all", label: `All ${TEMPLATES.length}` },
+        ]}
+      />
       <div className="bx-grid bx-tpl-grid" style={{ ["--min" as string]: "320px" }}>
-        {[0, 1, 2, 3, 4, 5].map((n) => (
-          <Tile key={n} className="bx-tpl">
+        {featured.map((template) => (
+          <Tile key={template.id} className={`bx-tpl bx-tpl--${template.type}`}>
             <div className="bx-tpl-tags">
-              <Bone w={132} h={26} r={999} />
+              <span className="bx-type-pill" data-type={template.type}>
+                <span className="bx-type-ico">
+                  <Icon name={DEFAULT_ICON[template.type]} size={11} />
+                </span>
+                {TYPE_LABEL[template.type]}
+              </span>
             </div>
             <div className="bx-tpl-stage" style={{ display: "block" }}>
               <Bone w="100%" h="100%" r={14} />
             </div>
             <div className="bx-tpl-body">
-              <Bone w="55%" h={16} style={{ marginBottom: 6 }} />
-              <Lines rows={2} />
+              <h2 className="bx-tpl-name">{template.name}</h2>
+              <p className="bx-tpl-desc">{template.description}</p>
             </div>
             <div className="bx-tpl-foot">
-              <Bone w="100%" h={34} r={999} />
+              <Button full variant="primary" to={`/app/offers/new?template=${template.id}`}>
+                Use this template
+              </Button>
             </div>
           </Tile>
         ))}
@@ -170,7 +227,14 @@ export function EditorSkeleton() {
   );
   return (
     <Shell>
-      <Header />
+      <Header
+        actions={
+          <>
+            <Button variant="ghost">Save as draft</Button>
+            <Button variant="primary">Save offer</Button>
+          </>
+        }
+      />
       <div className="bx-editor">
         <div className="bx-editor-main">
           <Tile>
@@ -199,9 +263,17 @@ export function EditorSkeleton() {
         </div>
         <div className="bx-sticky">
           <Tile>
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16 }}>
-              <Bone w={100} h={16} />
-              <Bone w={150} h={32} r={999} />
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <h2 style={{ margin: 0 }}>Live preview</h2>
+              <STabs
+                label="Preview size"
+                value="desktop"
+                onChange={noop}
+                options={[
+                  { value: "desktop", label: "Desktop" },
+                  { value: "mobile", label: "Mobile" },
+                ]}
+              />
             </div>
             <Bone w="100%" h={260} r={16} />
           </Tile>
@@ -214,7 +286,7 @@ export function EditorSkeleton() {
 export function PlainSkeleton() {
   return (
     <Shell>
-      <Header withAction={false} />
+      <Header />
       {[0, 1, 2].map((n) => (
         <Tile key={n}>
           <Bone w={160} h={16} style={{ marginBottom: 14 }} />
