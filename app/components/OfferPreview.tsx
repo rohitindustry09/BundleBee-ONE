@@ -39,6 +39,7 @@ export type PreviewDevice = "desktop" | "mobile";
 export function Frame({ device, title, children }: { device: PreviewDevice; title?: string; children: React.ReactNode }) {
   return (
     <div
+      className="bxp-frame"
       style={{
         width: "100%",
         maxWidth: device === "mobile" ? 340 : "100%",
@@ -56,6 +57,7 @@ export function Frame({ device, title, children }: { device: PreviewDevice; titl
       {title && <p style={{ margin: 0, fontWeight: 700, fontSize: 17 }}>{title}</p>}
       {children}
       <div
+        className="bxp-cart"
         style={{
           padding: "11px 14px",
           borderRadius: 10,
@@ -73,7 +75,7 @@ export function Frame({ device, title, children }: { device: PreviewDevice; titl
 
 export function PriceField({ cents, onChange }: { cents: number; onChange: (cents: number) => void }) {
   return (
-    <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#6d7175" }}>
+    <label className="bxp-price" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#6d7175" }}>
       Preview with each product priced at
       <input
         type="number"
@@ -161,12 +163,13 @@ export function OptionRow({ title, sub, save, image, badge, chips, priceCents, w
             </span>
           )}
         </span>
-        {sub && <span style={{ fontSize: 12, color: "#6d7175" }}>{sub}</span>}
+        {sub && <span style={{ display: "block", fontSize: 12, color: "#6d7175" }}>{sub}</span>}
         {save && (
           <span
             className="bxp-save"
             style={{
               display: "inline-block",
+              whiteSpace: "nowrap",
               marginTop: 3,
               padding: "1px 9px",
               borderRadius: 999,

@@ -71,19 +71,17 @@ function TemplateCard({ template, index }: { template: OfferTemplate; index: num
   return (
     <UiCard index={Math.min(index, 8)} lift className="bx-tpl">
       <div className="bx-tpl-top">
-        <IconTile name={DEFAULT_ICON[template.type]} />
-        <div style={{ minWidth: 0 }}>
-        <div className="bx-row" style={{ marginBottom: 6 }}>
-          <Badge tone={template.available ? "info" : "plain"} dot={false}>
-            {TYPE_LABEL[template.type]}
-          </Badge>
-          {!template.available && <Badge dot={false}>Coming soon</Badge>}
+        <div className="bx-tpl-head">
+          <IconTile name={DEFAULT_ICON[template.type]} />
+          <div className="bx-row" style={{ gap: 6 }}>
+            <Badge tone={template.available ? "info" : "plain"} dot={false}>
+              {TYPE_LABEL[template.type]}
+            </Badge>
+            {!template.available && <Badge dot={false}>Coming soon</Badge>}
+          </div>
         </div>
-        <h2 style={{ fontSize: 18 }}>{template.name}</h2>
-        <p className="bx-muted" style={{ margin: "4px 0 0" }}>
-          {template.description}
-        </p>
-        </div>
+        <h2 className="bx-tpl-name">{template.name}</h2>
+        <p className="bx-tpl-desc">{template.description}</p>
       </div>
       <div className="bx-tpl-stage">{template.available ? renderPreview(template.type, api, "mobile") : <SubscriptionMock />}</div>
       <div className="bx-tpl-foot">
