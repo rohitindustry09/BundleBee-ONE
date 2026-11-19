@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 /** Plain form controls in the app's own look: calm, no effects, only short colour and position transitions. */
@@ -25,9 +25,26 @@ export function SCheckbox({ checked, onChange, children, disabled }: { checked: 
   );
 }
 
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/** Tabs whose chosen pill slides to the one you pick. */
 export function STabs<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (value: T) => void; label: string }) {
+  const root = useRef<HTMLDivElement>(null);
+  const [thumb, setThumb] = useState<{ x: number; w: number } | null>(null);
+
+  useIsoLayoutEffect(() => {
+    const measure = () => {
+      const chosen = root.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+      if (chosen) setThumb((now) => (now && now.x === chosen.offsetLeft && now.w === chosen.offsetWidth ? now : { x: chosen.offsetLeft, w: chosen.offsetWidth }));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [value, options]);
+
   return (
-    <div role="tablist" aria-label={label} className="bx-seg">
+    <div role="tablist" aria-label={label} className="bx-seg" ref={root} data-ready={thumb ? "" : undefined}>
+      {thumb && <span className="bx-seg-thumb" aria-hidden="true" style={{ transform: `translate3d(${thumb.x}px, 0, 0)`, width: thumb.w }} />}
       {options.map((option) => (
         <button key={option.value} type="button" role="tab" aria-selected={option.value === value} className="bx-seg-item" onClick={() => onChange(option.value)}>
           {option.label}
