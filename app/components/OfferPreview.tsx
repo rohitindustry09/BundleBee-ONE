@@ -79,7 +79,7 @@ export function Frame({ device, title, children }: { device: PreviewDevice; titl
 
 export function PriceField({ cents, onChange }: { cents: number; onChange: (cents: number) => void }) {
   return (
-    <label className="bxp-price" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#6d7175" }}>
+    <label className="bxp-price" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontSize: 13, color: "#6d7175" }}>
       Preview with each product priced at
       <input
         type="number"
@@ -91,7 +91,7 @@ export function PriceField({ cents, onChange }: { cents: number; onChange: (cent
           if (Number.isFinite(value) && value >= 0) onChange(Math.round(value * 100));
         }}
         className="bx-input"
-        style={{ width: 96, height: 34, padding: "0 12px", textAlign: "right" }}
+        style={{ width: 88, minWidth: 0, height: 34, padding: "0 12px", textAlign: "right" }}
       />
     </label>
   );
