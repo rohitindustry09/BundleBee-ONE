@@ -1373,14 +1373,22 @@ body { background: #f3efe7; }
 .bx-back:hover { background: #18181d; border-color: #18181d; color: #fff !important; }
 
 /* ---- a long list of chosen products: three cards, then a scroll with the next one fading in ---- */
-.bx-plist { max-height: 288px; overflow-y: auto; scrollbar-width: thin; padding-right: 2px; -webkit-mask-image: linear-gradient(#000 calc(100% - 64px), transparent); mask-image: linear-gradient(#000 calc(100% - 64px), transparent); }
+.bx-plist { max-height: 288px; overflow-y: auto; padding-right: 10px; scroll-behavior: smooth; -webkit-mask-image: linear-gradient(#000 calc(100% - 64px), transparent); mask-image: linear-gradient(#000 calc(100% - 64px), transparent); }
 .bx-plist[data-end] { -webkit-mask-image: none; mask-image: none; }
 .bx-plist-inner { display: grid; gap: 8px; }
 
 /* ---- the editor's side column: stays in view, follows its content smoothly, scrolls inside when tall ---- */
 .bx-sticky { top: 64px; align-self: start; }
-.bx-preview-scroll { max-height: calc(100vh - 230px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; padding: 2px; margin: -2px; }
+.bx-preview-scroll { max-height: calc(100vh - 230px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 2px; margin: -2px; }
 .bx-smooth { overflow: hidden; transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
 .bxp-frame { transition: max-width 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
 @media (max-width: 860px) { .bx-sticky { position: static; } .bx-preview-scroll { max-height: none; } }
 @media (prefers-reduced-motion: reduce) { .bx-smooth, .bxp-frame { transition: none; } }
+
+/* ---- scrollbars inside the app: slim, rounded, no arrows, away from the cards ---- */
+.bx-plist::-webkit-scrollbar, .bx-preview-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.bx-plist::-webkit-scrollbar-button, .bx-preview-scroll::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.bx-plist::-webkit-scrollbar-track, .bx-preview-scroll::-webkit-scrollbar-track { background: transparent; }
+.bx-plist::-webkit-scrollbar-thumb, .bx-preview-scroll::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(24, 24, 29, 0.22); }
+.bx-plist::-webkit-scrollbar-thumb:hover, .bx-preview-scroll::-webkit-scrollbar-thumb:hover { background: rgba(24, 24, 29, 0.45); }
+@supports (-moz-appearance: none) { .bx-plist, .bx-preview-scroll { scrollbar-width: thin; scrollbar-color: rgba(24, 24, 29, 0.28) transparent; } }
