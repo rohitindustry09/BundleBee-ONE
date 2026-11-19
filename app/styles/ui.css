@@ -1379,8 +1379,8 @@ body { background: #f3efe7; }
 
 /* ---- the editor's side column: stays in view, follows its content smoothly, scrolls inside when tall ---- */
 .bx-sticky { top: 64px; align-self: start; }
-.bx-preview-scroll { max-height: calc(100vh - 230px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 2px; margin: -2px; }
-.bx-smooth { overflow: hidden; transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+.bx-preview-scroll { max-height: calc(100vh - 230px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 6px; margin: -6px; }
+.bx-smooth { overflow: hidden; padding: 6px; margin: -6px; box-sizing: content-box; transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
 .bxp-frame { transition: max-width 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
 @media (max-width: 860px) { .bx-sticky { position: static; } .bx-preview-scroll { max-height: none; } }
 @media (prefers-reduced-motion: reduce) { .bx-smooth, .bxp-frame { transition: none; } }
