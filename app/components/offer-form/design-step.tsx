@@ -1,6 +1,7 @@
 import { Icon } from "../ui/icons";
 import type { FormApi } from "./fields";
 import { cleanIcon, DEFAULT_ICON, OFFER_ICONS } from "../../lib/offer-icons";
+import type { ReactNode } from "react";
 import type { WizardStep } from "../wizard/OfferWizard";
 import { ARRANGEMENTS, BADGE_STYLES, cleanAppearance, DESIGNS, TAG_LOOKS } from "../../lib/offers";
 import type { Arrangement, BadgeStyle, Design, OfferType, TagLook } from "../../lib/offers";
@@ -83,12 +84,42 @@ function TagSketch({ badge }: { badge: BadgeStyle }) {
   const tag = { height: 8, width: 26, borderRadius: 999, background: "#7a3dff", display: "block" } as const;
   const place = badge === "corner" ? { position: "absolute", top: 4, right: 6 } : badge === "edge" ? { position: "absolute", top: -4, right: 8, boxShadow: "0 0 0 2px #fff" } : {};
   return (
-    <span aria-hidden="true" style={{ position: "relative", display: "block", height: 34, border: "1.5px solid #e3e3e8", borderRadius: 7, padding: "7px 8px" }}>
+    <span aria-hidden="true" style={{ position: "relative", display: "block", width: "100%", height: 34, border: "1.5px solid #e3e3e8", borderRadius: 7, padding: "7px 8px" }}>
       <span style={{ display: badge === "below" ? "block" : "flex", alignItems: "center", gap: 5 }}>
         <span style={{ display: "block", height: 8, width: 38, borderRadius: 4, background: "#d9d9e0", marginBottom: badge === "below" ? 4 : 0 }} />
         <span style={{ ...tag, ...(place as object) }} />
       </span>
     </span>
+  );
+}
+
+/** One option in a set of choices: a small drawing, a name and a line of help. */
+function Choice({ chosen, onPick, label, note, children }: { chosen: boolean; onPick: () => void; label: string; note: string; children: ReactNode }) {
+  return (
+    <button type="button" className="bx-choice" aria-pressed={chosen} onClick={onPick}>
+      {children}
+      <strong>{label}</strong>
+      <span>{note}</span>
+    </button>
+  );
+}
+
+/** A titled group of settings inside the Design step. */
+function Group({ title, help, columns, children }: { title: string; help?: string; columns?: number; children: ReactNode }) {
+  return (
+    <section className="bx-group">
+      <div className="bx-group-head">
+        <strong>{title}</strong>
+        {help && <span>{help}</span>}
+      </div>
+      {columns ? (
+        <div className="bx-choices" style={{ ["--cols" as string]: columns }}>
+          {children}
+        </div>
+      ) : (
+        children
+      )}
+    </section>
   );
 }
 
@@ -98,169 +129,57 @@ export function designStep(api: FormApi, type: OfferType): WizardStep {
   const custom = look.accent !== "" || look.soft !== "" || look.radius !== null;
   const icon = cleanIcon(api.input.icon);
   const standard = DEFAULT_ICON[type];
+  const rows = ARRANGEABLE.includes(type);
 
   return {
     key: "design",
     label: "Design",
     content: (
-      <s-stack gap="base">
-        <s-stack gap="small-200">
-          <s-text type="strong">Icon</s-text>
-          <s-text color="subdued">Marks this offer in your offers list. It is for you: shoppers do not see it.</s-text>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            {OFFER_ICONS.map((name) => {
-              const chosen = (icon || standard) === name;
-              return (
-                <button
-                  key={name}
-                  type="button"
-                  aria-pressed={chosen}
-                  aria-label={name.replace("-", " ")}
-                  title={name.replace("-", " ")}
-                  onClick={() => api.set({ icon: name === standard ? "" : name })}
-                  style={{
-                    display: "grid",
-                    placeItems: "center",
-                    width: 40,
-                    height: 40,
-                    cursor: "pointer",
-                    color: chosen ? "#4f46e5" : "#344054",
-                    background: chosen ? "#eef2ff" : "#fff",
-                    border: `1.5px solid ${chosen ? "#4f46e5" : "#e4e7ec"}`,
-                    borderRadius: 10,
-                    transition: "border-color 0.2s, background 0.2s, color 0.2s",
-                  }}
-                >
-                  <Icon name={name} size={18} />
-                </button>
-              );
-            })}
-          </div>
-        </s-stack>
+      <div className="bx-groups">
+        <Group title="Layout style" help="How the options look on the product page." columns={3}>
+          {DESIGNS.map((design) => (
+            <Choice key={design} chosen={look.design === design} onPick={() => set({ design })} label={DESIGN_INFO[design].label} note={DESIGN_INFO[design].note}>
+              <Sketch design={design} />
+            </Choice>
+          ))}
+        </Group>
 
-        <s-stack gap="small-200">
-          <s-text type="strong">Layout style</s-text>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 10 }}>
-            {DESIGNS.map((design) => {
-              const chosen = look.design === design;
-              return (
-                <button
-                  key={design}
-                  type="button"
-                  aria-pressed={chosen}
-                  onClick={() => set({ design })}
-                  style={{
-                    display: "grid",
-                    gap: 8,
-                    padding: 12,
-                    textAlign: "left",
-                    font: "inherit",
-                    cursor: "pointer",
-                    background: chosen ? "#f6f1ff" : "#fff",
-                    border: `2px solid ${chosen ? "#7a3dff" : "#e5e7eb"}`,
-                    borderRadius: 12,
-                    transition: "border-color 0.25s, background 0.25s",
-                  }}
-                >
-                  <Sketch design={design} />
-                  <strong style={{ fontSize: 13 }}>{DESIGN_INFO[design].label}</strong>
-                  <span style={{ fontSize: 12, color: "#6b7280" }}>{DESIGN_INFO[design].note}</span>
-                </button>
-              );
-            })}
-          </div>
-        </s-stack>
-
-        {ARRANGEABLE.includes(type) && (
-          <s-stack gap="small-200">
-            <s-text type="strong">Arrangement</s-text>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
-              {ARRANGEMENTS.map((arrangement) => {
-                const chosen = look.arrangement === arrangement;
-                return (
-                  <button
-                    key={arrangement}
-                    type="button"
-                    aria-pressed={chosen}
-                    onClick={() => set({ arrangement })}
-                    style={{
-                      display: "grid",
-                      gap: 8,
-                      padding: 12,
-                      textAlign: "left",
-                      font: "inherit",
-                      cursor: "pointer",
-                      background: chosen ? "#f6f1ff" : "#fff",
-                      border: `2px solid ${chosen ? "#7a3dff" : "#e5e7eb"}`,
-                      borderRadius: 12,
-                      transition: "border-color 0.25s, background 0.25s",
-                    }}
-                  >
-                    <span aria-hidden="true" style={arrangement === "grid" ? { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 4 } : { display: "grid", gap: 4 }}>
-                      {[0, 1, 2].map((n) => (
-                        <span key={n} style={{ height: arrangement === "grid" ? 30 : 12, borderRadius: 5, background: n === 1 ? "#e3dcff" : "#f1f1f4", boxShadow: n === 1 ? "inset 0 0 0 1.5px #7a3dff" : "none" }} />
-                      ))}
-                    </span>
-                    <strong style={{ fontSize: 13 }}>{ARRANGEMENT_INFO[arrangement].label}</strong>
-                    <span style={{ fontSize: 12, color: "#6b7280" }}>{ARRANGEMENT_INFO[arrangement].note}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </s-stack>
+        {rows && (
+          <Group title="Arrangement" columns={2}>
+            {ARRANGEMENTS.map((arrangement) => (
+              <Choice key={arrangement} chosen={look.arrangement === arrangement} onPick={() => set({ arrangement })} label={ARRANGEMENT_INFO[arrangement].label} note={ARRANGEMENT_INFO[arrangement].note}>
+                <span aria-hidden="true" style={arrangement === "grid" ? { display: "grid", width: "100%", gridTemplateColumns: "1fr 1fr 1fr", gap: 4 } : { display: "grid", width: "100%", gap: 4 }}>
+                  {[0, 1, 2].map((n) => (
+                    <span key={n} style={{ height: arrangement === "grid" ? 30 : 12, borderRadius: 5, background: n === 1 ? "#e3dcff" : "#f1f1f4", boxShadow: n === 1 ? "inset 0 0 0 1.5px #7a3dff" : "none" }} />
+                  ))}
+                </span>
+              </Choice>
+            ))}
+          </Group>
         )}
 
-        {ARRANGEABLE.includes(type) && (
-          <s-stack gap="small-200">
-            <s-text type="strong">Savings tag position</s-text>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
-              {BADGE_STYLES.map((badge) => {
-                const chosen = look.badge === badge;
-                return (
-                  <button
-                    key={badge}
-                    type="button"
-                    aria-pressed={chosen}
-                    onClick={() => set({ badge })}
-                    style={{ display: "grid", gap: 8, padding: 12, textAlign: "left", font: "inherit", cursor: "pointer", background: chosen ? "#f6f1ff" : "#fff", border: `2px solid ${chosen ? "#7a3dff" : "#e5e7eb"}`, borderRadius: 12, transition: "border-color 0.25s, background 0.25s" }}
-                  >
-                    <TagSketch badge={badge} />
-                    <strong style={{ fontSize: 13 }}>{BADGE_INFO[badge].label}</strong>
-                    <span style={{ fontSize: 12, color: "#6b7280" }}>{BADGE_INFO[badge].note}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </s-stack>
+        {rows && (
+          <Group title="Savings tag position" help="Where the tag, such as Save 15%, sits on an option." columns={2}>
+            {BADGE_STYLES.map((badge) => (
+              <Choice key={badge} chosen={look.badge === badge} onPick={() => set({ badge })} label={BADGE_INFO[badge].label} note={BADGE_INFO[badge].note}>
+                <TagSketch badge={badge} />
+              </Choice>
+            ))}
+          </Group>
         )}
 
-        {ARRANGEABLE.includes(type) && (
-          <s-stack gap="small-200">
-            <s-text type="strong">Savings tag style</s-text>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 10 }}>
-              {TAG_LOOKS.map((tag) => {
-                const chosen = look.tag === tag;
-                return (
-                  <button
-                    key={tag}
-                    type="button"
-                    aria-pressed={chosen}
-                    onClick={() => set({ tag })}
-                    style={{ display: "grid", gap: 8, justifyItems: "start", padding: 12, textAlign: "left", font: "inherit", cursor: "pointer", background: chosen ? "#f6f1ff" : "#fff", border: `2px solid ${chosen ? "#7a3dff" : "#e5e7eb"}`, borderRadius: 12, transition: "border-color 0.25s, background 0.25s" }}
-                  >
-                    <TagSample look={tag} />
-                    <strong style={{ fontSize: 13 }}>{TAG_INFO[tag].label}</strong>
-                    <span style={{ fontSize: 12, color: "#6b7280" }}>{TAG_INFO[tag].note}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </s-stack>
+        {rows && (
+          <Group title="Savings tag style" columns={2}>
+            {TAG_LOOKS.map((tag) => (
+              <Choice key={tag} chosen={look.tag === tag} onPick={() => set({ tag })} label={TAG_INFO[tag].label} note={TAG_INFO[tag].note}>
+                <TagSample look={tag} />
+              </Choice>
+            ))}
+          </Group>
         )}
 
-        <s-stack gap="small-200">
-          <s-text type="strong">Colour scheme</s-text>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        <Group title="Colours" help="One click sets the accent and the chosen row's background.">
+          <div className="bx-schemes">
             {SCHEMES.map((scheme) => {
               const chosen = look.accent === scheme.accent;
               return (
@@ -268,51 +187,50 @@ export function designStep(api: FormApi, type: OfferType): WizardStep {
                   key={scheme.name}
                   type="button"
                   aria-pressed={chosen}
+                  className="bx-scheme"
+                  style={{ ["--scheme" as string]: scheme.accent, ["--scheme-soft" as string]: scheme.soft }}
                   onClick={() => set({ accent: scheme.accent, soft: scheme.soft })}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                    padding: "6px 12px 6px 8px",
-                    font: "inherit",
-                    fontSize: 13,
-                    cursor: "pointer",
-                    background: chosen ? scheme.soft : "#fff",
-                    border: `2px solid ${chosen ? scheme.accent : "#e5e7eb"}`,
-                    borderRadius: 999,
-                    transition: "border-color 0.25s, background 0.25s",
-                  }}
                 >
-                  <span aria-hidden="true" style={{ width: 18, height: 18, borderRadius: "50%", background: scheme.accent, display: "block" }} />
+                  <span aria-hidden="true" />
                   {scheme.name}
                 </button>
               );
             })}
           </div>
-        </s-stack>
+          <s-grid gridTemplateColumns="1fr 1fr" gap="base">
+            <s-color-field label="Accent colour" value={look.accent || "#7a3dff"} onChange={(event) => set({ accent: event.currentTarget.value })} />
+            <s-color-field label="Chosen row background" value={look.soft || "#f3eeff"} onChange={(event) => set({ soft: event.currentTarget.value })} />
+          </s-grid>
+          <s-number-field
+            label="Corner roundness (pixels)"
+            min={0}
+            max={28}
+            step={1}
+            value={look.radius === null ? "" : String(look.radius)}
+            placeholder="Use the theme setting"
+            onInput={(event) => set({ radius: event.currentTarget.value === "" ? null : event.currentTarget.value })}
+          />
+          <s-text color="subdued">{custom ? "These colours and corners apply to this offer only." : "Colours and corners follow your Settings page until you change them here."}</s-text>
+          {custom && (
+            <s-stack direction="inline">
+              <s-button onClick={() => set({ accent: "", soft: "", radius: null })}>Use the shared colours</s-button>
+            </s-stack>
+          )}
+        </Group>
 
-        <s-grid gridTemplateColumns="1fr 1fr" gap="base">
-          <s-color-field label="Accent colour" value={look.accent || "#7a3dff"} onChange={(event) => set({ accent: event.currentTarget.value })} />
-          <s-color-field label="Chosen row background" value={look.soft || "#f3eeff"} onChange={(event) => set({ soft: event.currentTarget.value })} />
-        </s-grid>
-        <s-number-field
-          label="Corner roundness (pixels)"
-          min={0}
-          max={28}
-          step={1}
-          value={look.radius === null ? "" : String(look.radius)}
-          placeholder="Use the theme setting"
-          onInput={(event) => set({ radius: event.currentTarget.value === "" ? null : event.currentTarget.value })}
-        />
-        <s-text color="subdued">
-          {custom ? "These colours and corners apply to this offer only." : "Colours and corners follow your theme's BundleBee settings until you change them here."}
-        </s-text>
-        {custom && (
-          <s-stack direction="inline">
-            <s-button onClick={() => set({ accent: "", soft: "", radius: null })}>Use the theme settings</s-button>
-          </s-stack>
-        )}
-      </s-stack>
+        <Group title="Icon in your offers list" help="Only you see it, in the offers list. Shoppers do not.">
+          <div className="bx-icons">
+            {OFFER_ICONS.map((name) => {
+              const chosen = (icon || standard) === name;
+              return (
+                <button key={name} type="button" className="bx-icon-pick" aria-pressed={chosen} aria-label={name.replace("-", " ")} title={name.replace("-", " ")} onClick={() => api.set({ icon: name === standard ? "" : name })}>
+                  <Icon name={name} size={18} />
+                </button>
+              );
+            })}
+          </div>
+        </Group>
+      </div>
     ),
   };
 }
