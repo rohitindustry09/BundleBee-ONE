@@ -1319,3 +1319,11 @@ body { background: #f3efe7; }
 
 /* the real controls shown on a loading screen are for looks only */
 .bx-skeleton .bx-actions, .bx-skeleton .bx-toolbar, .bx-skeleton .bx-tpl-foot, .bx-skeleton .bx-seg { pointer-events: none; }
+
+/* ---- tabs, one look everywhere: a pale strip with a white chosen tab (as on the Honeycomb page) ---- */
+.bx-seg { padding: 3px; gap: 2px; border: 0; border-radius: 10px; background: #efe9d8; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.bx-seg-thumb { top: 3px; bottom: 3px; border-radius: 8px; background: #fff; box-shadow: var(--shadow-s); }
+.bx-seg-item { padding: 5px 12px; border-radius: 8px; font-weight: 500; color: var(--mute); }
+.bx-seg-item:hover { color: var(--ink); }
+.bx-seg-item[aria-selected="true"], .bx-seg-item:first-child[aria-selected="true"], .bx-seg-item:last-child[aria-selected="true"] { border-radius: 8px; background: #fff; color: var(--ink); font-weight: 500; box-shadow: var(--shadow-s); }
+.bx-seg[data-ready] .bx-seg-item[aria-selected="true"], .bx-seg[data-ready] .bx-seg-item:first-child[aria-selected="true"], .bx-seg[data-ready] .bx-seg-item:last-child[aria-selected="true"] { background: transparent; box-shadow: none; color: var(--ink); }
