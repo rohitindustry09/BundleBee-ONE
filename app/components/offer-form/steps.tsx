@@ -365,7 +365,7 @@ function fbtSteps(api: FormApi): WizardStep[] {
             <SCheckbox checked={api.input.showOnSuggested === true} onChange={(next) => api.set({ showOnSuggested: next })}>
               Also show this on the suggested products&apos; pages
             </SCheckbox>
-            <s-text color="subdued">When on, a shopper looking at a suggested product sees the same set, with that product as "this item" and the main product suggested.</s-text>
+            <s-text color="subdued">When on, a shopper looking at a suggested product sees the same set, with that product as &quot;this item&quot; and the main product suggested.</s-text>
           </s-stack>
         </s-stack>
       ),

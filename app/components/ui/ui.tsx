@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router";
-import { Icon, IconTile } from "./icons";
+import { IconTile } from "./icons";
 
 /** The building blocks of the app's own look (see app/styles/ui.css). Everything is plain React and CSS. */
 
@@ -135,22 +135,6 @@ export function Notice({ tone, title, children, action }: { tone: "warn" | "bad"
   );
 }
 
-export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean }) {
-  return <button type="button" role="switch" aria-checked={checked} aria-label={label} className="bx-switch" disabled={disabled} onClick={() => onChange(!checked)}><span className="bx-switch-knob" /></button>;
-}
-
-export function Tabs<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (value: T) => void; label: string }) {
-  return (
-    <div className="bx-tabs" role="group" aria-label={label}>
-      {options.map((option) => (
-        <button key={option.value} type="button" className="bx-tab" aria-pressed={value === option.value} onClick={() => onChange(option.value)}>
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export function Empty({ icon, title, children, action }: { icon: string; title: string; children: ReactNode; action?: ReactNode }) {
   return (
     <div className="bx-empty">
@@ -165,89 +149,6 @@ export function Empty({ icon, title, children, action }: { icon: string; title: 
 // ---- numbers that count up -------------------------------------------------------------------
 
 /** A number that eases up from 0 the first time it appears (and follows the value after that). */
-export function useCountUp(target: number, ms = 900): number {
-  const [shown, setShown] = useState(0);
-  const from = useRef(0);
-  useEffect(() => {
-    const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce || !Number.isFinite(target)) {
-      setShown(target);
-      return;
-    }
-    const start = performance.now();
-    const origin = from.current;
-    let frame = 0;
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / ms);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      const value = origin + (target - origin) * eased;
-      setShown(value);
-      from.current = value;
-      if (progress < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [target, ms]);
-  return shown;
-}
-
-interface StatProps {
-  label: string;
-  /** The number, animated. */
-  value: number;
-  /** How the number is written, such as money or a count. */
-  format?: (value: number) => string;
-  note?: ReactNode;
-  index?: number;
-  /** An icon name from the icon set. */
-  icon?: string;
-}
-
-export function Stat({ label, value, format = (n) => String(Math.round(n)), note, index = 0, icon }: StatProps) {
-  const shown = useCountUp(value);
-  return (
-    <Card index={index} lift>
-      <div className="bx-stat">
-        <div className="bx-stat-head">
-          {icon && (
-            <span className="bx-stat-icon">
-              <Icon name={icon} size={16} />
-            </span>
-          )}
-          <span className="bx-stat-label">{label}</span>
-        </div>
-        <span className="bx-stat-value">{format(shown)}</span>
-        {note && <span className="bx-stat-note">{note}</span>}
-      </div>
-    </Card>
-  );
-}
-
-/** A heading for a block of the page, with a line of help and something on the right. */
-export function Section({ title, note, action }: { title: string; note?: ReactNode; action?: ReactNode }) {
-  return (
-    <div className="bx-section">
-      <div>
-        <h2 className="bx-h2">{title}</h2>
-        {note && <p className="bx-section-note">{note}</p>}
-      </div>
-      {action}
-    </div>
-  );
-}
-
-/** A slim bar that fills to a share of the total. */
-export function Progress({ done, total, label }: { done: number; total: number; label: string }) {
-  const share = total > 0 ? Math.round((done / total) * 100) : 0;
-  return (
-    <div className="bx-progress" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={label}>
-      <span style={{ width: `${share}%` }} />
-    </div>
-  );
-}
-
-// ---- a confirmation dialog -------------------------------------------------------------------
-
 export function ConfirmDialog({ open, title, children, confirm, onConfirm, onCancel }: { open: boolean; title: string; children: ReactNode; confirm: string; onConfirm: () => void; onCancel: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {

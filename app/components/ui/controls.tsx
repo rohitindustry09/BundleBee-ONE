@@ -67,22 +67,6 @@ export function SInput({ value, onChange, label, placeholder }: { value: string;
   );
 }
 
-export function SSlider({ value, onChange, label, min = 0, max = 100, step = 1, unit = "" }: { value: number; onChange: (next: number) => void; label: string; min?: number; max?: number; step?: number; unit?: string }) {
-  const percent = max > min ? ((value - min) / (max - min)) * 100 : 0;
-  return (
-    <label className="bx-slider">
-      <span className="bx-slider-head">
-        <span>{label}</span>
-        <strong>
-          {value}
-          {unit}
-        </strong>
-      </span>
-      <input type="range" min={min} max={max} step={step} value={value} style={{ ["--fill" as string]: `${percent}%` }} onChange={(event) => onChange(Number(event.currentTarget.value))} />
-    </label>
-  );
-}
-
 /** `value` is from 0 to 1. */
 export function SProgress({ value, label, doneLabel }: { value: number; label: string; doneLabel?: string }) {
   const clamped = Math.max(0, Math.min(1, value));
@@ -97,17 +81,6 @@ export function SProgress({ value, label, doneLabel }: { value: number; label: s
         <div className="bx-meter-fill" style={{ width: `${clamped * 100}%` }} />
       </div>
     </div>
-  );
-}
-
-export function STooltip({ text }: { text: string }) {
-  return (
-    <span className="bx-tip" tabIndex={0} aria-label={text}>
-      ?
-      <span className="bx-tip-text" role="tooltip">
-        {text}
-      </span>
-    </span>
   );
 }
 
@@ -142,15 +115,20 @@ export function SSelect<T extends string>({ value, options, onChange, label }: {
     const close = (event: Event) => {
       if (root.current && !root.current.contains(event.target as Node)) setOpen(false);
     };
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
     document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", onKey);
+    };
   }, [open]);
   const pick = (next: T) => {
     onChange(next);
     setOpen(false);
   };
   return (
-    <div className="bx-select" ref={root} onKeyDown={(event) => event.key === "Escape" && setOpen(false)}>
+    <div className="bx-select" ref={root}>
       <button type="button" className="bx-select-btn" aria-haspopup="listbox" aria-expanded={open} aria-label={label} onClick={() => setOpen(!open)}>
         <span>{current?.label}</span>
         <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

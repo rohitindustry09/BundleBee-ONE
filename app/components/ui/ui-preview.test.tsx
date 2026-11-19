@@ -8,10 +8,9 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, test } from "vitest";
 import { TemplateGallery } from "../TemplateGallery";
 import { IconTile } from "./icons";
-import { Badge, Button, Card, Empty, Notice, Page, Section, Stat } from "./ui";
+import { Badge, Button, Card, Empty, Notice, Page } from "./ui";
 
 const noop = () => undefined;
-const money = (n: number) => `$${Math.round(n).toLocaleString()}`;
 
 const OFFERS: [string, string, string, boolean, boolean][] = [
   ["trending-up", "Buy more, save more", "Quantity breaks", true, false],
@@ -54,13 +53,6 @@ function Sample() {
         <Notice tone="warn" title="1 offer needs attention" action={<Button small>See which</Button>}>
           A product in it is out of stock or deleted, so it shows less than you set up.
         </Notice>
-        <Section title="Results" note="How your offers did over the last 30 days" action={<Badge tone="ok">Discount live</Badge>} />
-        <div className="bx-grid">
-          <Stat index={0} icon="bag" label="Orders with an offer" value={42} note="of 120 orders" />
-          <Stat index={1} icon="trending-up" label="Revenue from those orders" value={8420} format={money} />
-          <Stat index={2} icon="tag" label="Discounts given" value={610} format={money} />
-          <Stat index={3} icon="layers" label="Average order value" value={96} format={money} note={<span className="bx-trend-up">▲ +18% vs $81 without</span>} />
-        </div>
         <Card index={1}>
           <h2>Top offers</h2>
           <ol className="bx-rank">
@@ -70,7 +62,7 @@ function Sample() {
             ].map(([title, sum], index) => (
               <li key={title}>
                 <span className="bx-rank-n">{index + 1}</span>
-                <a className="bx-rank-title">{title}</a>
+                <a className="bx-rank-title" href="#top">{title}</a>
                 <span className="bx-muted">{sum}</span>
               </li>
             ))}
@@ -89,7 +81,7 @@ function Sample() {
               <div key={title} className={`bx-offer${on ? "" : " bx-offer--off"}`} style={{ ["--i" as string]: index }}>
                 <IconTile name={icon} />
                 <div className="bx-offer-main">
-                  <a className="bx-offer-title">{title}</a>
+                  <a className="bx-offer-title" href="#top">{title}</a>
                   <span className="bx-offer-sum">{sum}</span>
                 </div>
                 <Badge tone={warn ? "warn" : on ? "ok" : "plain"}>{warn ? "Needs attention" : on ? "Active" : "Paused"}</Badge>
