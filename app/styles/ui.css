@@ -1363,3 +1363,11 @@ body { background: #f3efe7; }
 .bx-switch { background: #d9d3c4; }
 .bx-switch[aria-checked="true"] { background: var(--accent); }
 .bx-switch[aria-checked="true"] .bx-switch-knob { background: #fff; }
+
+/* ---- Honeycomb page: centred tabs with room before the cards, soft white type icons ---- */
+.bx-tpl-tabs { display: flex; justify-content: center; }
+.bx-tpl-grid { padding-top: 34px; }
+.bx-type-ico { background: #fff; color: #5b5646; box-shadow: 0 1px 3px rgba(60, 50, 20, 0.18); }
+
+/* the back chip turns black on hover */
+.bx-back:hover { background: #18181d; border-color: #18181d; color: #fff !important; }

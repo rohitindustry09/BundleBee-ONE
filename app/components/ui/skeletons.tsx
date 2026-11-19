@@ -12,8 +12,31 @@ import { Button } from "./ui";
  */
 
 /** One shimmering bar. */
-export function Bone({ w = "100%", h = 14, r = 8, style }: { w?: number | string; h?: number | string; r?: number; style?: CSSProperties }) {
-  return <span className={r >= 99 ? "bx-skel bx-skel--white" : "bx-skel"} aria-hidden="true" style={{ display: "block", width: w, height: h, borderRadius: r, flex: "none", ...style }} />;
+export function Bone({
+  w = "100%",
+  h = 14,
+  r = 8,
+  style,
+}: {
+  w?: number | string;
+  h?: number | string;
+  r?: number;
+  style?: CSSProperties;
+}) {
+  return (
+    <span
+      className={r >= 99 ? "bx-skel bx-skel--white" : "bx-skel"}
+      aria-hidden="true"
+      style={{
+        display: "block",
+        width: w,
+        height: h,
+        borderRadius: r,
+        flex: "none",
+        ...style,
+      }}
+    />
+  );
 }
 
 const Lines = ({ rows, last = "60%" }: { rows: number; last?: string }) => (
@@ -33,19 +56,43 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 /** The page header: the real title and subtitle when the page has fixed ones, bars when it does not. */
-function Header({ title, subtitle, actions }: { title?: string; subtitle?: string; actions?: ReactNode }) {
+function Header({
+  title,
+  subtitle,
+  actions,
+}: {
+  title?: string;
+  subtitle?: string;
+  actions?: ReactNode;
+}) {
   return (
     <header className="bx-head">
       <div>
-        {title ? <h1 className="bx-title">{title}</h1> : <Bone w={190} h={28} r={10} />}
-        {subtitle ? <p className="bx-sub">{subtitle}</p> : <Bone w={320} h={13} style={{ marginTop: 10 }} />}
+        {title ? (
+          <h1 className="bx-title">{title}</h1>
+        ) : (
+          <Bone w={190} h={28} r={10} />
+        )}
+        {subtitle ? (
+          <p className="bx-sub">{subtitle}</p>
+        ) : (
+          <Bone w={320} h={13} style={{ marginTop: 10 }} />
+        )}
       </div>
       {actions && <div className="bx-actions">{actions}</div>}
     </header>
   );
 }
 
-function Tile({ children, className = "", style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+function Tile({
+  children,
+  className = "",
+  style,
+}: {
+  children: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+}) {
   return (
     <section className={`bx-card ${className}`} style={style}>
       {children}
@@ -136,8 +183,24 @@ export function OffersSkeleton() {
         }
       />
       <div className="bx-toolbar">
-        <SInput label="Search offers" placeholder="Search offers" value="" onChange={noop} />
-        <SSelect label="Type" value="all" onChange={noop} options={[{ value: "all", label: "All types" }, ...Object.entries(TYPE_LABEL).map(([value, label]) => ({ value, label }))]} />
+        <SInput
+          label="Search offers"
+          placeholder="Search offers"
+          value=""
+          onChange={noop}
+        />
+        <SSelect
+          label="Type"
+          value="all"
+          onChange={noop}
+          options={[
+            { value: "all", label: "All types" },
+            ...Object.entries(TYPE_LABEL).map(([value, label]) => ({
+              value,
+              label,
+            })),
+          ]}
+        />
         <div className="bx-toolbar-end">
           <STabs
             label="Status"
@@ -179,16 +242,21 @@ export function TemplatesSkeleton() {
         subtitle="Pick a ready-made offer to start from. Each card shows what shoppers will see, and you can change everything after."
         actions={<Button to="/app/offers">My offers</Button>}
       />
-      <STabs
-        label="Templates to show"
-        value="popular"
-        onChange={noop}
-        options={[
-          { value: "popular", label: "Popular" },
-          { value: "all", label: `All ${TEMPLATES.length}` },
-        ]}
-      />
-      <div className="bx-grid bx-tpl-grid" style={{ ["--min" as string]: "320px" }}>
+      <div className="bx-tpl-tabs">
+        <STabs
+          label="Templates to show"
+          value="popular"
+          onChange={noop}
+          options={[
+            { value: "popular", label: "Popular" },
+            { value: "all", label: `All ${TEMPLATES.length}` },
+          ]}
+        />
+      </div>
+      <div
+        className="bx-grid bx-tpl-grid"
+        style={{ ["--min" as string]: "320px" }}
+      >
         {featured.map((template) => (
           <Tile key={template.id} className={`bx-tpl bx-tpl--${template.type}`}>
             <div className="bx-tpl-tags">
@@ -207,7 +275,11 @@ export function TemplatesSkeleton() {
               <p className="bx-tpl-desc">{template.description}</p>
             </div>
             <div className="bx-tpl-foot">
-              <Button full variant="primary" to={`/app/offers/new?template=${template.id}`}>
+              <Button
+                full
+                variant="primary"
+                to={`/app/offers/new?template=${template.id}`}
+              >
                 Use this template
               </Button>
             </div>
@@ -254,7 +326,13 @@ export function EditorSkeleton() {
           </Tile>
           <Tile>
             <Bone w={70} h={16} style={{ marginBottom: 16 }} />
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(3, 1fr)",
+                gap: 10,
+              }}
+            >
               {[0, 1, 2].map((n) => (
                 <Bone key={n} w="100%" h={96} r={16} />
               ))}
@@ -263,7 +341,14 @@ export function EditorSkeleton() {
         </div>
         <div className="bx-sticky">
           <Tile>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: 16,
+              }}
+            >
               <h2 style={{ margin: 0 }}>Live preview</h2>
               <STabs
                 label="Preview size"
