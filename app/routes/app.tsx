@@ -1,18 +1,57 @@
+import { useEffect, useState } from "react";
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
-import { Outlet, useLoaderData, useRouteError } from "react-router";
+import { Outlet, useLoaderData, useLocation, useNavigation, useRouteError } from "react-router";
+import { useAppBridge } from "@shopify/app-bridge-react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 
 import { ToastProvider } from "../components/ui/controls";
+import { skeletonFor } from "../components/ui/skeletons";
 import { PLANS_ENABLED } from "../lib/plans";
 import { authenticate } from "../shopify.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { admin } = await authenticate.admin(request);
+  await authenticate.admin(request);
 
   // eslint-disable-next-line no-undef
   return { apiKey: process.env.SHOPIFY_API_KEY || "" };
 };
+
+/** Shows the page, or while the next one is on its way a loading screen shaped like it. */
+function AppFrame() {
+  const navigation = useNavigation();
+  const location = useLocation();
+  const shopify = useAppBridge();
+  const target = navigation.state === "loading" ? navigation.location?.pathname : undefined;
+  const moving = target !== undefined && target !== location.pathname;
+
+  // A quick move keeps the current page, dimmed; the loading screen only appears when the next page is slow.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!moving) {
+      setSlow(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setSlow(true), 160);
+    return () => window.clearTimeout(timer);
+  }, [moving]);
+
+  // Shopify's own thin loading bar at the top, alongside.
+  useEffect(() => {
+    shopify.loading(moving);
+    return () => shopify.loading(false);
+  }, [moving, shopify]);
+
+  return (
+    <div className="bx">
+      <ToastProvider>
+        <div className="bx-view" data-leaving={moving || undefined}>
+          {slow && moving && target ? skeletonFor(target) : <Outlet />}
+        </div>
+      </ToastProvider>
+    </div>
+  );
+}
 
 export default function App() {
   const { apiKey } = useLoaderData<typeof loader>();
@@ -26,11 +65,7 @@ export default function App() {
         {PLANS_ENABLED && <s-link href="/app/plans">Plans</s-link>}
         <s-link href="/app/guide">Help</s-link>
       </s-app-nav>
-      <div className="bx">
-        <ToastProvider>
-          <Outlet />
-        </ToastProvider>
-      </div>
+      <AppFrame />
     </AppProvider>
   );
 }
