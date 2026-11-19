@@ -1336,3 +1336,6 @@ body { background: #f3efe7; }
 /* a finished step: a black check on a soft honey circle */
 .bx-step--done .bx-step-mark { background: var(--accent-soft); border-color: transparent; color: #18181d; }
 .bx-step-mark svg { stroke-width: 2.6; }
+
+/* an offer row on hover: a clear honey outline all the way round (the border plus an inner line, so no side of it is thin or lost) */
+.bx-offer:hover, .bx-offers--rows .bx-offer:hover, .bx-offers--compact .bx-offer:hover { border-color: #e0a100; box-shadow: inset 0 0 0 1px #e0a100; }
