@@ -1295,3 +1295,6 @@ body { background: #f3efe7; }
 .bx-seg-item { position: relative; z-index: 1; transition: color 0.25s ease; }
 .bx-seg[data-ready] .bx-seg-item[aria-selected="true"], .bx-seg[data-ready] .bx-seg-item:first-child[aria-selected="true"], .bx-seg[data-ready] .bx-seg-item:last-child[aria-selected="true"] { background: transparent; box-shadow: none; color: #fff; }
 @media (prefers-reduced-motion: reduce) { .bx-seg-thumb { transition: none; } }
+
+/* the "no offers match" tile is as wide as the list in every layout, also in Cards */
+.bx-offers > .bx-card { grid-column: 1 / -1; }
