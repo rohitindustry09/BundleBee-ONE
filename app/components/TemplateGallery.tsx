@@ -72,11 +72,13 @@ function TemplateCard({ template, index }: { template: OfferTemplate; index: num
     <UiCard index={Math.min(index, 8)} lift className="bx-tpl">
       <div className="bx-tpl-top">
         <div className="bx-tpl-tags">
-          {!template.available && <Badge dot={false}>Coming soon</Badge>}
           <span className="bx-type-pill" data-type={template.type}>
-            <Icon name={DEFAULT_ICON[template.type]} size={14} />
+            <span className="bx-type-ico">
+              <Icon name={DEFAULT_ICON[template.type]} size={14} />
+            </span>
             {TYPE_LABEL[template.type]}
           </span>
+          {!template.available && <Badge dot={false}>Coming soon</Badge>}
         </div>
         <h2 className="bx-tpl-name">{template.name}</h2>
         <p className="bx-tpl-desc">{template.description}</p>
