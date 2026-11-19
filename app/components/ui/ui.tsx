@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router";
-import { IconTile } from "./icons";
+import { Icon, IconTile } from "./icons";
 
 /** The building blocks of the app's own look (see app/styles/ui.css). Everything is plain React and CSS. */
 
@@ -199,18 +199,40 @@ interface StatProps {
   format?: (value: number) => string;
   note?: ReactNode;
   index?: number;
+  /** An icon name from the icon set. */
+  icon?: string;
 }
 
-export function Stat({ label, value, format = (n) => String(Math.round(n)), note, index = 0 }: StatProps) {
+export function Stat({ label, value, format = (n) => String(Math.round(n)), note, index = 0, icon }: StatProps) {
   const shown = useCountUp(value);
   return (
     <Card index={index} lift>
       <div className="bx-stat">
-        <span className="bx-stat-label">{label}</span>
+        <div className="bx-stat-head">
+          {icon && (
+            <span className="bx-stat-icon">
+              <Icon name={icon} size={16} />
+            </span>
+          )}
+          <span className="bx-stat-label">{label}</span>
+        </div>
         <span className="bx-stat-value">{format(shown)}</span>
         {note && <span className="bx-stat-note">{note}</span>}
       </div>
     </Card>
+  );
+}
+
+/** A heading for a block of the page, with a line of help and something on the right. */
+export function Section({ title, note, action }: { title: string; note?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="bx-section">
+      <div>
+        <h2 className="bx-h2">{title}</h2>
+        {note && <p className="bx-section-note">{note}</p>}
+      </div>
+      {action}
+    </div>
   );
 }
 

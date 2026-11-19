@@ -947,3 +947,53 @@ body {
 .bx-offers--compact .bx-offer>:nth-child(1){display:none}
 
 .bx-tpl-foot svg{vertical-align:-2px;margin-left:4px}
+
+/* ---- polish: dashboard hero, stats, sections, rows, timeline ---- */
+.bx-page { max-width: 1120px; gap: 24px; padding-top: 32px; }
+.bx-title { font-size: 26px; font-weight: 650; letter-spacing: -0.025em; }
+.bx-card { padding: 22px 24px; border-radius: 14px; }
+.bx-card h2, .bx-h2 { font-size: 16px; font-weight: 650; }
+
+.bx-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px; align-items: center; padding: 28px 30px; border: 1px solid #dfe3f5; border-radius: 16px; background: radial-gradient(120% 160% at 0% 0%, #eef2ff 0%, #ffffff 62%); box-shadow: var(--shadow-s); }
+.bx-hero-main { display: grid; gap: 4px; justify-items: start; min-width: 0; }
+.bx-hero h1 { margin: 10px 0 2px; font-size: 26px; line-height: 1.2; font-weight: 650; letter-spacing: -0.025em; }
+.bx-hero p { margin: 0 0 14px; max-width: 54ch; color: var(--mute); }
+.bx-live { display: inline-flex; align-items: center; gap: 8px; padding: 3px 11px 3px 9px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); font-size: 12px; font-weight: 650; }
+.bx-live i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px rgba(6, 118, 71, 0.18); }
+.bx-live--setup { background: var(--warn-soft); color: var(--warn); }
+.bx-live--setup i { box-shadow: 0 0 0 3px rgba(181, 71, 8, 0.18); }
+.bx-hero-facts { display: grid; grid-template-columns: repeat(3, minmax(104px, 1fr)); gap: 12px; margin: 0; }
+.bx-hero-facts > div { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: var(--shadow-s); }
+.bx-hero-facts dt { color: var(--mute); font-size: 12px; font-weight: 500; }
+.bx-hero-facts dd { margin: 2px 0 0; font-size: 26px; line-height: 1.2; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.bx-hero-facts dd.is-warn { color: var(--warn); }
+@media (max-width: 860px) { .bx-hero { grid-template-columns: 1fr; } }
+
+.bx-section { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 4px; }
+.bx-section .bx-h2 { margin: 0; font-size: 17px; }
+.bx-section-note { margin: 2px 0 0; color: var(--mute); font-size: 13px; }
+
+.bx-stat { gap: 6px; }
+.bx-stat-head { display: flex; align-items: center; gap: 10px; }
+.bx-stat-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); }
+.bx-stat-label { color: var(--ink-2); font-size: 13px; font-weight: 550; }
+.bx-stat-value { margin-top: 4px; font-size: 30px; font-weight: 650; }
+
+.bx-offers--rows { gap: 0; border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; }
+.bx-offers--rows .bx-offer { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; padding: 12px 16px; }
+.bx-offers--rows .bx-offer:last-child { border-bottom: 0; }
+.bx-offers--rows .bx-offer:hover { border-color: var(--line); background: #fafbfc; }
+
+.bx-rank { list-style: none; margin: 14px 0 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.bx-rank li { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: #fff; }
+.bx-rank li:last-child { border-bottom: 0; }
+.bx-rank-n { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #f2f4f7; color: var(--ink-2); font-size: 12px; font-weight: 650; }
+.bx-rank-title { flex: 1; min-width: 0; color: var(--ink) !important; font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bx-rank-title:hover { text-decoration: underline; }
+
+.bx-steps { gap: 0; position: relative; }
+.bx-step { border: 0; border-radius: 0; background: transparent; padding: 12px 0; align-items: flex-start; }
+.bx-step:not(:last-child)::after { content: ""; position: absolute; left: 11px; top: 40px; bottom: -12px; width: 2px; background: var(--line); }
+.bx-step--done:not(:last-child)::after { background: #a6e3c3; }
+.bx-step:hover { border-color: transparent; }
+.bx-step .bx-step-body { padding-top: 1px; }

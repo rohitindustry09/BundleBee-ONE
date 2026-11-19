@@ -7,81 +7,118 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, test } from "vitest";
 import { TemplateGallery } from "../TemplateGallery";
-import { Badge, Button, Card, Empty, Notice, Page, Progress, Stat, Switch, Tabs } from "./ui";
+import { IconTile } from "./icons";
+import { Badge, Button, Card, Empty, Notice, Page, Section, Stat } from "./ui";
 
 const noop = () => undefined;
+const money = (n: number) => `$${Math.round(n).toLocaleString()}`;
+
+const OFFERS: [string, string, string, boolean, boolean][] = [
+  ["trending-up", "Buy more, save more", "Quantity breaks", true, false],
+  ["gift", "Free gift", "Free gift", true, true],
+  ["package", "Complete the set", "Fixed bundle", false, false],
+];
 
 function Sample() {
   return (
     <div className="bx">
-      <Page title="Dashboard" actions={<Button variant="ghost" small>Refresh</Button>}>
-        <section className="bx-status">
-          <div className="bx-stack" style={{ gap: 18 }}>
-            <div>
-              <h1>Your offers are live</h1>
-              <p>Everything is set up. Create another offer, or watch how shoppers use the ones you have.</p>
-            </div>
+      <Page title="Dashboard" actions={<Button small>Refresh</Button>}>
+        <section className="bx-hero">
+          <div className="bx-hero-main">
+            <span className="bx-live">
+              <i aria-hidden="true" />
+              Live
+            </span>
+            <h1>Your offers are live</h1>
+            <p>Everything is set up. Create another offer, or see how shoppers use the ones you have.</p>
             <div className="bx-actions">
-              <Button variant="amber">Create offer</Button>
-              <Button variant="light">All offers</Button>
+              <Button variant="primary">Create offer</Button>
+              <Button>All offers</Button>
             </div>
           </div>
-          <Progress done={2} total={3} label="Setup" />
+          <dl className="bx-hero-facts">
+            <div>
+              <dt>Active offers</dt>
+              <dd>2</dd>
+            </div>
+            <div>
+              <dt>Total offers</dt>
+              <dd>8</dd>
+            </div>
+            <div>
+              <dt>Need attention</dt>
+              <dd className="is-warn">1</dd>
+            </div>
+          </dl>
         </section>
         <Notice tone="warn" title="1 offer needs attention" action={<Button small>See which</Button>}>
           A product in it is out of stock or deleted, so it shows less than you set up.
         </Notice>
-        <div className="bx-spread">
-          <h2 className="bx-h2">Results, last 30 days</h2>
-          <Badge tone="ok">Discount live</Badge>
-        </div>
+        <Section title="Results" note="How your offers did over the last 30 days" action={<Badge tone="ok">Discount live</Badge>} />
         <div className="bx-grid">
-          <Stat index={0} label="Orders with an offer" value={42} note="of 120 orders" />
-          <Stat index={1} label="Revenue from those orders" value={8420} format={(n) => `$${Math.round(n)}`} />
-          <Stat index={2} label="Discounts given" value={610} format={(n) => `$${Math.round(n)}`} />
-          <Stat index={3} label="Average order value" value={96} format={(n) => `$${Math.round(n)}`} note={<span className="bx-trend-up">▲ +18%</span>} />
+          <Stat index={0} icon="bag" label="Orders with an offer" value={42} note="of 120 orders" />
+          <Stat index={1} icon="trending-up" label="Revenue from those orders" value={8420} format={money} />
+          <Stat index={2} icon="tag" label="Discounts given" value={610} format={money} />
+          <Stat index={3} icon="layers" label="Average order value" value={96} format={money} note={<span className="bx-trend-up">▲ +18% vs $81 without</span>} />
         </div>
         <Card index={1}>
-          <h2>Your offers</h2>
-          <div className="bx-stack" style={{ gap: 10, marginTop: 12 }}>
+          <h2>Top offers</h2>
+          <ol className="bx-rank">
             {[
-              ["📈", "Buy more, save more", "Quantity breaks · 1 product · 2+ 10%", true, false],
-              ["🎁", "Free gift", "Gift · Free gift with any purchase", true, true],
-              ["📦", "Complete the set", "Fixed bundle · Main product + 2 more · 15% off", false, false],
-            ].map(([icon, title, sum, on, warn], index) => (
-              <article key={String(title)} className={`bx-offer${on ? "" : " bx-offer--off"}`} style={{ ["--i" as string]: index }}>
-                <span className="bx-offer-icon">{icon}</span>
+              ["Buy more, save more", "18 orders · $240 off"],
+              ["Free gift", "9 orders · $90 off"],
+            ].map(([title, sum], index) => (
+              <li key={title}>
+                <span className="bx-rank-n">{index + 1}</span>
+                <a className="bx-rank-title">{title}</a>
+                <span className="bx-muted">{sum}</span>
+              </li>
+            ))}
+          </ol>
+        </Card>
+        <Card index={2}>
+          <div className="bx-spread" style={{ marginBottom: 14 }}>
+            <h2>Your offers</h2>
+            <Button variant="ghost" small>
+              See all 8 →
+            </Button>
+          </div>
+          <div className="bx-offers bx-offers--rows">
+            {OFFERS.map(([icon, title, sum, on, warn], index) => (
+              <div key={title} className={`bx-offer${on ? "" : " bx-offer--off"}`} style={{ ["--i" as string]: index }}>
+                <IconTile name={icon} />
                 <div className="bx-offer-main">
-                  <a className="bx-offer-title">{String(title)}</a>
-                  <span className="bx-offer-sum">{String(sum)}</span>
-                  {warn && <div className="bx-offer-warn">⚠ Gift Card is out of stock, so shoppers will not get the gift.</div>}
+                  <a className="bx-offer-title">{title}</a>
+                  <span className="bx-offer-sum">{sum}</span>
                 </div>
                 <Badge tone={warn ? "warn" : on ? "ok" : "plain"}>{warn ? "Needs attention" : on ? "Active" : "Paused"}</Badge>
-                <div className="bx-offer-actions">
-                  <Button variant="ghost" small>Edit</Button>
-                  <Button variant="ghost" small>Duplicate</Button>
-                </div>
-                <Switch checked={Boolean(on)} label="toggle" onChange={noop} />
-              </article>
+              </div>
             ))}
           </div>
         </Card>
-        <Card index={2}>
+        <Card index={3}>
           <h2>Setup</h2>
-          <ol className="bx-steps" style={{ marginTop: 12 }}>
-            {[["Create your first offer", "Done", true], ["Turn on BundleBee in your theme", "One switch", false]].map(([title, detail, done], index) => (
+          <p className="bx-muted" style={{ margin: "0 0 14px" }}>
+            2 of 4 steps done
+          </p>
+          <ol className="bx-steps">
+            {[
+              ["Create your first offer", "You have 3 offers", true],
+              ["Turn on BundleBee in your theme", "One switch in the theme editor", true],
+              ["Check an offer on your store", "Open a product page", false],
+              ["Remove other bundle apps' discounts", "They can double a discount", false],
+            ].map(([title, detail, done], index) => (
               <li key={String(title)} className={`bx-step${done ? " bx-step--done" : ""}`} style={{ ["--i" as string]: index }}>
                 <span className="bx-step-mark">{done ? "✓" : index + 1}</span>
                 <div className="bx-step-body">
                   <div className="bx-step-title">{String(title)}</div>
                   <div className="bx-step-detail">{String(detail)}</div>
                 </div>
-                {!done && <Button small>Turn on</Button>}
+                {!done && <Button small>Open</Button>}
               </li>
             ))}
           </ol>
         </Card>
-        <Tabs label="x" value="all" onChange={noop} options={[{ value: "all", label: "All" }, { value: "on", label: "Active" }]} />
         <Card>
           <Empty icon="percent" title="Create your first offer" action={<Button variant="primary">Browse templates</Button>}>
             Start from a template.
@@ -95,12 +132,13 @@ function Sample() {
 
 describe("the app's own look", () => {
   test("renders the dashboard pieces and the template gallery", () => {
+    noop();
     const html = renderToStaticMarkup(
       <MemoryRouter>
         <Sample />
       </MemoryRouter>,
     );
-    expect(html).toContain("bx-status");
+    expect(html).toContain("bx-hero");
     expect(html).toContain("bx-tpl");
     if (process.env.PREVIEW === "1") {
       const css = readFileSync(resolve(__dirname, "../../styles/ui.css"), "utf8");

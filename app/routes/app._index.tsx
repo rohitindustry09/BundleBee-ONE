@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Link, useFetcher, useLoaderData, useRevalidator, useRouteError } from "react-router";
 import { SProgress } from "../components/ui/controls";
-import { Badge, Button, Card, ConfirmDialog, Notice, Page, Stat, stagger } from "../components/ui/ui";
+import { Badge, Button, Card, ConfirmDialog, Notice, Page, Section, Stat, stagger } from "../components/ui/ui";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import type { Analytics } from "../lib/analytics";
 import { IconTile } from "../components/ui/icons";
@@ -86,6 +86,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     storeDiscounts,
     recent,
     totalOffers: config.offers.length,
+    activeOffers: enabled.length,
     steps,
     progress: setupProgress(steps),
     themesReadable: themes !== null,
@@ -153,11 +154,12 @@ function OrderNumbers({ analytics, currency, sampled, days }: { analytics: Analy
   return (
     <div className="bx-stack">
       <div className="bx-grid">
-        <Stat index={0} label="Orders with an offer" value={analytics.ordersWithOffers} note={`of ${analytics.orders} orders`} />
-        <Stat index={1} label="Revenue from those orders" value={analytics.revenueWithOffers ?? 0} format={money} />
-        <Stat index={2} label="Discounts given" value={analytics.discountGiven ?? 0} format={money} />
+        <Stat index={0} icon="bag" label="Orders with an offer" value={analytics.ordersWithOffers} note={`of ${analytics.orders} orders`} />
+        <Stat index={1} icon="trending-up" label="Revenue from those orders" value={analytics.revenueWithOffers ?? 0} format={money} />
+        <Stat index={2} icon="tag" label="Discounts given" value={analytics.discountGiven ?? 0} format={money} />
         <Stat
           index={3}
+          icon="layers"
           label="Average order value"
           value={analytics.aovWith ?? 0}
           format={money}
@@ -180,22 +182,23 @@ function OrderNumbers({ analytics, currency, sampled, days }: { analytics: Analy
       {analytics.topOffers.length > 0 && (
         <Card index={4}>
           <h2>Top offers</h2>
-          <div className="bx-stack" style={{ gap: 8, marginTop: 12 }}>
+          <ol className="bx-rank">
             {analytics.topOffers.map((offer, index) => (
-              <div className="bx-spread" key={offer.offerId ?? "other"} style={stagger(index)}>
+              <li key={offer.offerId ?? "other"} style={stagger(index)}>
+                <span className="bx-rank-n">{index + 1}</span>
                 {offer.offerId ? (
-                  <Link to={`/app/offers/${offer.offerId}`} style={{ fontWeight: 700, color: "inherit" }}>
+                  <Link className="bx-rank-title" to={`/app/offers/${offer.offerId}`}>
                     {offer.title}
                   </Link>
                 ) : (
-                  <strong>{offer.title}</strong>
+                  <strong className="bx-rank-title">{offer.title}</strong>
                 )}
                 <span className="bx-muted">
                   {offer.orders} orders · {formatMoney(offer.discount, currency)} off
                 </span>
-              </div>
+              </li>
             ))}
-          </div>
+          </ol>
         </Card>
       )}
     </div>
@@ -351,16 +354,18 @@ export default function Dashboard() {
 
   return (
     <Page title="Dashboard" actions={<RefreshButton />}>
-      <Card>
-        <div className="bx-status">
-          <div>
-            <h1>{allDone ? "Your offers are live" : "Finish setting up BundleBee"}</h1>
-            <p>
-              {allDone
-                ? "Everything is set up. Create another offer, or see how shoppers use the ones you have."
-                : `${data.progress.done} of ${data.progress.total} steps done. Your offers show on product pages and apply at checkout once these are finished.`}
-            </p>
-          </div>
+      <section className="bx-hero">
+        <div className="bx-hero-main">
+          <span className={`bx-live${allDone ? "" : " bx-live--setup"}`}>
+            <i aria-hidden="true" />
+            {allDone ? "Live" : "Setup in progress"}
+          </span>
+          <h1>{allDone ? "Your offers are live" : "Finish setting up BundleBee"}</h1>
+          <p>
+            {allDone
+              ? "Everything is set up. Create another offer, or see how shoppers use the ones you have."
+              : `${data.progress.done} of ${data.progress.total} steps done. Your offers show on product pages and apply at checkout once these are finished.`}
+          </p>
           <div className="bx-actions">
             <Button variant="primary" to="/app/templates">
               Create offer
@@ -368,7 +373,21 @@ export default function Dashboard() {
             <Button to="/app/offers">All offers</Button>
           </div>
         </div>
-      </Card>
+        <dl className="bx-hero-facts">
+          <div>
+            <dt>Active offers</dt>
+            <dd>{data.activeOffers}</dd>
+          </div>
+          <div>
+            <dt>Total offers</dt>
+            <dd>{data.totalOffers}</dd>
+          </div>
+          <div>
+            <dt>Need attention</dt>
+            <dd className={data.needAttention > 0 ? "is-warn" : undefined}>{data.needAttention}</dd>
+          </div>
+        </dl>
+      </section>
 
       {data.strays > 0 && <StrayDiscounts count={data.strays} />}
       {data.discount.hasErrors && (
@@ -421,23 +440,20 @@ export default function Dashboard() {
         </Notice>
       )}
 
-      <div className="bx-spread">
-        <h2 className="bx-h2">Results, last 30 days</h2>
-        <Badge tone={discountBadge.tone}>{discountBadge.label}</Badge>
-      </div>
+      <Section title="Results" note="How your offers did over the last 30 days" action={<Badge tone={discountBadge.tone}>{discountBadge.label}</Badge>} />
       <Results reviewUrl={data.reviewUrl} />
 
       {data.storeDiscounts.length > 0 && <StoreDiscounts discounts={data.storeDiscounts} />}
 
       {data.recent.length > 0 && (
         <Card index={1}>
-          <div className="bx-spread" style={{ marginBottom: 12 }}>
+          <div className="bx-spread" style={{ marginBottom: 14 }}>
             <h2>Your offers</h2>
             <Button variant="ghost" small to="/app/offers">
               {data.totalOffers > data.recent.length ? `See all ${data.totalOffers}` : "Manage"} →
             </Button>
           </div>
-          <div className="bx-stack" style={{ gap: 10 }}>
+          <div className="bx-offers bx-offers--rows">
             {data.recent.map((offer, index) => (
               <div key={offer.id} className={`bx-offer${offer.enabled ? "" : " bx-offer--off"}`} style={stagger(index)}>
                 <IconTile name={offer.icon} />
