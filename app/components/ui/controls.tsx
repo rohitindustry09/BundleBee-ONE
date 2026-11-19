@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { useAppBridge } from "@shopify/app-bridge-react";
 
 /** Plain form controls in the app's own look: calm, no effects, only short colour and position transitions. */
 
@@ -118,30 +119,17 @@ const ToastContext = createContext<ToastApi>({ show: () => undefined });
 
 export const useToast = () => useContext(ToastContext);
 
-/** Put once near the top of the app: anything inside can call useToast().show("Saved"). */
+/** Put once near the top of the app: anything inside can call useToast().show("Saved"). The message is Shopify's own toast. */
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [message, setMessage] = useState<string | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const show = useCallback((next: string) => {
-    setMessage(next);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setMessage(null), 3000);
-  }, []);
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
+  const shopify = useAppBridge();
+  const show = useCallback(
+    (message: string) => {
+      shopify.toast.show(message);
     },
-    [],
+    [shopify],
   );
   const api = useMemo(() => ({ show }), [show]);
-  return (
-    <ToastContext.Provider value={api}>
-      {children}
-      <div className="bx-toast" role="status" aria-live="polite" data-open={message !== null}>
-        {message}
-      </div>
-    </ToastContext.Provider>
-  );
+  return <ToastContext.Provider value={api}>{children}</ToastContext.Provider>;
 }
 
 /** A dropdown whose list is drawn by the app, so it matches the rest of the interface. */
