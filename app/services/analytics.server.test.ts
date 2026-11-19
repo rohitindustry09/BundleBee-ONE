@@ -23,12 +23,12 @@ const order = (id: string, total: string, ...allocations: [string, string][]) =>
 });
 
 /** A pretend store with `count` orders, handed out a page at a time like Shopify does. */
-function store(count: number, options: { fail?: boolean } = {}) {
+function store(count: number, options: { fail?: boolean; message?: string } = {}) {
   const queries: Record<string, unknown>[] = [];
   const admin: AdminGraphql = {
     graphql: async (_query, opts) => {
       queries.push(opts?.variables ?? {});
-      if (options.fail) return new Response(JSON.stringify({ errors: [{ message: "Access denied for orders field." }] }));
+      if (options.fail) return new Response(JSON.stringify({ errors: [{ message: options.message ?? "Access denied for orders field." }] }));
       const start = Number((opts?.variables?.after as string | null)?.replace("c", "") ?? 0);
       const end = Math.min(count, start + 25);
       const nodes = Array.from({ length: end - start }, (_, i) => order(`o${start + i}`, "50.00", ["Buy 2, save 10%", "5.00"]));
@@ -58,14 +58,19 @@ describe("rowOf", () => {
   });
 });
 
+function worked(result: Awaited<ReturnType<typeof getAnalytics>>) {
+  if (!("analytics" in result)) throw new Error("expected numbers, got " + JSON.stringify(result));
+  return result;
+}
+
 describe("getAnalytics", () => {
   test("reads the recent orders and works the numbers out", async () => {
     const { admin } = store(30);
-    const result = await getAnalytics(admin, offers);
-    expect(result?.analytics.orders).toBe(30);
-    expect(result?.analytics.ordersWithOffers).toBe(30);
-    expect(result?.analytics.discountGiven).toBe(150);
-    expect(result?.sampled).toBe(false);
+    const result = worked(await getAnalytics(admin, offers));
+    expect(result.analytics.orders).toBe(30);
+    expect(result.analytics.ordersWithOffers).toBe(30);
+    expect(result.analytics.discountGiven).toBe(150);
+    expect(result.sampled).toBe(false);
   });
 
   test("asks only for orders inside the period", async () => {
@@ -76,13 +81,18 @@ describe("getAnalytics", () => {
 
   test("stops at the cap and says the numbers are for the newest orders only", async () => {
     const { admin } = store(MAX_ORDERS + 80);
-    const result = await getAnalytics(admin, offers);
-    expect(result?.analytics.orders).toBe(MAX_ORDERS);
-    expect(result?.sampled).toBe(true);
+    const result = worked(await getAnalytics(admin, offers));
+    expect(result.analytics.orders).toBe(MAX_ORDERS);
+    expect(result.sampled).toBe(true);
   });
 
-  test("gives null, not zeros, when orders cannot be read", async () => {
+  test("says it is blocked, not zeros, when orders cannot be read", async () => {
     const { admin } = store(5, { fail: true });
-    expect(await getAnalytics(admin, offers)).toBeNull();
+    expect(await getAnalytics(admin, offers)).toEqual({ blocked: "unknown" });
+  });
+
+  test("tells a missing protected customer data approval apart from other failures", async () => {
+    const { admin } = store(5, { fail: true, message: "This app is not approved to access the Order object. See https://shopify.dev/docs/apps/launch/protected-customer-data" });
+    expect(await getAnalytics(admin, offers)).toEqual({ blocked: "protected-data" });
   });
 });

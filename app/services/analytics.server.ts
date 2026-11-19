@@ -57,10 +57,15 @@ export interface AnalyticsResult {
 
 /**
  * The Dashboard's numbers, worked out live from the store's recent orders: nothing is stored, so
- * there is nothing to keep in step. Null when orders cannot be read (the permission has not been
- * approved yet), so the page can say so instead of showing zeros.
+ * there is nothing to keep in step. A `blocked` marker when orders cannot be read (the permission or the protected customer data
+ * approval is missing), so the page can say so instead of showing zeros.
  */
-export async function getAnalytics(admin: AdminGraphql, offers: readonly Offer[], days = 30): Promise<AnalyticsResult | null> {
+export interface OrdersBlocked {
+  /** Why the orders could not be read: the app has no protected customer data approval, or something else failed. */
+  blocked: "protected-data" | "unknown";
+}
+
+export async function getAnalytics(admin: AdminGraphql, offers: readonly Offer[], days = 30): Promise<AnalyticsResult | OrdersBlocked> {
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
   const rows: OrderRow[] = [];
   let currency: string | null = null;
@@ -100,10 +105,11 @@ export async function getAnalytics(admin: AdminGraphql, offers: readonly Offer[]
       after = page.orders.pageInfo.endCursor;
     }
   } catch (error) {
-    // Shown to the shopper-facing page as "approve order access"; the real reason goes to the server log.
+    const message = error instanceof Error ? error.message : String(error);
+    // The page says what to do about it; the exact reason also goes to the server log.
     // eslint-disable-next-line no-undef
-    console.error("BundleBee: could not read orders:", error instanceof Error ? error.message : error);
-    return null;
+    console.error("BundleBee: could not read orders:", message);
+    return { blocked: /protected customer data|not approved to access/i.test(message) ? "protected-data" : "unknown" };
   }
 
   const used = rows.slice(0, MAX_ORDERS);

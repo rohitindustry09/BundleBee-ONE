@@ -224,10 +224,14 @@ function Results({ reviewUrl }: { reviewUrl: string | null }) {
     return fetcher.state === "idle" && started ? <span className="bx-muted">Could not load order numbers.</span> : <Skeletons />;
   }
   const { result } = fetcher.data;
-  if (!result) {
-    return (
-      <Notice tone="warn" title="Approve order access to see results">
-        BundleBee shows how your offers perform from your recent orders. Reopen the app and approve the updated permissions to turn this on.
+  if ("blocked" in result) {
+    return result.blocked === "protected-data" ? (
+      <Notice tone="warn" title="Order results need Shopify's approval">
+        To show how your offers perform, BundleBee reads your orders, which Shopify treats as protected customer data. The app has to be approved for it once, in the Shopify Dev Dashboard (your app, then API access requests, then Protected customer data access). Offers keep working in the meantime.
+      </Notice>
+    ) : (
+      <Notice tone="warn" title="Could not read your orders">
+        Results could not be loaded just now. Reopen the app and approve any updated permissions, then try again.
       </Notice>
     );
   }
