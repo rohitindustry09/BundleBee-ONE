@@ -8,7 +8,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 /** One shimmering bar. */
 export function Bone({ w = "100%", h = 14, r = 8, style }: { w?: number | string; h?: number | string; r?: number; style?: CSSProperties }) {
-  return <span className="bx-skel" aria-hidden="true" style={{ display: "block", width: w, height: h, borderRadius: r, flex: "none", ...style }} />;
+  return <span className={r >= 99 ? "bx-skel bx-skel--white" : "bx-skel"} aria-hidden="true" style={{ display: "block", width: w, height: h, borderRadius: r, flex: "none", ...style }} />;
 }
 
 const Lines = ({ rows, last = "60%" }: { rows: number; last?: string }) => (
