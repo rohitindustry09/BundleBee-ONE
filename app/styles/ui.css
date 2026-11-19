@@ -1097,3 +1097,6 @@ body {
 .bx-icon-pick { display: grid; place-items: center; width: 40px; height: 40px; color: var(--ink-2); background: #fff; border: 1.5px solid var(--line); border-radius: 10px; cursor: pointer; transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease; }
 .bx-icon-pick:hover { border-color: var(--accent); }
 .bx-icon-pick[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
+
+/* a card that lays out its own padding (the template cards) */
+.bx-card.bx-tpl { padding: 0; }
