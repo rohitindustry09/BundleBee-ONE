@@ -1,8 +1,16 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useBlocker } from "react-router";
+import { useAppBridge } from "@shopify/app-bridge-react";
 import { softOf } from "../lib/colour";
 import { BundleOfferPreview, QuantityOfferPreview } from "./OfferPreview";
 import type { PreviewDevice } from "./OfferPreview";
-import { BogoPreview, FbtPreview, GiftPreview, MixPreview, UpsellPreview } from "./OfferPreviewMore";
+import {
+  BogoPreview,
+  FbtPreview,
+  GiftPreview,
+  MixPreview,
+  UpsellPreview,
+} from "./OfferPreviewMore";
 import { stepsFor } from "./offer-form/steps";
 import type { FormApi } from "./offer-form/fields";
 import { OfferWizard } from "./wizard/OfferWizard";
@@ -11,6 +19,8 @@ import type { FormState, OfferInput, PickedProduct } from "../lib/offer-form";
 import { TYPE_LABEL } from "../lib/offer-templates";
 import { cleanAppearance } from "../lib/offers";
 import type { OfferType } from "../lib/offers";
+
+const SAVE_BAR = "offer-save-bar";
 
 interface OfferFormProps {
   type: OfferType;
@@ -33,26 +43,48 @@ const SUBTITLE: Record<OfferType, string> = {
 };
 
 /** The preview, wearing the design and colours chosen for this offer. */
-export function renderPreview(type: OfferType, api: FormApi, device: PreviewDevice) {
+export function renderPreview(
+  type: OfferType,
+  api: FormApi,
+  device: PreviewDevice,
+) {
   return (
-    <PreviewScope look={cleanAppearance(api.input.appearance)}>{renderPreviewBody(type, api, device)}</PreviewScope>
+    <PreviewScope look={cleanAppearance(api.input.appearance)}>
+      {renderPreviewBody(type, api, device)}
+    </PreviewScope>
   );
 }
 
-function PreviewScope({ look, children }: { look: ReturnType<typeof cleanAppearance>; children: React.ReactNode }) {
+function PreviewScope({
+  look,
+  children,
+}: {
+  look: ReturnType<typeof cleanAppearance>;
+  children: React.ReactNode;
+}) {
   const style: Record<string, string> = {};
   if (look.accent) style["--bb-primary"] = look.accent;
   if (look.soft) style["--bb-soft"] = look.soft;
   else if (look.accent) style["--bb-soft"] = softOf(look.accent);
   if (look.radius !== null) style["--bb-radius"] = `${look.radius}px`;
   return (
-    <div data-design={look.design} data-layout={look.arrangement} data-badge={look.badge} data-tag={look.tag} style={style}>
+    <div
+      data-design={look.design}
+      data-layout={look.arrangement}
+      data-badge={look.badge}
+      data-tag={look.tag}
+      style={style}
+    >
       {children}
     </div>
   );
 }
 
-function renderPreviewBody(type: OfferType, api: FormApi, device: PreviewDevice) {
+function renderPreviewBody(
+  type: OfferType,
+  api: FormApi,
+  device: PreviewDevice,
+) {
   const lookup = (id: string): PickedProduct | undefined => api.products[id];
   const input = api.input;
   const props = { input, lookup, device };
@@ -69,14 +101,30 @@ function renderPreviewBody(type: OfferType, api: FormApi, device: PreviewDevice)
       );
     case "bundle": {
       const main = asText(input.anchorProductId);
-      const items = (Array.isArray(input.items) ? input.items : []) as { productId: string; quantity: unknown }[];
+      const items = (Array.isArray(input.items) ? input.items : []) as {
+        productId: string;
+        quantity: unknown;
+      }[];
       return (
         <BundleOfferPreview
           title={asText(input.title)}
-          main={main ? { id: main, title: lookup(main)?.title ?? "Main product", image: lookup(main)?.image } : null}
+          main={
+            main
+              ? {
+                  id: main,
+                  title: lookup(main)?.title ?? "Main product",
+                  image: lookup(main)?.image,
+                }
+              : null
+          }
           partners={items
             .filter((item) => item.productId !== main)
-            .map((item) => ({ id: item.productId, title: lookup(item.productId)?.title ?? "A product", image: lookup(item.productId)?.image, quantity: asText(item.quantity) }))}
+            .map((item) => ({
+              id: item.productId,
+              title: lookup(item.productId)?.title ?? "A product",
+              image: lookup(item.productId)?.image,
+              quantity: asText(item.quantity),
+            }))}
           kind={(asText(input.kind) || "percent") as never}
           value={asText(input.value)}
           device={device}
@@ -97,16 +145,57 @@ function renderPreviewBody(type: OfferType, api: FormApi, device: PreviewDevice)
 }
 
 /** The step-by-step form for any offer type, with the live preview beside it. */
-export function OfferForm({ type, initial, isNew, saving, serverProblems, onSave }: OfferFormProps) {
+export function OfferForm({
+  type,
+  initial,
+  isNew,
+  saving,
+  serverProblems,
+  onSave,
+}: OfferFormProps) {
+  const shopify = useAppBridge();
   const [state, setState] = useState<FormState>(initial);
   const [shownProblems, setShownProblems] = useState<string[]>([]);
+
+  // Unsaved changes: Shopify's save bar appears at the top once something is edited, and leaving the page asks first.
+  const savedJson = useRef(JSON.stringify(initial.input));
+  const dirty = !saving && JSON.stringify(state.input) !== savedJson.current;
+  useEffect(() => {
+    void (dirty
+      ? shopify.saveBar.show(SAVE_BAR)
+      : shopify.saveBar.hide(SAVE_BAR));
+  }, [dirty, shopify]);
+  useEffect(
+    () => () => {
+      void shopify.saveBar.hide(SAVE_BAR);
+    },
+    [shopify],
+  );
+  const blocker = useBlocker(dirty);
+  useEffect(() => {
+    if (blocker.state !== "blocked") return;
+    shopify.saveBar.leaveConfirmation().then(
+      () => blocker.proceed(),
+      () => blocker.reset(),
+    );
+  }, [blocker, shopify]);
 
   const api: FormApi = {
     input: state.input,
     products: state.products,
-    set: (patch) => setState((current) => ({ ...current, input: { ...current.input, ...patch } })),
+    set: (patch) =>
+      setState((current) => ({
+        ...current,
+        input: { ...current.input, ...patch },
+      })),
     remember: (picked) =>
-      setState((current) => ({ ...current, products: { ...current.products, ...Object.fromEntries(picked.map((item) => [item.id, item])) } })),
+      setState((current) => ({
+        ...current,
+        products: {
+          ...current.products,
+          ...Object.fromEntries(picked.map((item) => [item.id, item])),
+        },
+      })),
   };
 
   const submit = (input: OfferInput) => {
@@ -116,21 +205,39 @@ export function OfferForm({ type, initial, isNew, saving, serverProblems, onSave
     if (problems.length === 0) onSave(input);
   };
 
-  const problems = [...shownProblems, ...serverProblems.filter((text) => !shownProblems.includes(text))];
+  const problems = [
+    ...shownProblems,
+    ...serverProblems.filter((text) => !shownProblems.includes(text)),
+  ];
   const title = asText(state.input.title);
 
+  const discard = () => {
+    setState(initial);
+    setShownProblems([]);
+  };
+
   return (
-    <OfferWizard
-      key={asText(state.input.id)}
-      heading={isNew ? `Create offer: ${TYPE_LABEL[type]}` : title || "Edit offer"}
-      subtitle={SUBTITLE[type]}
-      backHref="/app/offers"
-      steps={stepsFor(type, api)}
-      preview={(device) => renderPreview(type, api, device)}
-      saving={saving}
-      problems={problems}
-      onSaveDraft={() => submit({ ...state.input, enabled: false })}
-      onSave={() => submit(state.input)}
-    />
+    <>
+      <ui-save-bar id={SAVE_BAR} discardConfirmation>
+        <button variant="primary" onClick={() => submit(state.input)}>
+          Save
+        </button>
+        <button onClick={discard}>Discard</button>
+      </ui-save-bar>
+      <OfferWizard
+        key={asText(state.input.id)}
+        heading={
+          isNew ? `Create offer: ${TYPE_LABEL[type]}` : title || "Edit offer"
+        }
+        subtitle={SUBTITLE[type]}
+        backHref="/app/offers"
+        steps={stepsFor(type, api)}
+        preview={(device) => renderPreview(type, api, device)}
+        saving={saving}
+        problems={problems}
+        onSaveDraft={() => submit({ ...state.input, enabled: false })}
+        onSave={() => submit(state.input)}
+      />
+    </>
   );
 }

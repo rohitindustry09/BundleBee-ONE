@@ -10,7 +10,10 @@ import { blankInput } from "../lib/offer-form";
 import type { FormState } from "../lib/offer-form";
 import type { OfferType } from "../lib/offers";
 
-vi.mock("@shopify/app-bridge-react", () => ({ useAppBridge: () => ({ resourcePicker: async () => undefined, toast: { show: () => undefined } }) }));
+vi.mock("@shopify/app-bridge-react", () => ({
+  useAppBridge: () => ({ resourcePicker: async () => undefined, toast: { show: () => undefined }, saveBar: { show: async () => undefined, hide: async () => undefined, leaveConfirmation: async () => undefined } }),
+}));
+vi.mock("react-router", async (original) => ({ ...(await original<typeof import("react-router")>()), useBlocker: () => ({ state: "unblocked" }) }));
 
 const P = (n: number) => `gid://shopify/Product/${n}`;
 const PRODUCTS = {
