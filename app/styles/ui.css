@@ -1120,7 +1120,31 @@ body {
 .bx-tpl-stage { background: var(--comb), linear-gradient(160deg, #fffaf0, #fff0c2); background-size: 56px 100px, auto; }
 .bx-tpl-stage .bxp-frame { border-color: #f1e3b4 !important; box-shadow: 0 8px 20px -10px rgba(140, 90, 0, 0.35); }
 .bx-hero { background: linear-gradient(90deg, rgba(255, 250, 238, 0.97) 0%, rgba(255, 250, 238, 0.88) 42%, rgba(255, 250, 238, 0) 88%) 0 0 / 100% 100% no-repeat, var(--comb) right center / 56px 100px, radial-gradient(120% 160% at 0% 0%, #fff2c2 0%, #ffffff 62%); }
-.bx-brandbar { display: flex; align-items: center; gap: 10px; margin-bottom: -4px; }
-.bx-brandbar strong { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
-.bx-brandbar span { color: var(--mute); font-size: 13px; }
-.bx-brandbar span::before { content: ""; display: inline-block; width: 4px; height: 4px; margin: 0 8px 2px 0; border-radius: 50%; background: var(--accent); }
+
+/* ---- controls in the app's default look, the same on every page: thin lines, no offset shadows ---- */
+.bx-switch { width: 36px; min-width: 36px; height: 20px; min-height: 20px; padding: 2px; border: 0; background: var(--line-2); box-shadow: none; }
+.bx-switch[aria-checked="true"] { background: var(--accent); }
+.bx-switch-knob { width: 16px; height: 16px; border: 0; background: #fff; box-shadow: 0 1px 2px rgba(28, 22, 8, 0.28); }
+.bx-switch[aria-checked="true"] .bx-switch-knob { transform: translateX(16px); }
+.bx-check { font-weight: 500; }
+.bx-check-box { border: 1.5px solid var(--line-2); box-shadow: none; }
+.bx-check input:checked + .bx-check-box { background: var(--accent); border-color: var(--accent); color: #fff; }
+.bx-seg { padding: 3px; gap: 2px; border: 0; border-radius: 10px; background: #f1ebd9; box-shadow: none; }
+.bx-seg-item { padding: 6px 14px; border: 0; border-radius: 8px; font-weight: 500; color: var(--mute); }
+.bx-seg-item:hover { color: var(--ink); }
+.bx-seg-item[aria-selected="true"], .bx-seg-item:first-child[aria-selected="true"], .bx-seg-item:last-child[aria-selected="true"] { border-radius: 8px; background: #fff; color: var(--ink); font-weight: 600; box-shadow: var(--shadow-s); }
+.bx-input, .bx-select-btn { height: 36px; border: 1px solid var(--line-2); box-shadow: none; font-weight: 500; }
+.bx-input:hover, .bx-select-btn:hover { border-color: #b3a98f; }
+.bx-select-list { border: 1px solid var(--line); box-shadow: var(--shadow-l); }
+.bx-select-opt { font-weight: 500; }
+.bx-select-opt[data-selected="true"] { font-weight: 600; }
+.bx-slider { font-weight: 500; }
+.bx-slider input { height: 4px; border: 0; background: linear-gradient(to right, var(--accent) var(--fill), var(--line-2) var(--fill)); }
+.bx-slider input::-webkit-slider-thumb { width: 16px; height: 16px; border: 2px solid var(--accent); }
+.bx-slider input::-moz-range-thumb { width: 12px; height: 12px; border: 2px solid var(--accent); }
+.bx-meter { font-weight: 500; }
+.bx-meter-track { height: 6px; border: 0; background: var(--line); }
+.bx-meter-fill { background: var(--accent); }
+.bx-tip { border: 0; background: var(--line); box-shadow: none; color: var(--mute); font-weight: 600; }
+.bx-tip-text { border: 0; background: var(--ink); color: #fff; box-shadow: none; font-weight: 500; }
+.bx-toast { border: 0; background: var(--ink); color: #fff; box-shadow: var(--shadow-l); font-weight: 500; }
