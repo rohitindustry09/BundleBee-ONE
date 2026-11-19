@@ -1073,16 +1073,16 @@ body {
 .bx-tpl-tags > * { pointer-events: auto; }
 .bx-type-pill {
   display: inline-flex; align-items: center; gap: 7px;
-  padding: 3px 13px 3px 3px; border-radius: 999px;
-  border: 1px solid #1c1608;
-  background: #1c1608;
-  box-shadow: 0 4px 10px -4px rgba(28, 22, 8, 0.55);
-  color: #ffd66b; font-size: 12px; font-weight: 650; letter-spacing: 0.02em; line-height: 1.2; white-space: nowrap;
+  padding: 3px 12px 3px 3px; border-radius: 999px;
+  border: 1px solid #f1e2ae;
+  background: linear-gradient(120deg, #fffdf6, #fff3cf);
+  box-shadow: 0 1px 2px rgba(138, 90, 0, 0.08);
+  color: #8a5a00; font-size: 12px; font-weight: 600; letter-spacing: 0.01em; line-height: 1.2; white-space: nowrap;
 }
 .bx-type-ico {
   display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%;
-  background: linear-gradient(145deg, #ffd24d, #e0a100);
-  color: #1c1608;
+  background: #fff; border: 1px solid #f1e2ae;
+  color: #b87400;
 }
 .bx-type-pill svg { flex: none; width: 11px; height: 11px; }
 
@@ -1100,7 +1100,7 @@ body {
   padding: 14px;
   border: 0;
   border-radius: 12px;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--tone) 6%, #fff), color-mix(in srgb, var(--tone) 15%, #fff));
+  background: linear-gradient(160deg, #fffdf7, #fff7de);
   overflow: hidden;
   -webkit-mask-image: none;
 }
@@ -1116,8 +1116,8 @@ body {
 .bx-tpl-foot { padding: 16px 20px 20px; margin-top: auto; }
 
 /* ---- bees: a honeycomb pattern, the brand bar, honey stages ---- */
-.bx { --comb: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66zm0 34L0 84V66l28 16 28-16v18L28 100z' fill='none' stroke='%23d89500' stroke-opacity='.22' stroke-width='1.4'/%3E%3C/svg%3E"); }
-.bx-tpl-stage { background: var(--comb), linear-gradient(160deg, #fffaf0, #fff0c2); background-size: 56px 100px, auto; }
+.bx { --comb: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66zm0 34L0 84V66l28 16 28-16v18L28 100z' fill='none' stroke='%23d89500' stroke-opacity='.12' stroke-width='1.4'/%3E%3C/svg%3E"); }
+.bx-tpl-stage { background: var(--comb), linear-gradient(160deg, #fffdf7, #fff7de); background-size: 56px 100px, auto; }
 .bx-tpl-stage .bxp-frame { border-color: #f1e3b4 !important; box-shadow: 0 8px 20px -10px rgba(140, 90, 0, 0.35); }
 .bx-hero { background: linear-gradient(90deg, rgba(255, 250, 238, 0.97) 0%, rgba(255, 250, 238, 0.88) 42%, rgba(255, 250, 238, 0) 88%) 0 0 / 100% 100% no-repeat, var(--comb) right center / 56px 100px, radial-gradient(120% 160% at 0% 0%, #fff2c2 0%, #ffffff 62%); }
 
