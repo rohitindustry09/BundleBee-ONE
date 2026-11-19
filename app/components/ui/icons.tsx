@@ -98,6 +98,11 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M20 20l-4-4" />
     </>
   ),
+  check: (
+    <>
+      <path d="M5 12.5l4.2 4.2L19 7.2" />
+    </>
+  ),
   "arrow-right": (
     <>
       <path d="M5 12h14" />

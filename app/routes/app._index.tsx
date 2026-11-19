@@ -4,7 +4,7 @@ import { Link, useFetcher, useLoaderData, useRevalidator, useRouteError } from "
 import { SProgress } from "../components/ui/controls";
 import { Badge, Button, Card, ConfirmDialog, Notice, Page, stagger } from "../components/ui/ui";
 import { boundary } from "@shopify/shopify-app-react-router/server";
-import { IconTile } from "../components/ui/icons";
+import { Icon, IconTile } from "../components/ui/icons";
 import { iconOf } from "../lib/offer-icons";
 import { TYPE_LABEL } from "../lib/offer-templates";
 import { PLANS } from "../lib/plans";
@@ -333,13 +333,13 @@ export default function Dashboard() {
             {data.progress.done} of {data.progress.total} steps done
           </p>
           <div style={{ margin: "-6px 0 8px" }}>
-            <SProgress value={data.progress.total ? data.progress.done / data.progress.total : 0} label="Setup progress" doneLabel="All set ✓" />
+            <SProgress value={data.progress.total ? data.progress.done / data.progress.total : 0} label="Setup progress" doneLabel="All set" />
           </div>
           <ol className="bx-steps">
             {data.steps.map((step, index) => (
               <li key={step.id} className={`bx-step${step.status === "done" ? " bx-step--done" : ""}`} style={stagger(index)}>
                 <span className="bx-step-mark" aria-hidden="true">
-                  {step.status === "done" ? "✓" : index + 1}
+                  {step.status === "done" ? <Icon name="check" size={14} /> : index + 1}
                 </span>
                 <div className="bx-step-body">
                   <div className="bx-step-title">{step.title}</div>

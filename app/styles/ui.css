@@ -1332,3 +1332,7 @@ body { background: #f3efe7; }
   pointer-events: none;
 }
 .bx-page { padding-top: 56px; }
+
+/* a finished step: a black check on a soft honey circle */
+.bx-step--done .bx-step-mark { background: var(--accent-soft); border-color: transparent; color: #18181d; }
+.bx-step-mark svg { stroke-width: 2.6; }
