@@ -7,8 +7,8 @@ import { Button, Page } from "../components/ui/ui";
 export default function Templates() {
   return (
     <Page
-      title="Templates"
-      subtitle="Start from a proven layout. Each card shows what shoppers will see, and you can change everything after."
+      title="Honeycomb"
+      subtitle="Pick a ready-made offer to start from. Each card shows what shoppers will see, and you can change everything after."
       back={{ to: "/app/offers", label: "Offers" }}
       actions={<Button to="/app/offers">My offers</Button>}
     >

@@ -29,8 +29,8 @@ export const money = (cents: number) => `$${(Math.max(0, cents) / 100).toFixed(2
 
 /** The default storefront look (the "Default" theme in the design settings). */
 /** The chosen colours reach the preview as CSS variables (see renderPreview); these are the defaults. */
-export const ACCENT = "var(--bb-primary, #7A3DFF)";
-export const ACCENT_SOFT = "var(--bb-soft, #F3EEFF)";
+export const ACCENT = "var(--bb-primary, #b87400)";
+export const ACCENT_SOFT = "var(--bb-soft, #fff3d1)";
 export const INK = "#111827";
 
 export type PreviewDevice = "desktop" | "mobile";

@@ -3,7 +3,7 @@ import { brandVars, cleanBrand, softOf } from "./brand";
 
 describe("the brand colours", () => {
   test("keep valid #rrggbb colours (lower-cased) and a roundness from 0 to 28", () => {
-    expect(cleanBrand({ accent: "#7A3DFF", soft: "#F3EEFF", radius: 16 })).toEqual({ accent: "#7a3dff", soft: "#f3eeff", radius: 16 });
+    expect(cleanBrand({ accent: "#b87400", soft: "#fff3d1", radius: 16 })).toEqual({ accent: "#b87400", soft: "#fff3d1", radius: 16 });
   });
 
   test("drop anything else", () => {

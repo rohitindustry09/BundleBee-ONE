@@ -16,6 +16,7 @@ const ARRANGEMENT_INFO: Record<Arrangement, { label: string; note: string }> = {
 
 /** Ready-made colour schemes: one click sets the accent and the selected-row background. */
 const SCHEMES = [
+  { name: "Honey", accent: "#b87400", soft: "#fff3d1" },
   { name: "Violet", accent: "#7a3dff", soft: "#f3eeff" },
   { name: "Ink", accent: "#111827", soft: "#f1f2f4" },
   { name: "Emerald", accent: "#0f9d6b", soft: "#e6f7f0" },
@@ -43,12 +44,12 @@ function TagSample({ look }: { look: TagLook }) {
   const base = { display: "inline-block", padding: "2px 12px 2px 9px", fontSize: 11, fontWeight: 700 } as const;
   const style =
     look === "soft"
-      ? { ...base, borderRadius: 999, background: "#f3eeff", color: "#7a3dff" }
+      ? { ...base, borderRadius: 999, background: "#fff3d1", color: "#b87400" }
       : look === "outline"
-        ? { ...base, borderRadius: 999, background: "#fff", color: "#7a3dff", boxShadow: "inset 0 0 0 1.5px #7a3dff" }
+        ? { ...base, borderRadius: 999, background: "#fff", color: "#b87400", boxShadow: "inset 0 0 0 1.5px #b87400" }
         : look === "flag"
-          ? { ...base, borderRadius: 3, paddingRight: 16, background: "#7a3dff", color: "#fff", clipPath: "polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%)" }
-          : { ...base, borderRadius: 999, background: "#7a3dff", color: "#fff" };
+          ? { ...base, borderRadius: 3, paddingRight: 16, background: "#b87400", color: "#fff", clipPath: "polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%)" }
+          : { ...base, borderRadius: 999, background: "#b87400", color: "#fff" };
   return (
     <span aria-hidden="true" style={style}>
       Save 15%
@@ -66,9 +67,9 @@ const DESIGN_INFO: Record<Design, { label: string; note: string }> = {
 function Sketch({ design }: { design: Design }) {
   const row = (chosen: boolean) => {
     const base = { height: 14, borderRadius: 5, display: "block" } as const;
-    if (design === "soft") return { ...base, background: chosen ? "#e3dcff" : "#f1f1f4", boxShadow: chosen ? "inset 0 0 0 1.5px #7a3dff" : "none" };
-    if (design === "minimal") return { ...base, borderRadius: 0, background: "transparent", borderBottom: `1.5px solid ${chosen ? "#7a3dff" : "#e3e3e8"}`, boxShadow: chosen ? "inset 2px 0 0 #7a3dff" : "none" };
-    return { ...base, background: chosen ? "#f3eeff" : "#fff", border: `1.5px solid ${chosen ? "#7a3dff" : "#e3e3e8"}` };
+    if (design === "soft") return { ...base, background: chosen ? "#ffe7a3" : "#f1f1f4", boxShadow: chosen ? "inset 0 0 0 1.5px #b87400" : "none" };
+    if (design === "minimal") return { ...base, borderRadius: 0, background: "transparent", borderBottom: `1.5px solid ${chosen ? "#b87400" : "#e3e3e8"}`, boxShadow: chosen ? "inset 2px 0 0 #b87400" : "none" };
+    return { ...base, background: chosen ? "#fff3d1" : "#fff", border: `1.5px solid ${chosen ? "#b87400" : "#e3e3e8"}` };
   };
   return (
     <span aria-hidden="true" style={{ display: "grid", gap: 4, width: "100%" }}>
@@ -81,7 +82,7 @@ function Sketch({ design }: { design: Design }) {
 
 /** A tiny drawing of one option with its tag in the chosen place. */
 function TagSketch({ badge }: { badge: BadgeStyle }) {
-  const tag = { height: 8, width: 26, borderRadius: 999, background: "#7a3dff", display: "block" } as const;
+  const tag = { height: 8, width: 26, borderRadius: 999, background: "#b87400", display: "block" } as const;
   const place = badge === "corner" ? { position: "absolute", top: 4, right: 6 } : badge === "edge" ? { position: "absolute", top: -4, right: 8, boxShadow: "0 0 0 2px #fff" } : {};
   return (
     <span aria-hidden="true" style={{ position: "relative", display: "block", width: "100%", height: 34, border: "1.5px solid #e3e3e8", borderRadius: 7, padding: "7px 8px" }}>
@@ -150,7 +151,7 @@ export function designStep(api: FormApi, type: OfferType): WizardStep {
               <Choice key={arrangement} chosen={look.arrangement === arrangement} onPick={() => set({ arrangement })} label={ARRANGEMENT_INFO[arrangement].label} note={ARRANGEMENT_INFO[arrangement].note}>
                 <span aria-hidden="true" style={arrangement === "grid" ? { display: "grid", width: "100%", gridTemplateColumns: "1fr 1fr 1fr", gap: 4 } : { display: "grid", width: "100%", gap: 4 }}>
                   {[0, 1, 2].map((n) => (
-                    <span key={n} style={{ height: arrangement === "grid" ? 30 : 12, borderRadius: 5, background: n === 1 ? "#e3dcff" : "#f1f1f4", boxShadow: n === 1 ? "inset 0 0 0 1.5px #7a3dff" : "none" }} />
+                    <span key={n} style={{ height: arrangement === "grid" ? 30 : 12, borderRadius: 5, background: n === 1 ? "#ffe7a3" : "#f1f1f4", boxShadow: n === 1 ? "inset 0 0 0 1.5px #b87400" : "none" }} />
                   ))}
                 </span>
               </Choice>
@@ -198,8 +199,8 @@ export function designStep(api: FormApi, type: OfferType): WizardStep {
             })}
           </div>
           <s-grid gridTemplateColumns="1fr 1fr" gap="base">
-            <s-color-field label="Accent colour" value={look.accent || "#7a3dff"} onChange={(event) => set({ accent: event.currentTarget.value })} />
-            <s-color-field label="Chosen row background" value={look.soft || "#f3eeff"} onChange={(event) => set({ soft: event.currentTarget.value })} />
+            <s-color-field label="Accent colour" value={look.accent || "#b87400"} onChange={(event) => set({ accent: event.currentTarget.value })} />
+            <s-color-field label="Chosen row background" value={look.soft || "#fff3d1"} onChange={(event) => set({ soft: event.currentTarget.value })} />
           </s-grid>
           <s-number-field
             label="Corner roundness (pixels)"

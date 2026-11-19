@@ -12,7 +12,7 @@ export interface Brand {
   radius: number | null;
 }
 
-export const DEFAULT_ACCENT = "#7a3dff";
+export const DEFAULT_ACCENT = "#b87400";
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 /** A tint of a colour (mixed with white), for the highlighted row. */

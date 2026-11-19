@@ -18,9 +18,26 @@ interface PageProps {
   children: ReactNode;
 }
 
+/** The BundleBee mark: a honey hexagon with a bee's stripes and wings. */
+export function BeeMark({ size = 28 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <ellipse cx="11" cy="7" rx="4" ry="2.4" transform="rotate(-28 11 7)" fill="#fff" stroke="#1c1608" strokeWidth="1.3" />
+      <ellipse cx="21" cy="7" rx="4" ry="2.4" transform="rotate(28 21 7)" fill="#fff" stroke="#1c1608" strokeWidth="1.3" />
+      <path d="M16 4l11 6.4v12.8L16 30 5 23.2V10.4z" fill="#f4b400" stroke="#1c1608" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M8 14.2h16M7.4 18.6h17.2M9 23h14" stroke="#1c1608" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function Page({ title, subtitle, back, actions, children }: PageProps) {
   return (
     <main className="bx-page">
+      <div className="bx-brandbar">
+        <BeeMark />
+        <strong>BundleBee</strong>
+        <span>Bundles and upsells</span>
+      </div>
       <header className="bx-head">
         <div>
           {back && (

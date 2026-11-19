@@ -208,7 +208,7 @@ export default function Dashboard() {
   const atLimit = data.plan && data.plan.limit !== null && data.plan.used >= data.plan.limit;
 
   return (
-    <Page title="Dashboard" actions={<RefreshButton />}>
+    <Page title="Hive" subtitle="Your offers and your store at a glance" actions={<RefreshButton />}>
       <section className="bx-hero">
         <div className="bx-hero-main">
           <div className="bx-row" style={{ gap: 8 }}>
@@ -218,7 +218,7 @@ export default function Dashboard() {
             </span>
             <Badge tone={discountBadge.tone}>{discountBadge.label}</Badge>
           </div>
-          <h1>{allDone ? "Your offers are live" : "Finish setting up BundleBee"}</h1>
+          <h1>{allDone ? "Your hive is buzzing" : "Finish setting up your hive"}</h1>
           <p>
             {allDone
               ? "Everything is set up. Create another offer, or see how shoppers use the ones you have."

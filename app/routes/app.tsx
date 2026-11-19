@@ -24,9 +24,9 @@ export default function App() {
   return (
     <AppProvider apiKey={apiKey}>
       <s-app-nav>
-        <s-link href="/app">Dashboard</s-link>
+        <s-link href="/app">Hive</s-link>
         <s-link href="/app/offers">Offers</s-link>
-        <s-link href="/app/templates">Templates</s-link>
+        <s-link href="/app/templates">Honeycomb</s-link>
         <s-link href="/app/settings">Settings</s-link>
         {PLANS_ENABLED && <s-link href="/app/plans">Plans</s-link>}
         <s-link href="/app/guide">Help</s-link>

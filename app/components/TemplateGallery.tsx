@@ -41,9 +41,9 @@ function sampleInput(template: OfferTemplate): OfferInput {
 /** What a template that is not ready yet will look like. */
 function SubscriptionMock() {
   const row = (selected: boolean, title: string, note: string, price: string) => (
-    <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 13px", border: selected ? "2px solid var(--bb-primary, #7a3dff)" : "1px solid #e5e7eb", borderRadius: "var(--bb-radius, 12px)", background: selected ? "var(--bb-soft, #f3eeff)" : "#fff" }}>
-      <span style={{ width: 18, height: 18, borderRadius: "50%", border: `2px solid ${selected ? "var(--bb-primary, #7a3dff)" : "#9ca3af"}`, display: "grid", placeItems: "center" }}>
-        {selected && <span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--bb-primary, #7a3dff)" }} />}
+    <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 13px", border: selected ? "2px solid var(--bb-primary, #b87400)" : "1px solid #e5e7eb", borderRadius: "var(--bb-radius, 12px)", background: selected ? "var(--bb-soft, #fff3d1)" : "#fff" }}>
+      <span style={{ width: 18, height: 18, borderRadius: "50%", border: `2px solid ${selected ? "var(--bb-primary, #b87400)" : "#9ca3af"}`, display: "grid", placeItems: "center" }}>
+        {selected && <span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--bb-primary, #b87400)" }} />}
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <strong style={{ display: "block", fontSize: 13 }}>{title}</strong>
