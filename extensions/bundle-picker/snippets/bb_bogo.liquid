@@ -59,10 +59,6 @@
     {%- if same_product -%}
       {%- liquid
         assign buy_total = unit_cents | times: offer.buyQuantity
-        assign set_quantity = offer.buyQuantity | plus: offer.getQuantity
-        assign set_gross = unit_cents | times: set_quantity
-        assign reward_units_cents = reward_each_cents | times: offer.getQuantity
-        assign set_total = buy_total | plus: reward_units_cents
       -%}
       <div class="bundlebee-offer__choices" role="radiogroup" aria-label="{{ offer.title | escape }}">
         <label class="bundlebee-offer__option">
