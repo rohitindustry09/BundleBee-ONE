@@ -99,7 +99,10 @@ export async function getAnalytics(admin: AdminGraphql, offers: readonly Offer[]
       if (!more) break;
       after = page.orders.pageInfo.endCursor;
     }
-  } catch {
+  } catch (error) {
+    // Shown to the shopper-facing page as "approve order access"; the real reason goes to the server log.
+    // eslint-disable-next-line no-undef
+    console.error("BundleBee: could not read orders:", error instanceof Error ? error.message : error);
     return null;
   }
 
