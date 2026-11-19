@@ -69,21 +69,21 @@ function TemplateCard({ template, index }: { template: OfferTemplate; index: num
     remember: () => undefined,
   };
   return (
-    <UiCard index={Math.min(index, 8)} lift className="bx-tpl">
-      <div className="bx-tpl-top">
-        <div className="bx-tpl-tags">
-          <span className="bx-type-pill" data-type={template.type}>
-            <span className="bx-type-ico">
-              <Icon name={DEFAULT_ICON[template.type]} size={11} />
-            </span>
-            {TYPE_LABEL[template.type]}
+    <UiCard index={Math.min(index, 8)} lift className={`bx-tpl bx-tpl--${template.type}`}>
+      <div className="bx-tpl-tags">
+        <span className="bx-type-pill" data-type={template.type}>
+          <span className="bx-type-ico">
+            <Icon name={DEFAULT_ICON[template.type]} size={11} />
           </span>
-          {!template.available && <Badge dot={false}>Coming soon</Badge>}
-        </div>
+          {TYPE_LABEL[template.type]}
+        </span>
+        {!template.available && <Badge dot={false}>Coming soon</Badge>}
+      </div>
+      <div className="bx-tpl-stage">{template.available ? renderPreview(template.type, api, "mobile") : <SubscriptionMock />}</div>
+      <div className="bx-tpl-body">
         <h2 className="bx-tpl-name">{template.name}</h2>
         <p className="bx-tpl-desc">{template.description}</p>
       </div>
-      <div className="bx-tpl-stage">{template.available ? renderPreview(template.type, api, "mobile") : <SubscriptionMock />}</div>
       <div className="bx-tpl-foot">
         {template.available ? (
           <Button full variant="primary" to={`/app/offers/new?template=${template.id}`}>

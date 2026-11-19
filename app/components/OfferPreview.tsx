@@ -54,7 +54,11 @@ export function Frame({ device, title, children }: { device: PreviewDevice; titl
         gap: 12,
       }}
     >
-      {title && <p style={{ margin: 0, fontWeight: 700, fontSize: 17 }}>{title}</p>}
+      {title && (
+        <p className="bxp-title" style={{ margin: 0, fontWeight: 700, fontSize: 17 }}>
+          {title}
+        </p>
+      )}
       {children}
       <div
         className="bxp-cart"
@@ -273,7 +277,7 @@ export function QuantityOfferPreview({
         </div>
       )}
       {!compact && (
-        <p style={{ margin: 0, fontSize: 12, color: "#6d7175" }}>
+        <p className="bxp-note" style={{ margin: 0, fontSize: 12, color: "#6d7175" }}>
           This is only a preview. Quantity breaks apply automatically at checkout — there is no picker like this on
           your storefront; a shopper simply gets the best tier for how many they buy.
         </p>
@@ -348,7 +352,7 @@ export function BundleOfferPreview({
         />
       </div>
       {!compact && (
-        <p style={{ margin: 0, fontSize: 12, color: "#6d7175" }}>
+        <p className="bxp-note" style={{ margin: 0, fontSize: 12, color: "#6d7175" }}>
           This is what shows on {main.title}&apos;s product page, with real product prices and pictures.
         </p>
       )}
