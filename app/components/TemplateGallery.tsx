@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { IconTile } from "./ui/icons";
+import { Icon } from "./ui/icons";
 import { Badge, Button, Card as UiCard, Tabs } from "./ui/ui";
 import { DEFAULT_ICON } from "../lib/offer-icons";
 import { renderPreview } from "./OfferForm";
@@ -71,14 +71,12 @@ function TemplateCard({ template, index }: { template: OfferTemplate; index: num
   return (
     <UiCard index={Math.min(index, 8)} lift className="bx-tpl">
       <div className="bx-tpl-top">
-        <div className="bx-tpl-head">
-          <IconTile name={DEFAULT_ICON[template.type]} />
-          <div className="bx-row" style={{ gap: 6 }}>
-            <Badge tone={template.available ? "info" : "plain"} dot={false}>
-              {TYPE_LABEL[template.type]}
-            </Badge>
-            {!template.available && <Badge dot={false}>Coming soon</Badge>}
-          </div>
+        <div className="bx-tpl-tags">
+          {!template.available && <Badge dot={false}>Coming soon</Badge>}
+          <span className="bx-type-pill" data-type={template.type}>
+            <Icon name={DEFAULT_ICON[template.type]} size={14} />
+            {TYPE_LABEL[template.type]}
+          </span>
         </div>
         <h2 className="bx-tpl-name">{template.name}</h2>
         <p className="bx-tpl-desc">{template.description}</p>

@@ -1100,3 +1100,21 @@ body {
 
 /* a card that lays out its own padding (the template cards) */
 .bx-card.bx-tpl { padding: 0; }
+
+/* ---- the offer type, as a pill in the top right corner of a template card ---- */
+.bx-tpl-tags { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin: -4px 0 6px; }
+.bx-type-pill {
+  --pill-ink: #4338ca; --pill-from: #f4f5ff; --pill-to: #dfe5ff;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px 5px 9px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--pill-ink) 20%, transparent);
+  background: linear-gradient(120deg, var(--pill-from), var(--pill-to));
+  color: var(--pill-ink); font-size: 12px; font-weight: 600; line-height: 1.2; white-space: nowrap;
+}
+.bx-type-pill svg { flex: none; }
+.bx-type-pill[data-type="bogo"] { --pill-ink: #6d28d9; --pill-from: #f7f4ff; --pill-to: #e7defe; }
+.bx-type-pill[data-type="bundle"] { --pill-ink: #047857; --pill-from: #effdf6; --pill-to: #c9f4de; }
+.bx-type-pill[data-type="mix_match"] { --pill-ink: #b45309; --pill-from: #fffbec; --pill-to: #fde9b0; }
+.bx-type-pill[data-type="fbt"] { --pill-ink: #1d4ed8; --pill-from: #f1f7ff; --pill-to: #d3e4ff; }
+.bx-type-pill[data-type="gift"] { --pill-ink: #be123c; --pill-from: #fff3f5; --pill-to: #ffdbe2; }
+.bx-type-pill[data-type="checkbox_upsell"] { --pill-ink: #0f766e; --pill-from: #f0fdfb; --pill-to: #c6f3ed; }
