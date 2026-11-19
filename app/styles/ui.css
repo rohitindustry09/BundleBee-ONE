@@ -1298,3 +1298,17 @@ body { background: #f3efe7; }
 
 /* the "no offers match" tile is as wide as the list in every layout, also in Cards */
 .bx-offers > .bx-card { grid-column: 1 / -1; }
+
+/* ---- moving between pages: the old page fades out, the loading screen builds up block by block, the new page fades in ---- */
+.bx-view { transition: opacity 0.18s ease; }
+.bx-view[data-leaving] { opacity: 0; }
+.bx-view[data-arrive] { animation: bx-fade-in 0.28s ease both; }
+.bx-skeleton { animation: none; }
+.bx-skeleton > *, .bx-skeleton .bx-grid > * { animation: bx-soft-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.bx-skeleton > :nth-child(2), .bx-skeleton .bx-grid > :nth-child(2) { animation-delay: 70ms; }
+.bx-skeleton > :nth-child(3), .bx-skeleton .bx-grid > :nth-child(3) { animation-delay: 140ms; }
+.bx-skeleton > :nth-child(4), .bx-skeleton .bx-grid > :nth-child(4) { animation-delay: 210ms; }
+.bx-skeleton > :nth-child(5), .bx-skeleton .bx-grid > :nth-child(5) { animation-delay: 280ms; }
+.bx-skeleton > :nth-child(n + 6), .bx-skeleton .bx-grid > :nth-child(n + 6) { animation-delay: 350ms; }
+@keyframes bx-soft-in { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bx-view, .bx-view[data-arrive], .bx-skeleton > *, .bx-skeleton .bx-grid > * { animation: none; transition: none; } }
