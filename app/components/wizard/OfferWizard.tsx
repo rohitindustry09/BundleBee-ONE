@@ -1,4 +1,5 @@
-import { Button, Card, Notice, Page, Tabs } from "../ui/ui";
+import { Button, Card, Notice, Page } from "../ui/ui";
+import { STabs } from "../ui/controls";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import type { PreviewDevice } from "../OfferPreview";
@@ -26,7 +27,7 @@ interface OfferWizardProps {
 
 function DeviceToggle({ device, onChange }: { device: PreviewDevice; onChange: (device: PreviewDevice) => void }) {
   return (
-    <Tabs
+    <STabs
       label="Preview size"
       value={device}
       onChange={onChange}

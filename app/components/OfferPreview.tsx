@@ -90,7 +90,8 @@ export function PriceField({ cents, onChange }: { cents: number; onChange: (cent
           const value = Number(event.currentTarget.value);
           if (Number.isFinite(value) && value >= 0) onChange(Math.round(value * 100));
         }}
-        style={{ width: 84, padding: "5px 7px", border: "1px solid #c9cccf", borderRadius: 4, font: "inherit" }}
+        className="bx-input"
+        style={{ width: 96, height: 34, padding: "0 12px", textAlign: "right" }}
       />
     </label>
   );
