@@ -1320,13 +1320,15 @@ body { background: #f3efe7; }
 /* the real controls shown on a loading screen are for looks only */
 .bx-skeleton .bx-actions, .bx-skeleton .bx-toolbar, .bx-skeleton .bx-tpl-foot, .bx-skeleton .bx-seg { pointer-events: none; }
 
-/* ---- top fade: the page eases in from the white Shopify bar instead of meeting it with a hard edge ---- */
+/* ---- top fade: content scrolling up eases out under Shopify's white bar. It is short, and the page starts below it,
+   so nothing is washed out when the page is at the top. ---- */
 .bx::after {
   content: "";
   position: fixed;
   inset: 0 0 auto 0;
   z-index: 3;
-  height: 120px;
-  background: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, 0.78) 28%, rgba(255, 255, 255, 0.34) 62%, rgba(255, 255, 255, 0) 100%);
+  height: 44px;
+  background: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, 0.7) 35%, rgba(255, 255, 255, 0) 100%);
   pointer-events: none;
 }
+.bx-page { padding-top: 56px; }
