@@ -89,6 +89,14 @@ function quantitySteps(api: FormApi): WizardStep[] {
         <s-stack gap="base">
           <NameField api={api} />
           <ProductsField api={api} heading="Products" help="The quantity counts across all of these products together." ids={asList(api.input.productIds)} onIds={(ids) => api.set({ productIds: ids })} />
+          <CollectionsField
+            api={api}
+            heading="Collections"
+            help="Every product in a chosen collection gets this offer, including products added to it later. Use products, collections, or both."
+            max={LIMITS.collectionsPerOffer}
+            ids={asList(api.input.collectionIds)}
+            onIds={(ids) => api.set({ collectionIds: ids })}
+          />
         </s-stack>
       ),
     },
@@ -261,6 +269,14 @@ function bogoSteps(api: FormApi): WizardStep[] {
         <s-stack gap="base">
           <NameField api={api} />
           <ProductsField api={api} heading="Products shoppers buy" ids={asList(api.input.buyProductIds)} onIds={(ids) => api.set({ buyProductIds: ids })} />
+          <CollectionsField
+            api={api}
+            heading="Collections shoppers buy from"
+            help="Products in these collections count too, today and as the collection changes."
+            max={LIMITS.collectionsPerOffer}
+            ids={asList(api.input.buyCollectionIds)}
+            onIds={(ids) => api.set({ buyCollectionIds: ids })}
+          />
           <s-select label="The reward comes from" value={different ? "different" : "same"} onChange={(event) => api.set({ getProductIds: event.currentTarget.value === "same" ? [] : getIds })}>
             <s-option value="same">The same products (the cheapest are the reward)</s-option>
             <s-option value="different">A different product</s-option>

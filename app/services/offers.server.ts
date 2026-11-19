@@ -5,7 +5,7 @@ import { productIdsOfOffer } from "../lib/offer-products";
 import type { ProductInfo } from "../lib/offer-products";
 import { cleanBrand, softOf } from "../lib/brand";
 import type { Brand } from "../lib/brand";
-import { cleanOffers } from "../lib/offers";
+import { cleanOffers, collectionIdsOf } from "../lib/offers";
 import type { Offer, OffersConfig } from "../lib/offers";
 import { gql } from "./admin.server";
 import type { AdminGraphql } from "./admin.server";
@@ -118,15 +118,18 @@ const SET_METAFIELDS = `#graphql
     }
   }`;
 
-const shardMetafields = (shards: string[]) =>
-  shards.slice(0, MAX_SHARDS).map((value, index) => ({
+const shardMetafields = (shards: string[], collectionIds: string[] = []) => [
+  ...shards.slice(0, MAX_SHARDS).map((value, index) => ({
     namespace: FUNCTION_NAMESPACE,
     key: `${OFFERS_KEY}_${index}`,
     type: "json",
     value,
-  }));
+  })),
+  // The Function's input query reads this as its variables: which collections to check each product against.
+  { namespace: FUNCTION_NAMESPACE, key: "variables", type: "json", value: JSON.stringify({ collectionIds }) },
+];
 
-async function createDiscount(admin: AdminGraphql, preset: Preset, shards: string[]): Promise<string> {
+async function createDiscount(admin: AdminGraphql, preset: Preset, shards: string[], collectionIds: string[]): Promise<string> {
   const data = await gql<{
     discountAutomaticAppCreate: { automaticAppDiscount: { discountId: string } | null };
   }>(
@@ -149,7 +152,7 @@ async function createDiscount(admin: AdminGraphql, preset: Preset, shards: strin
           orderDiscounts: preset[0] === "1",
           shippingDiscounts: preset[1] === "1",
         },
-        metafields: shardMetafields(shards),
+        metafields: shardMetafields(shards, collectionIds),
       },
     },
     "discountAutomaticAppCreate",
@@ -388,16 +391,17 @@ async function publishPreset(
   preset: Preset,
   existingId: string | undefined,
   shards: string[],
+  collectionIds: string[],
 ): Promise<string> {
   if (existingId) {
     try {
-      await gql(admin, SET_METAFIELDS, { metafields: shardMetafields(shards).map((metafield) => ({ ownerId: existingId, ...metafield })) }, "metafieldsSet");
+      await gql(admin, SET_METAFIELDS, { metafields: shardMetafields(shards, collectionIds).map((metafield) => ({ ownerId: existingId, ...metafield })) }, "metafieldsSet");
       return existingId;
     } catch {
       // The discount was deleted in the store's admin: make it again.
     }
   }
-  return createDiscount(admin, preset, shards);
+  return createDiscount(admin, preset, shards, collectionIds);
 }
 
 /**
@@ -422,9 +426,9 @@ export async function saveOffers(admin: AdminGraphql, input: unknown): Promise<O
   let ids: Record<Preset, string> = { ...known };
 
   // The one discount gets the offers; any other discount from before is emptied so its old offers stop applying.
-  if (preset && compiled) ids[preset] = await publishPreset(admin, preset, known[preset], compiled);
+  if (preset && compiled) ids[preset] = await publishPreset(admin, preset, known[preset], compiled, collectionIdsOf(active));
   for (const other of Object.keys(known)) {
-    if (other !== preset) ids[other] = await publishPreset(admin, other, known[other], empty);
+    if (other !== preset) ids[other] = await publishPreset(admin, other, known[other], empty, []);
   }
 
   if (preset) {

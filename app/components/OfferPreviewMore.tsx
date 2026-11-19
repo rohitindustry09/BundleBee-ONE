@@ -55,7 +55,7 @@ export function BogoPreview({ input, lookup, device }: PreviewProps) {
   const [unit, setUnit] = useState(2000);
   const buyIds = asList(input.buyProductIds);
   const getIds = asList(input.getProductIds);
-  if (buyIds.length === 0) return <Hint>Choose the product shoppers buy to see a preview.</Hint>;
+  if (buyIds.length === 0 && asList(input.buyCollectionIds).length === 0) return <Hint>Choose the products or collections shoppers buy to see a preview.</Hint>;
 
   const same = getIds.length === 0;
   const first = { buy: Math.max(1, num(input.buyQuantity, 1)), get: Math.max(1, num(input.getQuantity, 1)), reward: asRecord(input.reward) };
@@ -68,7 +68,7 @@ export function BogoPreview({ input, lookup, device }: PreviewProps) {
       <PriceField cents={unit} onChange={setUnit} />
       <Frame device={device} title={title}>
         <div className="bxp-list" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <OptionRow title={`Buy ${first.buy}`} sub="Standard price" image={lookup(buyIds[0]!)?.image} priceCents={unit * first.buy} />
+          <OptionRow title={`Buy ${first.buy}`} sub="Standard price" image={buyIds[0] ? lookup(buyIds[0])?.image : undefined} priceCents={unit * first.buy} />
           {deals.map((deal, index) => {
             const each = rewardEach(deal.reward, unit);
             const words = rewardWords(deal.reward);

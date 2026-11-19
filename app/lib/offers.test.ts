@@ -128,7 +128,7 @@ describe("offerProblems", () => {
   test("says what to fix, in plain words", () => {
     expect(offerProblems(quantity({ title: "", productIds: [], tiers: [] }))).toEqual([
       "Give the offer a name.",
-      "Choose at least one product.",
+      "Choose at least one product or collection.",
       "Add at least one tier: a quantity of 2 or more, and a discount.",
     ]);
     expect(offerProblems(bundle({ items: [], value: 0 }))).toEqual([

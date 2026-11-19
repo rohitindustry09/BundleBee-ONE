@@ -19,6 +19,8 @@ export interface CartLine {
   id: string;
   /** The line's product (gid://shopify/Product/...). */
   productId: string;
+  /** Which of the offers' target collections the product is in (from the Function's input). */
+  collections?: readonly string[];
   quantity: number;
   /** The price of one item in the cart's currency. */
   unit: number;
@@ -108,13 +110,14 @@ class Cart {
   }
 
   /** Lines of these products, in cart order, that have items left (gift and upsell lines excluded). */
-  of(productIds: readonly string[]): CartLine[] {
+  of(productIds: readonly string[], collectionIds: readonly string[] = []): CartLine[] {
     const wanted = new Set(productIds);
-    return this.lines.filter((line) => wanted.has(line.productId) && !line.ref && (this.remaining.get(line.id) ?? 0) > 0);
+    const inCollection = (line: CartLine) => collectionIds.length > 0 && (line.collections ?? []).some((id) => collectionIds.includes(id));
+    return this.lines.filter((line) => (wanted.has(line.productId) || inCollection(line)) && !line.ref && (this.remaining.get(line.id) ?? 0) > 0);
   }
 
-  left(productIds: readonly string[]): number {
-    return this.of(productIds).reduce((sum, line) => sum + (this.remaining.get(line.id) ?? 0), 0);
+  left(productIds: readonly string[], collectionIds: readonly string[] = []): number {
+    return this.of(productIds, collectionIds).reduce((sum, line) => sum + (this.remaining.get(line.id) ?? 0), 0);
   }
 
   /** Takes `need` items from the lines, in the order given, and says what was taken. */
@@ -219,7 +222,7 @@ function applyMixMatch(cart: Cart, offer: MixMatchOffer): void {
 }
 
 function applyQuantity(cart: Cart, offer: QuantityOffer): void {
-  const mine = cart.of(offer.productIds);
+  const mine = cart.of(offer.productIds, offer.collectionIds);
   const count = mine.reduce((sum, line) => sum + (cart.remaining.get(line.id) ?? 0), 0);
   const tier = bestTier(offer.tiers, count);
   if (!tier || tier.kind === "none") return;
@@ -258,19 +261,19 @@ function applyBogo(cart: Cart, offer: BogoOffer): void {
 }
 
 function applyBogoDeal(cart: Cart, offer: BogoOffer, deal: BogoDeal, same: boolean): void {
-  const cheapestFirst = (ids: readonly string[]) => [...cart.of(ids)].sort((a, b) => a.unit - b.unit);
-  const dearestFirst = (ids: readonly string[]) => [...cart.of(ids)].sort((a, b) => b.unit - a.unit);
+  const cheapestFirst = (ids: readonly string[], collections: readonly string[] = []) => [...cart.of(ids, collections)].sort((a, b) => a.unit - b.unit);
+  const dearestFirst = (ids: readonly string[], collections: readonly string[] = []) => [...cart.of(ids, collections)].sort((a, b) => b.unit - a.unit);
 
   const setSize = same ? deal.buyQuantity + deal.getQuantity : 0;
   let sets = same
-    ? Math.floor(cart.left(offer.buyProductIds) / setSize)
-    : Math.min(Math.floor(cart.left(offer.buyProductIds) / deal.buyQuantity), Math.floor(cart.left(offer.getProductIds) / deal.getQuantity));
+    ? Math.floor(cart.left(offer.buyProductIds, offer.buyCollectionIds) / setSize)
+    : Math.min(Math.floor(cart.left(offer.buyProductIds, offer.buyCollectionIds) / deal.buyQuantity), Math.floor(cart.left(offer.getProductIds) / deal.getQuantity));
   if (offer.limit > 0) sets = Math.min(sets, offer.limit);
 
   // The two pools can share a product, so try the deal and back off one set at a time if it does not fit.
   for (; sets >= 1; sets -= 1) {
-    const rewards = cart.take(cheapestFirst(same ? offer.buyProductIds : offer.getProductIds), sets * deal.getQuantity);
-    const bought = cart.take(dearestFirst(offer.buyProductIds), sets * deal.buyQuantity);
+    const rewards = cart.take(same ? cheapestFirst(offer.buyProductIds, offer.buyCollectionIds) : cheapestFirst(offer.getProductIds), sets * deal.getQuantity);
+    const bought = cart.take(dearestFirst(offer.buyProductIds, offer.buyCollectionIds), sets * deal.buyQuantity);
     const rewardCount = rewards.reduce((sum, part) => sum + part.units, 0);
     const boughtCount = bought.reduce((sum, part) => sum + part.units, 0);
     if (rewardCount === sets * deal.getQuantity && boughtCount === sets * deal.buyQuantity) {
@@ -372,17 +375,19 @@ export function calcDiscounts(lines: readonly CartLine[], config: OffersConfig, 
 }
 
 /** For the storefront: the offers that show on a product's page, enabled ones only. */
-export function offersForProduct(config: OffersConfig, productId: string): Offer[] {
+export function offersForProduct(config: OffersConfig, productId: string, collectionIds: readonly string[] = []): Offer[] {
+  const inAny = (ids: readonly string[]) => ids.some((id) => collectionIds.includes(id));
   return config.offers.filter((offer) => {
     if (!offer.enabled) return false;
     switch (offer.type) {
       case "quantity":
+        return offer.productIds.includes(productId) || inAny(offer.collectionIds);
       case "mix_match":
         return offer.productIds.includes(productId);
       case "bundle":
         return offer.items.some((item) => item.productId === productId);
       case "bogo":
-        return offer.buyProductIds.includes(productId) || offer.getProductIds.includes(productId);
+        return offer.buyProductIds.includes(productId) || inAny(offer.buyCollectionIds) || offer.getProductIds.includes(productId);
       case "fbt":
         return offer.mainProductId === productId;
       case "gift":

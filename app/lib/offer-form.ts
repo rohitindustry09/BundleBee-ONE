@@ -65,6 +65,7 @@ export function blankInput(type: OfferType, overrides: OfferInput = {}): OfferIn
       return {
         ...base,
         productIds: [],
+        collectionIds: [],
         tiers: [{ quantity: 2, kind: "percent", value: 10, label: "" }],
         badge: "Most popular",
         timerMinutes: 0,
@@ -76,6 +77,7 @@ export function blankInput(type: OfferType, overrides: OfferInput = {}): OfferIn
       return {
         ...base,
         buyProductIds: [],
+        buyCollectionIds: [],
         buyQuantity: 1,
         getProductIds: [],
         getQuantity: 1,

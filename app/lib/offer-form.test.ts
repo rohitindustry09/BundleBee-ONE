@@ -42,7 +42,7 @@ describe("blankInput and checkInput", () => {
 
   test("says what to fix in plain words", () => {
     const result = checkInput({ ...blankInput("bogo"), title: "" });
-    expect("problems" in result && result.problems).toEqual(["Give the offer a name.", "Choose the product shoppers buy."]);
+    expect("problems" in result && result.problems).toEqual(["Give the offer a name.", "Choose the products or collections shoppers buy."]);
   });
 
   test("a bad schedule is explained", () => {

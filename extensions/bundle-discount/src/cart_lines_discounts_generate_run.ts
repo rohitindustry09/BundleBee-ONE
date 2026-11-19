@@ -52,6 +52,7 @@ export function cartLinesDiscountsGenerateRun(input: CartInput): CartLinesDiscou
           {
             id: line.id,
             productId: line.merchandise.product.id,
+            collections: (line.merchandise.product.inCollections ?? []).filter((member) => member.isMember).map((member) => member.collectionId),
             quantity: line.quantity,
             unit: Number(line.cost.amountPerQuantity.amount),
             ...(line.attribute?.value ? { ref: line.attribute.value } : {}),

@@ -8,12 +8,28 @@
 {%- liquid
   assign offer = null
   assign anchor_id = 'gid://shopify/Product/' | append: product.id
+  assign page_collections = ''
+  for member in product.collections
+    assign page_collections = page_collections | append: 'gid://shopify/Collection/' | append: member.id | append: ','
+  endfor
+  assign page_collections = page_collections | split: ','
 
   if offers.offers
     for candidate in offers.offers
-      if candidate.type == 'quantity' and candidate.enabled != false and candidate.productIds contains anchor_id
-        assign offer = candidate
-        break
+      if candidate.type == 'quantity' and candidate.enabled != false
+        assign covered = false
+        if candidate.productIds contains anchor_id
+          assign covered = true
+        endif
+        for wanted in candidate.collectionIds
+          if page_collections contains wanted
+            assign covered = true
+          endif
+        endfor
+        if covered
+          assign offer = candidate
+          break
+        endif
       endif
     endfor
   endif

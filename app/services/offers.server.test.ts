@@ -128,9 +128,10 @@ describe("saveOffers", () => {
     expect(discount.functionHandle).toBe("bundle-discount");
     expect(discount.discountClasses).toEqual(["PRODUCT"]);
     const shards = discount.metafields as { namespace: string; key: string; value: string }[];
-    expect(shards.map((shard) => shard.key)).toEqual(["offers_0", "offers_1", "offers_2", "offers_3"]);
+    expect(shards.map((shard) => shard.key)).toEqual(["offers_0", "offers_1", "offers_2", "offers_3", "variables"]);
     expect(shards.every((shard) => shard.namespace === "$app")).toBe(true);
-    expect(parseShards(shards.map((shard) => shard.value)).offers.map((offer) => offer.id)).toEqual(["q1"]);
+    expect(parseShards(shards.filter((shard) => shard.key.startsWith("offers_")).map((shard) => shard.value)).offers.map((offer) => offer.id)).toEqual(["q1"]);
+    expect(JSON.parse(shards.find((shard) => shard.key === "variables")!.value)).toEqual({ collectionIds: [] });
   });
 
   test("keeps the full offers for the theme blocks and remembers each discount's id", async () => {

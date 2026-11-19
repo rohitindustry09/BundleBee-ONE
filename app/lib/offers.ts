@@ -120,6 +120,8 @@ export interface QuantityOffer extends OfferBase {
   type: "quantity";
   /** Shopify product ids (gid://shopify/Product/...). The quantity counts across all of them together. */
   productIds: string[];
+  /** Collections (gid://shopify/Collection/...): every product in them is covered too, today and as the collection changes. */
+  collectionIds: string[];
   tiers: Tier[];
   /** A short label on the best tier on the product page, such as "Most popular". Empty for none. */
   badge: string;
@@ -130,6 +132,8 @@ export interface QuantityOffer extends OfferBase {
 export interface BogoOffer extends OfferBase {
   type: "bogo";
   buyProductIds: string[];
+  /** Collections whose products can be bought for the deal, besides buyProductIds. */
+  buyCollectionIds: string[];
   buyQuantity: number;
   /** Empty means the reward comes from the same products the shopper buys. */
   getProductIds: string[];
@@ -276,6 +280,23 @@ export function cleanShowOn(value: unknown): GiftShowOn {
   return { kind, collectionIds, productIds: cleanProductIds(input.productIds, 100) };
 }
 
+/** Collection ids an offer targets: valid ones only, no repeats, and no more than the limit. */
+export function cleanCollectionIds(value: unknown, max: number = LIMITS.collectionsPerOffer): string[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  for (const item of value) {
+    if (typeof item === "string" && COLLECTION_ID.test(item)) seen.add(item);
+    if (seen.size >= max) break;
+  }
+  return [...seen];
+}
+
+/** Every collection the active offers target, for the checkout Function to look products up in. */
+export function collectionIdsOf(offers: readonly Offer[]): string[] {
+  const ids = offers.flatMap((offer) => (offer.type === "quantity" ? offer.collectionIds : offer.type === "bogo" ? offer.buyCollectionIds : []));
+  return [...new Set(ids)].slice(0, LIMITS.collectionsTotal);
+}
+
 export interface UpsellOffer extends OfferBase {
   type: "checkbox_upsell";
   /** The products whose pages offer the checkbox. */
@@ -299,6 +320,8 @@ export const LIMITS = {
   giftTiers: 3,
   offers: 50,
   productsPerOffer: 100,
+  collectionsPerOffer: 10,
+  collectionsTotal: 50,
   tiers: 5,
   bundleItems: 6,
   fbtItems: 5,
@@ -477,12 +500,14 @@ export function cleanOffer(input: unknown): Offer | null {
   switch (type) {
     case "quantity": {
       const productIds = cleanProductIds(input.productIds);
+      const collectionIds = cleanCollectionIds(input.collectionIds);
       const tiers = cleanTiers(input.tiers);
-      if (productIds.length === 0 || tiers.length === 0) return null;
+      if ((productIds.length === 0 && collectionIds.length === 0) || tiers.length === 0) return null;
       return {
         ...base,
         type,
         productIds,
+        collectionIds,
         tiers,
         badge: text(input.badge, LIMITS.badge),
         timerMinutes: whole(input.timerMinutes, 0, LIMITS.timerMinutes) ?? 0,
@@ -501,15 +526,17 @@ export function cleanOffer(input: unknown): Offer | null {
     }
     case "bogo": {
       const buyProductIds = cleanProductIds(input.buyProductIds);
+      const buyCollectionIds = cleanCollectionIds(input.buyCollectionIds);
       const getProductIds = cleanProductIds(input.getProductIds);
       const buyQuantity = whole(input.buyQuantity, 1, LIMITS.itemQuantity);
       const getQuantity = whole(input.getQuantity, 1, LIMITS.itemQuantity);
       const reward = cleanReward(input.reward);
-      if (buyProductIds.length === 0 || buyQuantity === null || getQuantity === null || reward === null) return null;
+      if ((buyProductIds.length === 0 && buyCollectionIds.length === 0) || buyQuantity === null || getQuantity === null || reward === null) return null;
       return {
         ...base,
         type,
         buyProductIds,
+        buyCollectionIds,
         buyQuantity,
         getProductIds,
         getQuantity,
@@ -597,7 +624,7 @@ export function offerProblems(input: unknown): string[] {
 
   switch (input.type) {
     case "quantity":
-      if (cleanProductIds(input.productIds).length === 0) problems.push("Choose at least one product.");
+      if (cleanProductIds(input.productIds).length === 0 && cleanCollectionIds(input.collectionIds).length === 0) problems.push("Choose at least one product or collection.");
       if (cleanTiers(input.tiers).length === 0) problems.push("Add at least one tier: a quantity of 2 or more, and a discount.");
       break;
     case "bundle":
@@ -605,7 +632,7 @@ export function offerProblems(input: unknown): string[] {
       discount(input.kind, input.value, "the bundle");
       break;
     case "bogo": {
-      if (cleanProductIds(input.buyProductIds).length === 0) problems.push("Choose the product shoppers buy.");
+      if (cleanProductIds(input.buyProductIds).length === 0 && cleanCollectionIds(input.buyCollectionIds).length === 0) problems.push("Choose the products or collections shoppers buy.");
       if (whole(input.buyQuantity, 1, LIMITS.itemQuantity) === null) problems.push("Enter how many shoppers buy (1 to 10).");
       if (whole(input.getQuantity, 1, LIMITS.itemQuantity) === null) problems.push("Enter how many shoppers get (1 to 10).");
       if (cleanReward(input.reward) === null) problems.push("Enter a valid reward for the items shoppers get.");

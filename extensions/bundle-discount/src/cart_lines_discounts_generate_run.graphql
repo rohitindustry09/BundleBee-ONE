@@ -1,4 +1,4 @@
-query CartInput {
+query CartInput($collectionIds: [ID!] = []) {
   presentmentCurrencyRate
   localization {
     country {
@@ -22,6 +22,10 @@ query CartInput {
         ... on ProductVariant {
           product {
             id
+            inCollections(ids: $collectionIds) {
+              collectionId
+              isMember
+            }
           }
         }
       }

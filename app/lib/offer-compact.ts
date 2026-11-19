@@ -14,6 +14,7 @@ export const SHARD_BYTES = 9000;
 export const MAX_SHARDS = 4;
 
 const PRODUCT_PREFIX = "gid://shopify/Product/";
+const COLLECTION_PREFIX = "gid://shopify/Collection/";
 
 const TYPE_CODE: Record<OfferType, string> = {
   quantity: "q",
@@ -34,6 +35,8 @@ type Packed = Record<string, unknown>;
 const short = (gid: string): string => (gid.startsWith(PRODUCT_PREFIX) ? gid.slice(PRODUCT_PREFIX.length) : gid);
 const long = (id: unknown): string => `${PRODUCT_PREFIX}${String(id)}`;
 const shorts = (ids: readonly string[]): string[] => ids.map(short);
+const shortCollections = (ids: readonly string[]): string[] => ids.map((gid) => (gid.startsWith(COLLECTION_PREFIX) ? gid.slice(COLLECTION_PREFIX.length) : gid));
+const longCollections = (ids: unknown): string[] => (Array.isArray(ids) ? ids.map((id) => `${COLLECTION_PREFIX}${String(id)}`) : []);
 const longs = (ids: unknown): string[] => (Array.isArray(ids) ? ids.map(long) : []);
 const reward = (r: { kind: string; value: number }): unknown[] => [KIND_CODE[r.kind], r.value];
 const unreward = (r: unknown): { kind: string | undefined; value: unknown } => {
@@ -60,6 +63,7 @@ export function packOffer(offer: Offer): Packed {
   switch (offer.type) {
     case "quantity":
       out.r = shorts(offer.productIds);
+      if (offer.collectionIds.length) out.rc = shortCollections(offer.collectionIds);
       out.a = offer.tiers.map((tier) => [tier.quantity, KIND_CODE[tier.kind], tier.value]);
       break;
     case "bundle":
@@ -70,6 +74,7 @@ export function packOffer(offer: Offer): Packed {
       break;
     case "bogo":
       out.bp = shorts(offer.buyProductIds);
+      if (offer.buyCollectionIds.length) out.bc = shortCollections(offer.buyCollectionIds);
       out.bq = offer.buyQuantity;
       if (offer.getProductIds.length) out.gp = shorts(offer.getProductIds);
       out.gq = offer.getQuantity;
@@ -126,6 +131,7 @@ export function unpackOffer(packed: unknown): Offer | null {
   switch (type) {
     case "quantity":
       input.productIds = longs(p.r);
+      input.collectionIds = longCollections(p.rc);
       input.tiers = (Array.isArray(p.a) ? p.a : []).map((tier: unknown) => {
         const [quantity, kind, value] = Array.isArray(tier) ? tier : [];
         return { quantity, kind: CODE_KIND[String(kind)], value };
@@ -142,6 +148,7 @@ export function unpackOffer(packed: unknown): Offer | null {
       break;
     case "bogo":
       input.buyProductIds = longs(p.bp);
+      input.buyCollectionIds = longCollections(p.bc);
       input.buyQuantity = p.bq;
       input.getProductIds = longs(p.gp);
       input.getQuantity = p.gq;

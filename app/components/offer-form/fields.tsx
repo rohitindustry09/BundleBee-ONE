@@ -83,16 +83,20 @@ interface CollectionsFieldProps {
   api: FormApi;
   ids: string[];
   onIds: (ids: string[]) => void;
+  /** The most collections that can be chosen. */
+  max?: number;
+  heading?: string;
+  help?: string;
 }
 
 /** Chosen collections as cards, and the button that opens Shopify's collection picker. */
-export function CollectionsField({ api, ids, onIds }: CollectionsFieldProps) {
+export function CollectionsField({ api, ids, onIds, max = 100, heading = "Collections", help }: CollectionsFieldProps) {
   const shopify = useAppBridge();
 
   const choose = async () => {
     const selection = (await shopify.resourcePicker({
       type: "collection",
-      multiple: 100,
+      multiple: max,
       action: "select",
       selectionIds: ids.map((id) => ({ id })),
     })) as { id: string; title: string; image?: { originalSrc?: string } | null }[] | undefined;
@@ -103,7 +107,8 @@ export function CollectionsField({ api, ids, onIds }: CollectionsFieldProps) {
 
   return (
     <s-stack gap="small-200">
-      <s-text type="strong">Collections ({ids.length})</s-text>
+      <s-text type="strong">{heading} ({ids.length})</s-text>
+      {help && <s-text color="subdued">{help}</s-text>}
       {ids.map((id) => (
         <ProductCard key={id} title={api.products[id]?.title ?? "A collection"} image={api.products[id]?.image}>
           <s-button variant="tertiary" accessibilityLabel={`Remove ${api.products[id]?.title ?? "collection"}`} onClick={() => onIds(ids.filter((item) => item !== id))}>
