@@ -211,10 +211,10 @@ export function designStep(api: FormApi, type: OfferType): WizardStep {
             placeholder="Use the theme setting"
             onInput={(event) => set({ radius: event.currentTarget.value === "" ? null : event.currentTarget.value })}
           />
-          <s-text color="subdued">{custom ? "These colours and corners apply to this offer only." : "Colours and corners follow your Settings page until you change them here."}</s-text>
+          <s-text color="subdued">{custom ? "These colours and corners apply to this offer only." : "Colours and corners follow your theme's BundleBee settings until you change them here."}</s-text>
           {custom && (
             <s-stack direction="inline">
-              <s-button onClick={() => set({ accent: "", soft: "", radius: null })}>Use the shared colours</s-button>
+              <s-button onClick={() => set({ accent: "", soft: "", radius: null })}>Use the theme settings</s-button>
             </s-stack>
           )}
         </Group>

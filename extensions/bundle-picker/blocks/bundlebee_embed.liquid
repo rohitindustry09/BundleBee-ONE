@@ -14,7 +14,6 @@
 {%- liquid
   assign offers = app.metafields.bundlebee.offers.value
   assign products = app.metafields.bundlebee.products.value
-  assign brand = app.metafields.bundlebee.settings.value
   assign has_gift = false
   if offers.offers
     for candidate in offers.offers
@@ -56,9 +55,9 @@
   <style>
     html .bundlebee-offer,
     html .bundlebee-fbt {
-      --bb-primary: {{ brand.accent | default: block.settings.accent }};
-      --bb-soft: {{ brand.soft | default: block.settings.soft }};
-      --bb-radius: {{ brand.radius | default: block.settings.radius }}px;
+      --bb-primary: {{ block.settings.accent }};
+      --bb-soft: {{ block.settings.soft }};
+      --bb-radius: {{ block.settings.radius }}px;
     }
   </style>
 {%- endif -%}
