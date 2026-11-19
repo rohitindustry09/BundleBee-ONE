@@ -74,7 +74,7 @@ function TemplateCard({ template, index }: { template: OfferTemplate; index: num
         <div className="bx-tpl-tags">
           <span className="bx-type-pill" data-type={template.type}>
             <span className="bx-type-ico">
-              <Icon name={DEFAULT_ICON[template.type]} size={14} />
+              <Icon name={DEFAULT_ICON[template.type]} size={11} />
             </span>
             {TYPE_LABEL[template.type]}
           </span>

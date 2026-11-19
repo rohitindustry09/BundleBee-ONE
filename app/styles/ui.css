@@ -1105,20 +1105,20 @@ body {
 .bx-tpl-tags { position: absolute; top: 0; left: 50%; z-index: 2; display: flex; justify-content: center; align-items: center; gap: 8px; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap; }
 .bx-tpl-tags > * { pointer-events: auto; }
 .bx-type-pill {
-  --pill-ink: #4338ca; --pill-from: #f4f5ff; --pill-to: #dfe5ff;
-  display: inline-flex; align-items: center; gap: 9px;
-  padding: 5px 18px 5px 5px; border-radius: 999px;
-  border: 1.5px solid color-mix(in srgb, var(--pill-ink) 32%, transparent);
-  background: linear-gradient(120deg, #fff 0%, var(--pill-from) 55%, var(--pill-to) 100%);
-  box-shadow: 0 0 0 5px #fff, 0 6px 14px -4px color-mix(in srgb, var(--pill-ink) 35%, transparent);
-  color: var(--pill-ink); font-size: 13.5px; font-weight: 650; letter-spacing: 0.01em; line-height: 1.2; white-space: nowrap;
+  --pill-ink: #4338ca; --pill-from: #f1f2ff; --pill-to: #dbe2ff;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 3px 13px 3px 3px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--pill-ink) 30%, transparent);
+  background: linear-gradient(120deg, var(--pill-from), var(--pill-to));
+  box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--pill-ink) 35%, transparent);
+  color: var(--pill-ink); font-size: 12px; font-weight: 650; letter-spacing: 0.01em; line-height: 1.2; white-space: nowrap;
 }
 .bx-type-ico {
-  display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%;
   background: linear-gradient(145deg, color-mix(in srgb, var(--pill-ink) 78%, #fff), var(--pill-ink));
-  color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  color: #fff;
 }
-.bx-type-pill svg { flex: none; width: 15px; height: 15px; }
+.bx-type-pill svg { flex: none; width: 11px; height: 11px; }
 .bx-type-pill[data-type="bogo"] { --pill-ink: #6d28d9; --pill-from: #f7f4ff; --pill-to: #e7defe; }
 .bx-type-pill[data-type="bundle"] { --pill-ink: #047857; --pill-from: #effdf6; --pill-to: #c9f4de; }
 .bx-type-pill[data-type="mix_match"] { --pill-ink: #b45309; --pill-from: #fffbec; --pill-to: #fde9b0; }
