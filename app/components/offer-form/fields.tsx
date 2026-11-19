@@ -1,9 +1,14 @@
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { useAppBridge } from "@shopify/app-bridge-react";
 import { SCheckbox } from "../ui/controls";
 import { ProductCard } from "../wizard/ProductCard";
 import { asText, pickedFromPicker } from "../../lib/offer-form";
-import type { OfferInput, PickedProduct, PickerProduct } from "../../lib/offer-form";
+import type {
+  OfferInput,
+  PickedProduct,
+  PickerProduct,
+} from "../../lib/offer-form";
 
 /** What every step of the form can read and change. */
 export interface FormApi {
@@ -15,7 +20,8 @@ export interface FormApi {
   remember: (picked: PickedProduct[]) => void;
 }
 
-const titleOf = (api: FormApi, id: string) => api.products[id]?.title ?? "A product";
+const titleOf = (api: FormApi, id: string) =>
+  api.products[id]?.title ?? "A product";
 
 interface ProductsFieldProps {
   api: FormApi;
@@ -34,8 +40,44 @@ interface ProductsFieldProps {
   disabledText?: string;
 }
 
+/** Shows up to three cards; with more, the list scrolls and the next one fades in at the foot. */
+function ScrollList({
+  count,
+  children,
+}: {
+  count: number;
+  children: ReactNode;
+}) {
+  const [atEnd, setAtEnd] = useState(false);
+  if (count <= 3) return <>{children}</>;
+  return (
+    <div
+      className="bx-plist"
+      data-end={atEnd || undefined}
+      onScroll={(event) => {
+        const list = event.currentTarget;
+        setAtEnd(list.scrollTop + list.clientHeight >= list.scrollHeight - 2);
+      }}
+    >
+      <div className="bx-plist-inner">{children}</div>
+    </div>
+  );
+}
+
 /** A chosen set of products as cards with pictures, and the button that opens Shopify's product picker. */
-export function ProductsField({ api, heading, help, ids, onIds, multiple = true, max = 100, extra, note, disabled, disabledText }: ProductsFieldProps) {
+export function ProductsField({
+  api,
+  heading,
+  help,
+  ids,
+  onIds,
+  multiple = true,
+  max = 100,
+  extra,
+  note,
+  disabled,
+  disabledText,
+}: ProductsFieldProps) {
   const shopify = useAppBridge();
 
   const choose = async () => {
@@ -59,21 +101,40 @@ export function ProductsField({ api, heading, help, ids, onIds, multiple = true,
         {multiple ? ` (${ids.length})` : ""}
       </s-text>
       {help && <s-text color="subdued">{help}</s-text>}
-      {ids.map((id) => (
-        <ProductCard key={id} title={titleOf(api, id)} image={api.products[id]?.image} note={note?.(id)}>
-          {extra?.(id)}
-          {multiple && (
-            <s-button variant="tertiary" accessibilityLabel={`Remove ${titleOf(api, id)}`} onClick={() => onIds(ids.filter((item) => item !== id))}>
-              Remove
-            </s-button>
-          )}
-        </ProductCard>
-      ))}
+      <ScrollList count={ids.length}>
+        {ids.map((id) => (
+          <ProductCard
+            key={id}
+            title={titleOf(api, id)}
+            image={api.products[id]?.image}
+            note={note?.(id)}
+          >
+            {extra?.(id)}
+            {multiple && (
+              <s-button
+                variant="tertiary"
+                accessibilityLabel={`Remove ${titleOf(api, id)}`}
+                onClick={() => onIds(ids.filter((item) => item !== id))}
+              >
+                Remove
+              </s-button>
+            )}
+          </ProductCard>
+        ))}
+      </ScrollList>
       <s-stack direction="inline" gap="base" alignItems="center">
         <s-button disabled={disabled} onClick={choose}>
-          {ids.length > 0 ? (multiple ? "Change products" : "Change product") : multiple ? "Add products" : "Choose product"}
+          {ids.length > 0
+            ? multiple
+              ? "Change products"
+              : "Change product"
+            : multiple
+              ? "Add products"
+              : "Choose product"}
         </s-button>
-        {disabled && disabledText && <s-text color="subdued">{disabledText}</s-text>}
+        {disabled && disabledText && (
+          <s-text color="subdued">{disabledText}</s-text>
+        )}
       </s-stack>
     </s-stack>
   );
@@ -90,7 +151,14 @@ interface CollectionsFieldProps {
 }
 
 /** Chosen collections as cards, and the button that opens Shopify's collection picker. */
-export function CollectionsField({ api, ids, onIds, max = 100, heading = "Collections", help }: CollectionsFieldProps) {
+export function CollectionsField({
+  api,
+  ids,
+  onIds,
+  max = 100,
+  heading = "Collections",
+  help,
+}: CollectionsFieldProps) {
   const shopify = useAppBridge();
 
   const choose = async () => {
@@ -99,25 +167,47 @@ export function CollectionsField({ api, ids, onIds, max = 100, heading = "Collec
       multiple: max,
       action: "select",
       selectionIds: ids.map((id) => ({ id })),
-    })) as { id: string; title: string; image?: { originalSrc?: string } | null }[] | undefined;
+    })) as
+      | { id: string; title: string; image?: { originalSrc?: string } | null }[]
+      | undefined;
     if (!selection) return;
-    api.remember(selection.map((item) => ({ id: item.id, title: item.title, image: item.image?.originalSrc ?? "" })));
+    api.remember(
+      selection.map((item) => ({
+        id: item.id,
+        title: item.title,
+        image: item.image?.originalSrc ?? "",
+      })),
+    );
     onIds(selection.map((item) => item.id));
   };
 
   return (
     <s-stack gap="small-200">
-      <s-text type="strong">{heading} ({ids.length})</s-text>
+      <s-text type="strong">
+        {heading} ({ids.length})
+      </s-text>
       {help && <s-text color="subdued">{help}</s-text>}
-      {ids.map((id) => (
-        <ProductCard key={id} title={api.products[id]?.title ?? "A collection"} image={api.products[id]?.image}>
-          <s-button variant="tertiary" accessibilityLabel={`Remove ${api.products[id]?.title ?? "collection"}`} onClick={() => onIds(ids.filter((item) => item !== id))}>
-            Remove
-          </s-button>
-        </ProductCard>
-      ))}
+      <ScrollList count={ids.length}>
+        {ids.map((id) => (
+          <ProductCard
+            key={id}
+            title={api.products[id]?.title ?? "A collection"}
+            image={api.products[id]?.image}
+          >
+            <s-button
+              variant="tertiary"
+              accessibilityLabel={`Remove ${api.products[id]?.title ?? "collection"}`}
+              onClick={() => onIds(ids.filter((item) => item !== id))}
+            >
+              Remove
+            </s-button>
+          </ProductCard>
+        ))}
+      </ScrollList>
       <s-stack direction="inline">
-        <s-button onClick={choose}>{ids.length > 0 ? "Change collections" : "Choose collections"}</s-button>
+        <s-button onClick={choose}>
+          {ids.length > 0 ? "Change collections" : "Choose collections"}
+        </s-button>
       </s-stack>
     </s-stack>
   );
@@ -142,21 +232,44 @@ interface DiscountFieldsProps {
 }
 
 /** A discount type and its number, with the number's label following the type. */
-export function DiscountFields({ kind, value, kinds, unit, onKind, onValue }: DiscountFieldsProps) {
+export function DiscountFields({
+  kind,
+  value,
+  kinds,
+  unit,
+  onKind,
+  onValue,
+}: DiscountFieldsProps) {
   const label = (item: string) =>
-    item === "amount" ? `Amount off each ${unit}` : item === "fixed_price" ? `Fixed price for each ${unit}` : (KIND_LABEL[item] ?? item);
-  const valueLabel = kind === "percent" ? "Percent" : kind === "amount" ? "Amount off" : "Price";
+    item === "amount"
+      ? `Amount off each ${unit}`
+      : item === "fixed_price"
+        ? `Fixed price for each ${unit}`
+        : (KIND_LABEL[item] ?? item);
+  const valueLabel =
+    kind === "percent" ? "Percent" : kind === "amount" ? "Amount off" : "Price";
   const hasValue = kind !== "none" && kind !== "free";
   return (
     <s-grid gridTemplateColumns={hasValue ? "1fr 1fr" : "1fr"} gap="base">
-      <s-select label="Discount type" value={kind} onChange={(event) => onKind(event.currentTarget.value)}>
+      <s-select
+        label="Discount type"
+        value={kind}
+        onChange={(event) => onKind(event.currentTarget.value)}
+      >
         {kinds.map((item) => (
           <s-option key={item} value={item}>
             {label(item)}
           </s-option>
         ))}
       </s-select>
-      {hasValue && <s-number-field label={valueLabel} min={0} value={asText(value)} onInput={(event) => onValue(event.currentTarget.value)} />}
+      {hasValue && (
+        <s-number-field
+          label={valueLabel}
+          min={0}
+          value={asText(value)}
+          onInput={(event) => onValue(event.currentTarget.value)}
+        />
+      )}
     </s-grid>
   );
 }
@@ -178,7 +291,10 @@ export function NameField({ api }: { api: FormApi }) {
 export function OnSwitch({ api, block }: { api: FormApi; block: string }) {
   return (
     <s-stack gap="small-200">
-      <SCheckbox checked={api.input.enabled !== false} onChange={(next) => api.set({ enabled: next })}>
+      <SCheckbox
+        checked={api.input.enabled !== false}
+        onChange={(next) => api.set({ enabled: next })}
+      >
         Offer is on
       </SCheckbox>
       <s-text color="subdued">{block}</s-text>

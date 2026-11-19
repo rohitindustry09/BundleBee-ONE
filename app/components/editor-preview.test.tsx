@@ -20,11 +20,13 @@ const PRODUCTS = {
   [P(1)]: { id: P(1), title: "Everyday Tee", image: "" },
   [P(2)]: { id: P(2), title: "Classic Hoodie", image: "" },
   [P(3)]: { id: P(3), title: "Canvas Tote", image: "" },
+  [P(4)]: { id: P(4), title: "Wool Beanie", image: "" },
+  [P(5)]: { id: P(5), title: "Leather Belt", image: "" },
 };
 
 const STATES: Record<string, { type: OfferType; overrides: Record<string, unknown> }> = {
   quantity: { type: "quantity", overrides: { title: "Buy more, save more", productIds: [P(1), P(2)] } },
-  bogo: { type: "bogo", overrides: { title: "Buy 1, get 1 free", buyProductIds: [P(1)] } },
+  bogo: { type: "bogo", overrides: { title: "Buy 1, get 1 free", buyProductIds: [P(1), P(2), P(3), P(4), P(5)] } },
   gift: { type: "gift", overrides: { title: "Free gift", giftProductId: P(3) } },
 };
 
