@@ -25,16 +25,27 @@ function AppFrame() {
   const target = navigation.state === "loading" ? navigation.location?.pathname : undefined;
   const moving = target !== undefined && target !== location.pathname;
 
-  // A quick move keeps the current page, dimmed; the loading screen only appears when the next page is slow.
+  // A quick move shows nothing extra but Shopify's thin loading bar; only a slow page gets a loading screen.
   const [slow, setSlow] = useState(false);
+  // The page that arrives after a loading screen appears at once: it should not play its entrance on top of the one already shown.
+  const [arrived, setArrived] = useState(false);
   useEffect(() => {
     if (!moving) {
       setSlow(false);
       return;
     }
-    const timer = window.setTimeout(() => setSlow(true), 160);
+    const timer = window.setTimeout(() => {
+      setSlow(true);
+      setArrived(true);
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    }, 200);
     return () => window.clearTimeout(timer);
   }, [moving]);
+  useEffect(() => {
+    if (!arrived || moving) return;
+    const timer = window.setTimeout(() => setArrived(false), 900);
+    return () => window.clearTimeout(timer);
+  }, [arrived, moving]);
 
   // Shopify's own thin loading bar at the top, alongside.
   useEffect(() => {
@@ -45,7 +56,7 @@ function AppFrame() {
   return (
     <div className="bx">
       <ToastProvider>
-        <div className="bx-view" data-leaving={moving || undefined}>
+        <div className="bx-view" data-instant={arrived || undefined}>
           {slow && moving && target ? skeletonFor(target) : <Outlet />}
         </div>
       </ToastProvider>

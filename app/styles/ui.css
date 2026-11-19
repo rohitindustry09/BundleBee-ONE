@@ -1261,16 +1261,24 @@ body { background: #f3efe7; }
 .bx-type-pill { border-color: var(--glass-line); background: rgba(255, 255, 255, 0.78); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: var(--accent-ink); box-shadow: 0 6px 16px -10px rgba(90, 70, 40, 0.5); }
 .bx-type-ico { border: 0; background: var(--accent); color: #18181d; }
 
-/* ---- loading screens ---- */
-.bx-skel {
-  border-radius: 8px;
-  background: linear-gradient(100deg, rgba(24, 24, 29, 0.06) 20%, rgba(255, 255, 255, 0.75) 45%, rgba(24, 24, 29, 0.06) 70%);
-  background-size: 220% 100%;
-  animation: bx-shimmer 1.3s ease-in-out infinite;
+/* ---- loading screens: only compositor-friendly motion (transform and opacity), no blur while loading ---- */
+.bx-skel { position: relative; overflow: hidden; background: rgba(24, 24, 29, 0.07); animation: none; }
+.bx-skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 15%, rgba(255, 255, 255, 0.8) 50%, transparent 85%);
+  transform: translate3d(-100%, 0, 0);
+  animation: bx-sweep 1.4s ease-in-out infinite;
+  will-change: transform;
 }
-.bx-skeleton { animation: bx-fade-in 0.25s ease both; }
-.bx-skeleton .bx-card, .bx-skeleton .bx-offer, .bx-skeleton .bx-step { animation: none; }
-.bx-view { transition: opacity 0.2s ease; }
-.bx-view[data-leaving] { opacity: 0.55; pointer-events: none; }
+@keyframes bx-sweep { to { transform: translate3d(100%, 0, 0); } }
+.bx-skeleton { animation: bx-fade-in 0.28s ease both; }
+.bx-skeleton .bx-card, .bx-skeleton .bx-hero-facts, .bx-skeleton .bx-seg { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255, 255, 255, 0.72); animation: none; }
+.bx-skeleton .bx-offer, .bx-skeleton .bx-step { animation: none; }
 @keyframes bx-fade-in { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .bx-skel { animation: none; } .bx-skeleton { animation: none; } }
+.bx-view[data-instant] .bx-page, .bx-view[data-instant] .bx-card, .bx-view[data-instant] .bx-offer, .bx-view[data-instant] .bx-step { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .bx-skel::after { animation: none; display: none; } .bx-skeleton { animation: none; } }
+
+/* lighter glass: a smaller blur is much cheaper to draw while scrolling and moving between pages */
+.bx-card, .bx-hero-facts, .bx-seg { -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); }
