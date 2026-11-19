@@ -76,7 +76,8 @@ function Sample() {
             ))}
           </ol>
         </Card>
-        <Card index={2}>
+        <div className="bx-bento">
+        <Card index={2} className="bx-span-7">
           <div className="bx-spread" style={{ marginBottom: 14 }}>
             <h2>Your offers</h2>
             <Button variant="ghost" small>
@@ -96,7 +97,7 @@ function Sample() {
             ))}
           </div>
         </Card>
-        <Card index={3}>
+        <Card index={3} className="bx-span-5">
           <h2>Setup</h2>
           <p className="bx-muted" style={{ margin: "0 0 14px" }}>
             2 of 4 steps done
@@ -119,6 +120,7 @@ function Sample() {
             ))}
           </ol>
         </Card>
+        </div>
         <Card>
           <Empty icon="percent" title="Create your first offer" action={<Button variant="primary">Browse templates</Button>}>
             Start from a template.
@@ -144,7 +146,7 @@ describe("the app's own look", () => {
       const css = readFileSync(resolve(__dirname, "../../styles/ui.css"), "utf8");
       const gift = readFileSync(resolve(__dirname, "../../../extensions/bundle-picker/assets/bundle-picker.css"), "utf8");
       mkdirSync(resolve(__dirname, "../../../.preview"), { recursive: true });
-      writeFileSync(resolve(__dirname, "../../../.preview/app.html"), `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>App preview</title><script src="https://cdn.shopify.com/shopifycloud/polaris.js"></script><link rel="stylesheet" href="https://cdn.shopify.com/static/fonts/inter/v4/styles.css"><style>${css}</style><style>${gift}</style></head><body>${html}</body></html>`);
+      writeFileSync(resolve(__dirname, "../../../.preview/app.html"), `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>App preview</title><script src="https://cdn.shopify.com/shopifycloud/polaris.js"></script><link rel="stylesheet" href="https://cdn.shopify.com/static/fonts/inter/v4/styles.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"><style>${css}</style><style>${gift}</style></head><body>${html}</body></html>`);
     }
   });
 });

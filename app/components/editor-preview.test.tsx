@@ -46,7 +46,7 @@ describe("the offer editor's layout", () => {
         mkdirSync(resolve(__dirname, "../../.preview"), { recursive: true });
         writeFileSync(
           resolve(__dirname, `../../.preview/editor-${name}.html`),
-          `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Editor preview</title><script src="https://cdn.shopify.com/shopifycloud/polaris.js"></script><link rel="stylesheet" href="https://cdn.shopify.com/static/fonts/inter/v4/styles.css"><style>${css}</style><style>${storefront}</style></head><body>${html}</body></html>`,
+          `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Editor preview</title><script src="https://cdn.shopify.com/shopifycloud/polaris.js"></script><link rel="stylesheet" href="https://cdn.shopify.com/static/fonts/inter/v4/styles.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"><style>${css}</style><style>${storefront}</style></head><body>${html}</body></html>`,
         );
       }
     }

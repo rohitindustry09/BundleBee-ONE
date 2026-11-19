@@ -300,8 +300,9 @@ export default function Dashboard() {
 
       {data.storeDiscounts.length > 0 && <StoreDiscounts discounts={data.storeDiscounts} />}
 
+      <div className="bx-bento">
       {data.recent.length > 0 && (
-        <Card index={1}>
+        <Card index={1} className={allDone ? "bx-span-12" : "bx-span-7"}>
           <div className="bx-spread" style={{ marginBottom: 14 }}>
             <h2>Your offers</h2>
             <Button variant="ghost" small to="/app/offers">
@@ -326,7 +327,7 @@ export default function Dashboard() {
       )}
 
       {!allDone && (
-        <Card index={2}>
+        <Card index={2} className={data.recent.length > 0 ? "bx-span-5" : "bx-span-12"}>
           <h2>Setup</h2>
           <p className="bx-muted" style={{ margin: "0 0 14px" }}>
             {data.progress.done} of {data.progress.total} steps done
@@ -359,6 +360,8 @@ export default function Dashboard() {
           </ol>
         </Card>
       )}
+
+      </div>
 
       {data.plan && (
         <span className="bx-muted">
