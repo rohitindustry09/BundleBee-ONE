@@ -1,0 +1,86 @@
+// The LIVE schema (Postgres, DATABASE_URL). Local development uses ../schema.prisma (SQLite);
+// keep the models in the two files identical. This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Note that some adapters may set a maximum length for the String type by default, please ensure your strings are long
+// enough when changing adapters.
+// See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  id            String    @id
+  shop          String
+  state         String
+  isOnline      Boolean   @default(false)
+  scope         String?
+  expires       DateTime?
+  accessToken   String
+  userId        BigInt?
+  firstName     String?
+  lastName      String?
+  email         String?
+  accountOwner  Boolean   @default(false)
+  locale        String?
+  collaborator  Boolean?  @default(false)
+  emailVerified Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+}
+
+/// One row per store: where its billing stands.
+model BillingShop {
+  shop                   String    @id
+  /// dev_free (development store), pending (waiting for approval), active, or inactive.
+  status                 String    @default("pending")
+  /// The usage line item new charges are recorded against (set when the subscription is approved).
+  subscriptionLineItemId String?
+  /// When the current billing period started: periods follow the subscription, not the calendar.
+  periodStart            DateTime?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+}
+
+/// One row per store per billing period: the running totals the fee depends on.
+model BillingUsage {
+  id             Int      @id @default(autoincrement())
+  shop           String
+  periodKey      String
+  salesCents     Int      @default(0)
+  feeCents       Int      @default(0)
+  freeOrdersUsed Int      @default(0)
+  orders         Int      @default(0)
+  capHit         Boolean  @default(false)
+  updatedAt      DateTime @updatedAt
+
+  @@unique([shop, periodKey])
+}
+
+/// One row per paid order that had bundle items: what it was worth and what was charged.
+model BillingEvent {
+  id            Int      @id @default(autoincrement())
+  shop          String
+  orderId       String
+  periodKey     String
+  bundleCents   Int
+  feeCents      Int
+  free          Boolean  @default(false)
+  /// The Shopify usage record for the fee, when one was made.
+  usageRecordId String?
+  /// Bundle sales per offer, as JSON: {"<offer id>": cents}.
+  byOffer       String   @default("{}")
+  /// What was paid for each bundle line, as JSON: {"<order line id>": cents}. Refunds are matched by it.
+  lines         String   @default("{}")
+  /// How much of the fee has been credited back for refunds so far, in cents.
+  creditedCents Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  @@unique([shop, orderId])
+  @@index([shop, periodKey])
+}
