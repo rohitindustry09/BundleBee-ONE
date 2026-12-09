@@ -1395,29 +1395,82 @@ body { background: #f3efe7; }
   gap: 4px;
 }
 
-.bx-ov-ranges a {
+.bx-ov-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.bx-ov-tabs button,
+.bx-ov-ranges .bx-ov-full {
   padding: 5px 10px;
+  border: 0;
   border-radius: 8px;
+  background: transparent;
+  font: inherit;
   font-size: 13px;
   color: var(--ink-2);
   text-decoration: none;
+  cursor: pointer;
   transition: background-color 0.15s var(--ease), color 0.15s var(--ease);
 }
 
-.bx-ov-ranges a:hover {
+.bx-ov-tabs button:hover {
   background: var(--accent-soft);
 }
 
-.bx-ov-ranges a.is-on {
+.bx-ov-tabs button.is-on {
   background: var(--accent-soft);
   color: var(--accent-ink);
   font-weight: 600;
+}
+
+.bx-ov-tabs button:focus-visible,
+.bx-ov-ranges .bx-ov-full:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .bx-ov-ranges .bx-ov-full {
   margin-left: 8px;
   border: 1px solid var(--line-2);
   font-weight: 600;
+}
+
+/* Placeholders shown while the numbers are on their way. */
+.bx-skel {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--line) 25%, var(--accent-soft) 50%, var(--line) 75%);
+  background-size: 200% 100%;
+  animation: bx-skel 1.2s linear infinite;
+}
+
+.bx-skel--value {
+  width: 62%;
+  height: 28px;
+}
+
+.bx-skel--text {
+  width: 44px;
+  height: 12px;
+}
+
+.bx-skel--spark {
+  width: 100px;
+  height: 14px;
+}
+
+@keyframes bx-skel {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bx-skel {
+    animation: none;
+  }
 }
 
 .bx-ov-grid {

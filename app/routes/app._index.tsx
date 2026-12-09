@@ -6,8 +6,6 @@ import { Badge, Button, Card, ConfirmDialog, Notice, Page, stagger } from "../co
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { OverviewSection } from "../components/OverviewSection";
 import { Icon, IconTile } from "../components/ui/icons";
-import db from "../db.server";
-import { overviewStats, parseRange, rangeStart } from "../lib/overview";
 import { iconOf } from "../lib/offer-icons";
 import { TYPE_LABEL } from "../lib/offer-templates";
 import { PLANS } from "../lib/plans";
@@ -73,22 +71,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     warned: (info ? offerWarnings(offer, info).length > 0 : false) || (overlaps[offer.id]?.length ?? 0) > 0,
   }));
 
-  // The Overview: how the offers are selling over the range in the address (?range=24h|7d|30d|all).
-  const range = parseRange(new URL(request.url).searchParams.get("range"));
-  const since = rangeStart(range, new Date());
-  const orderEvents = await db.billingEvent
-    .findMany({
-      where: { shop: session.shop, ...(since ? { createdAt: { gte: since } } : {}) },
-      select: { createdAt: true, bundleCents: true, orderCents: true },
-      orderBy: { createdAt: "desc" },
-      take: 5000,
-    })
-    .catch(() => []);
-
   const limit = plan ? PLANS[plan].activeOffers : null;
   return {
-    range,
-    overview: overviewStats(orderEvents, range),
     widget: themes === null || embed === null ? ("unknown" as const) : embed === "added" ? ("enabled" as const) : ("disabled" as const),
     discount,
     needAttention,
@@ -265,7 +249,7 @@ export default function Dashboard() {
         </dl>
       </section>
 
-      <OverviewSection stats={data.overview} range={data.range} widget={data.widget} />
+      <OverviewSection widget={data.widget} />
 
       {data.strays > 0 && <StrayDiscounts count={data.strays} />}
       {data.discount.hasErrors && (

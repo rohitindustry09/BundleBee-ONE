@@ -1,7 +1,9 @@
-import { Link } from "react-router";
+import { useEffect, useState } from "react";
+import { useFetcher } from "react-router";
 import { formatUsd } from "../lib/billing-fee";
 import { RANGES } from "../lib/overview";
 import type { Overview, OverviewRange } from "../lib/overview";
+import type { loader as overviewLoader } from "../routes/app.overview";
 import { Badge, Card } from "./ui/ui";
 
 export type WidgetState = "enabled" | "disabled" | "unknown";
@@ -49,9 +51,41 @@ const WIDGET_LABEL: Record<WidgetState, { tone: "ok" | "warn" | "plain"; label: 
   unknown: { tone: "plain", label: "Store widget status unknown" },
 };
 
-/** The Home page's Overview: how the offers are selling, over a range the merchant picks. */
-export function OverviewSection({ stats, range, widget, index = 1 }: { stats: Overview; range: OverviewRange; widget: WidgetState; index?: number }) {
+export type OverviewByRange = Record<OverviewRange, Overview>;
+
+const SKELETON_METRICS = ["Bundle sales", "Average order value", "Orders with bundles", "Share of revenue"];
+
+/**
+ * The Overview itself: the range tabs switch at once because every range is already here, and
+ * while the numbers are still on their way each card shows a placeholder in its place.
+ */
+export function OverviewView({
+  stats,
+  range,
+  onRange,
+  widget,
+  index = 1,
+}: {
+  /** All four ranges, or null while they load. */
+  stats: OverviewByRange | null;
+  range: OverviewRange;
+  onRange: (range: OverviewRange) => void;
+  widget: WidgetState;
+  index?: number;
+}) {
   const widgetLabel = WIDGET_LABEL[widget];
+  const rangeLabel = RANGES.find((item) => item.id === range)?.label;
+  const metrics = stats ? metricsOf(stats[range]) : null;
+
+  // Arrow keys move between the tabs, as in any tab list.
+  const move = (event: React.KeyboardEvent, from: number) => {
+    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const next = RANGES[(from + step + RANGES.length) % RANGES.length];
+    if (next) onRange(next.id);
+  };
+
   return (
     <Card index={index}>
       <div className="bx-ov-head">
@@ -59,29 +93,76 @@ export function OverviewSection({ stats, range, widget, index = 1 }: { stats: Ov
           <h2 style={{ margin: 0 }}>Overview</h2>
           <Badge tone={widgetLabel.tone}>{widgetLabel.label}</Badge>
         </div>
-        <nav className="bx-ov-ranges" aria-label="Time range">
-          {RANGES.map((item) => (
-            <Link key={item.id} to={`?range=${item.id}`} preventScrollReset replace className={item.id === range ? "is-on" : undefined} aria-current={item.id === range ? "true" : undefined}>
-              {item.label}
-            </Link>
-          ))}
-          <Link to="/app/plans" className="bx-ov-full">
-            View full analytics
-          </Link>
-        </nav>
-      </div>
-      <div className="bx-ov-grid">
-        {metricsOf(stats).map((metric) => (
-          <div key={metric.label} className="bx-ov-metric" title={metric.hint}>
-            <span className="bx-ov-label">{metric.label}</span>
-            <strong className="bx-ov-value">{metric.value}</strong>
-            <div className="bx-ov-foot">
-              <span>{RANGES.find((item) => item.id === range)?.label}</span>
-              <Sparkline values={metric.series} />
-            </div>
+        <div className="bx-ov-ranges">
+          <div role="tablist" aria-label="Time range" className="bx-ov-tabs">
+            {RANGES.map((item, position) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={item.id === range}
+                tabIndex={item.id === range ? 0 : -1}
+                className={item.id === range ? "is-on" : undefined}
+                onClick={() => onRange(item.id)}
+                onKeyDown={(event) => move(event, position)}
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
-        ))}
+          <a href="/app/plans" className="bx-ov-full">
+            View full analytics
+          </a>
+        </div>
+      </div>
+      <div className="bx-ov-grid" role="tabpanel" aria-busy={metrics === null}>
+        {metrics
+          ? metrics.map((metric) => (
+              <div key={metric.label} className="bx-ov-metric" title={metric.hint}>
+                <span className="bx-ov-label">{metric.label}</span>
+                <strong className="bx-ov-value">{metric.value}</strong>
+                <div className="bx-ov-foot">
+                  <span>{rangeLabel}</span>
+                  <Sparkline values={metric.series} />
+                </div>
+              </div>
+            ))
+          : SKELETON_METRICS.map((label) => (
+              <div key={label} className="bx-ov-metric" aria-hidden="true">
+                <span className="bx-ov-label">{label}</span>
+                <span className="bx-skel bx-skel--value" />
+                <div className="bx-ov-foot">
+                  <span className="bx-skel bx-skel--text" />
+                  <span className="bx-skel bx-skel--spark" />
+                </div>
+              </div>
+            ))}
       </div>
     </Card>
   );
+}
+
+/** How often the numbers are fetched again while the page is open and visible. */
+const REFRESH_MS = 30_000;
+
+/** The Home page's Overview: fetches the numbers for every range once, then switches between them instantly. */
+export function OverviewSection({ widget, index }: { widget: WidgetState; index?: number }) {
+  const fetcher = useFetcher<typeof overviewLoader>();
+  const [range, setRange] = useState<OverviewRange>("7d");
+  const { load } = fetcher;
+
+  useEffect(() => {
+    load("/app/overview");
+    const refresh = () => {
+      if (document.visibilityState === "visible") load("/app/overview");
+    };
+    const timer = window.setInterval(refresh, REFRESH_MS);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [load]);
+
+  return <OverviewView stats={fetcher.data?.stats ?? null} range={range} onRange={setRange} widget={widget} index={index} />;
 }
