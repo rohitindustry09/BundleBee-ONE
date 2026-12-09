@@ -7,7 +7,6 @@ import { AppProvider } from "@shopify/shopify-app-react-router/react";
 
 import { ToastProvider } from "../components/ui/controls";
 import { skeletonFor } from "../components/ui/skeletons";
-import { PLANS_ENABLED } from "../lib/plans";
 import { authenticate } from "../shopify.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -79,7 +78,7 @@ export default function App() {
         <s-link href="/app">Hive</s-link>
         <s-link href="/app/offers">Offers</s-link>
         <s-link href="/app/templates">Honeycomb</s-link>
-        {PLANS_ENABLED && <s-link href="/app/plans">Plans</s-link>}
+        <s-link href="/app/plans">Plan &amp; results</s-link>
         <s-link href="/app/guide">Help</s-link>
       </s-app-nav>
       <AppFrame />

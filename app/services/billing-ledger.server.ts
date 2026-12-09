@@ -1,0 +1,132 @@
+import db from "../db.server";
+import { addOrder, feeForOrder } from "../lib/billing-fee";
+import type { OrderFee } from "../lib/billing-fee";
+import { periodKeyFor, refundCredit } from "../lib/billing-period";
+import { bundleSales, isUsd } from "../lib/bundle-sales";
+import type { OrderPayload } from "../lib/bundle-sales";
+
+/** Makes a Shopify usage charge for a fee; returns the usage record's id. Given the order id as a key so a retry never charges twice. */
+export type ChargeFn = (shop: string, lineItemId: string, cents: number, description: string, key: string) => Promise<string>;
+/** Credits money back to the store for a refund; returns the credit's id. */
+export type CreditFn = (shop: string, cents: number, description: string) => Promise<string>;
+
+export type OrderResult =
+  | { kind: "recorded"; feeCents: number; bundleCents: number; free: boolean }
+  | { kind: "skipped"; reason: "duplicate" | "not-usd" | "no-bundle-items" | "no-order-id" };
+
+/** The order's global id, the same form a refund's order is turned into, so the two always meet. */
+const orderIdOf = (order: OrderPayload) => order.admin_graphql_api_id ?? (order.id !== undefined ? `gid://shopify/Order/${order.id}` : "");
+
+/** The store's billing row; a store BundleBee has not seen is on the way to a subscription. */
+async function shopRow(shop: string) {
+  return db.billingShop.findUnique({ where: { shop } });
+}
+
+/**
+ * Records a paid order's bundle sales and works out its fee. Safe to run twice for the same order:
+ * the second run finds it and does nothing. The Shopify charge is made before the order is saved,
+ * under a key made from the order, so a failure between the two cannot charge anyone twice.
+ */
+export async function recordOrder(
+  shop: string,
+  order: OrderPayload,
+  charge: ChargeFn,
+  now: Date = new Date(),
+): Promise<OrderResult> {
+  const orderId = orderIdOf(order);
+  if (!orderId) return { kind: "skipped", reason: "no-order-id" };
+  if (!isUsd(order)) return { kind: "skipped", reason: "not-usd" };
+
+  const sales = bundleSales(order);
+  if (sales.cents <= 0) return { kind: "skipped", reason: "no-bundle-items" };
+  if (await db.billingEvent.findUnique({ where: { shop_orderId: { shop, orderId } } })) {
+    return { kind: "skipped", reason: "duplicate" };
+  }
+
+  const billing = await shopRow(shop);
+  const chargeable = billing?.status === "active" && Boolean(billing.subscriptionLineItemId);
+  const periodKey = periodKeyFor(billing?.periodStart ?? null, now);
+  const usage = await db.billingUsage.findUnique({ where: { shop_periodKey: { shop, periodKey } } });
+  const state = { salesCents: usage?.salesCents ?? 0, feeCents: usage?.feeCents ?? 0, orders: usage?.orders ?? 0 };
+
+  // Development stores and stores without an active plan are never charged, and their orders do not use up the free ones.
+  const fee: OrderFee = chargeable ? feeForOrder(state, sales.cents) : { feeCents: 0, free: true, capped: false };
+  let usageRecordId: string | null = null;
+  if (chargeable && fee.feeCents > 0 && billing?.subscriptionLineItemId) {
+    usageRecordId = await charge(shop, billing.subscriptionLineItemId, fee.feeCents, `BundleBee fee for order ${orderId}`, `${shop}:${orderId}`);
+  }
+
+  const next = chargeable ? addOrder(state, sales.cents, fee) : { ...state, salesCents: state.salesCents + sales.cents };
+  await db.$transaction([
+    db.billingEvent.create({
+      data: {
+        shop,
+        orderId,
+        periodKey,
+        bundleCents: sales.cents,
+        feeCents: fee.feeCents,
+        free: fee.free,
+        usageRecordId,
+        byOffer: JSON.stringify(sales.byOffer),
+        lines: JSON.stringify(sales.byLine),
+      },
+    }),
+    db.billingUsage.upsert({
+      where: { shop_periodKey: { shop, periodKey } },
+      create: {
+        shop,
+        periodKey,
+        salesCents: next.salesCents,
+        feeCents: next.feeCents,
+        orders: next.orders,
+        freeOrdersUsed: chargeable && fee.free ? 1 : 0,
+        capHit: fee.capped,
+      },
+      update: {
+        salesCents: next.salesCents,
+        feeCents: next.feeCents,
+        orders: next.orders,
+        freeOrdersUsed: { increment: chargeable && fee.free ? 1 : 0 },
+        capHit: fee.capped ? true : undefined,
+      },
+    }),
+  ]);
+  return { kind: "recorded", feeCents: fee.feeCents, bundleCents: sales.cents, free: fee.free };
+}
+
+export interface RefundPayload {
+  order_id?: number | string;
+  refund_line_items?: { line_item_id?: number | string; subtotal?: number | string }[];
+}
+
+/**
+ * A refund: the fee on the refunded bundle items is credited back to the store, in proportion, and
+ * never twice for the same part. The sheet's rule: refunded or cancelled orders are credited back.
+ */
+export async function recordRefund(shop: string, refund: RefundPayload, credit: CreditFn, options: { orderGid?: string; full?: boolean } = {}): Promise<number> {
+  const { orderGid, full = false } = options;
+  const orderId = orderGid ?? (refund.order_id !== undefined ? `gid://shopify/Order/${refund.order_id}` : "");
+  if (!orderId) return 0;
+  const event = await db.billingEvent.findUnique({ where: { shop_orderId: { shop, orderId } } });
+  if (!event || event.feeCents <= 0) return 0;
+
+  const lines = JSON.parse(event.lines) as Record<string, number>;
+  // A cancelled order is refunded in full.
+  const refundedBundleCents = full ? event.bundleCents : (refund.refund_line_items ?? []).reduce((sum, item) => {
+    const paid = lines[String(item.line_item_id)];
+    if (paid === undefined) return sum;
+    const refunded = Math.round(Number(item.subtotal ?? 0) * 100);
+    return sum + Math.min(paid, Number.isFinite(refunded) ? refunded : 0);
+  }, 0);
+
+  const cents = refundCredit({
+    feeCents: event.feeCents,
+    bundleCents: event.bundleCents,
+    creditedCents: event.creditedCents,
+    refundedBundleCents,
+  });
+  if (cents <= 0) return 0;
+  await credit(shop, cents, `BundleBee fee credited for refund on order ${orderId}`);
+  await db.billingEvent.update({ where: { id: event.id }, data: { creditedCents: { increment: cents } } });
+  return cents;
+}

@@ -1,0 +1,143 @@
+import { beforeEach, describe, expect, test, vi } from "vitest";
+
+interface Event { id: number; shop: string; orderId: string; feeCents: number; bundleCents: number; creditedCents: number; lines: string; [k: string]: unknown }
+interface Usage { shop: string; periodKey: string; salesCents: number; feeCents: number; orders: number; freeOrdersUsed: number; capHit: boolean }
+
+const store = vi.hoisted(() => ({
+  shopRow: null as null | { status: string; subscriptionLineItemId: string | null; periodStart: Date | null },
+  events: [] as Event[],
+  usage: [] as Usage[],
+}));
+
+vi.mock("../db.server", () => {
+  const key = (shop: string, other: string) => `${shop}|${other}`;
+  const db = {
+    billingShop: { findUnique: async () => store.shopRow },
+    billingEvent: {
+      findUnique: async ({ where }: { where: { shop_orderId: { shop: string; orderId: string } } }) =>
+        store.events.find((e) => key(e.shop, e.orderId) === key(where.shop_orderId.shop, where.shop_orderId.orderId)) ?? null,
+      create: async ({ data }: { data: Omit<Event, "id" | "creditedCents"> }) => {
+        const event = { id: store.events.length + 1, creditedCents: 0, ...data } as Event;
+        store.events.push(event);
+        return event;
+      },
+      update: async ({ where, data }: { where: { id: number }; data: { creditedCents: { increment: number } } }) => {
+        const event = store.events.find((e) => e.id === where.id)!;
+        event.creditedCents += data.creditedCents.increment;
+        return event;
+      },
+    },
+    billingUsage: {
+      findUnique: async ({ where }: { where: { shop_periodKey: { shop: string; periodKey: string } } }) =>
+        store.usage.find((u) => u.shop === where.shop_periodKey.shop && u.periodKey === where.shop_periodKey.periodKey) ?? null,
+      upsert: async ({ where, create, update }: { where: { shop_periodKey: { shop: string; periodKey: string } }; create: Usage; update: Partial<Usage> & { freeOrdersUsed: { increment: number } } }) => {
+        const row = store.usage.find((u) => u.shop === where.shop_periodKey.shop && u.periodKey === where.shop_periodKey.periodKey);
+        if (!row) { store.usage.push({ ...create }); return create; }
+        Object.assign(row, { salesCents: update.salesCents, feeCents: update.feeCents, orders: update.orders });
+        row.freeOrdersUsed += update.freeOrdersUsed.increment;
+        if (update.capHit) row.capHit = true;
+        return row;
+      },
+    },
+    $transaction: async (ops: Promise<unknown>[]) => Promise.all(ops),
+  };
+  return { default: db };
+});
+
+import { recordOrder, recordRefund } from "./billing-ledger.server";
+
+const SHOP = "demo.myshopify.com";
+const NOW = new Date("2026-12-09T10:00:00Z");
+const order = (id: number, price: string, quantity = 1) => ({
+  admin_graphql_api_id: `gid://shopify/Order/${id}`,
+  currency: "USD",
+  discount_applications: [{ title: "BundleBee offers" }],
+  line_items: [{ id: id * 10, price, quantity, discount_allocations: [{ amount: "0.00", discount_application_index: 0 }] }],
+});
+const charge = vi.fn(async () => "gid://shopify/AppUsageRecord/1");
+const active = { status: "active", subscriptionLineItemId: "gid://li/1", periodStart: new Date("2026-12-01T00:00:00Z") };
+
+beforeEach(() => {
+  store.shopRow = active;
+  store.events = [];
+  store.usage = [];
+  charge.mockClear();
+});
+
+describe("recordOrder", () => {
+  test("the first ten orders are free and not charged", async () => {
+    for (let i = 1; i <= 10; i += 1) {
+      const result = await recordOrder(SHOP, order(i, "100.00"), charge, NOW);
+      expect(result).toMatchObject({ kind: "recorded", feeCents: 0, free: true });
+    }
+    expect(charge).not.toHaveBeenCalled();
+    expect(store.usage[0]).toMatchObject({ orders: 10, freeOrdersUsed: 10, salesCents: 100_000 });
+  });
+
+  test("the eleventh order is charged 1%, under a key made from the order", async () => {
+    for (let i = 1; i <= 10; i += 1) await recordOrder(SHOP, order(i, "100.00"), charge, NOW);
+    const result = await recordOrder(SHOP, order(11, "200.00"), charge, NOW);
+    expect(result).toMatchObject({ kind: "recorded", feeCents: 200, free: false });
+    expect(charge).toHaveBeenCalledWith(SHOP, "gid://li/1", 200, expect.any(String), `${SHOP}:gid://shopify/Order/11`);
+    expect(store.events.at(-1)?.usageRecordId).toBe("gid://shopify/AppUsageRecord/1");
+  });
+
+  test("the same order twice is counted and charged once", async () => {
+    store.usage.push({ shop: SHOP, periodKey: "2026-12-01+0", salesCents: 0, feeCents: 0, orders: 10, freeOrdersUsed: 10, capHit: false });
+    await recordOrder(SHOP, order(5, "100.00"), charge, NOW);
+    expect(await recordOrder(SHOP, order(5, "100.00"), charge, NOW)).toEqual({ kind: "skipped", reason: "duplicate" });
+    expect(charge).toHaveBeenCalledTimes(1);
+    expect(store.events).toHaveLength(1);
+  });
+
+  test("a development store is never charged and its orders do not use up free ones", async () => {
+    store.shopRow = { status: "dev_free", subscriptionLineItemId: null, periodStart: null };
+    for (let i = 1; i <= 15; i += 1) await recordOrder(SHOP, order(i, "100.00"), charge, NOW);
+    expect(charge).not.toHaveBeenCalled();
+    expect(store.usage[0]).toMatchObject({ orders: 0, freeOrdersUsed: 0, salesCents: 150_000 });
+  });
+
+  test("skips orders in other currencies, without bundle items, or without an id", async () => {
+    expect(await recordOrder(SHOP, { ...order(1, "10.00"), currency: "INR" }, charge, NOW)).toEqual({ kind: "skipped", reason: "not-usd" });
+    expect(await recordOrder(SHOP, { currency: "USD", line_items: [{ price: "5.00", quantity: 1 }], admin_graphql_api_id: "gid://shopify/Order/9" }, charge, NOW)).toEqual({ kind: "skipped", reason: "no-bundle-items" });
+    expect(await recordOrder(SHOP, { currency: "USD" }, charge, NOW)).toEqual({ kind: "skipped", reason: "no-order-id" });
+  });
+
+  test("a failed charge saves nothing, so Shopify's retry charges once", async () => {
+    store.usage.push({ shop: SHOP, periodKey: "2026-12-01+0", salesCents: 0, feeCents: 0, orders: 10, freeOrdersUsed: 10, capHit: false });
+    charge.mockRejectedValueOnce(new Error("boom"));
+    await expect(recordOrder(SHOP, order(7, "100.00"), charge, NOW)).rejects.toThrow("boom");
+    expect(store.events).toHaveLength(0);
+    await recordOrder(SHOP, order(7, "100.00"), charge, NOW);
+    expect(store.events).toHaveLength(1);
+  });
+});
+
+describe("recordRefund", () => {
+  const credit = vi.fn(async () => "gid://shopify/AppCredit/1");
+
+  beforeEach(() => credit.mockClear());
+
+  async function chargedOrder() {
+    store.usage.push({ shop: SHOP, periodKey: "2026-12-01+0", salesCents: 0, feeCents: 0, orders: 10, freeOrdersUsed: 10, capHit: false });
+    await recordOrder(SHOP, order(3, "400.00"), charge, NOW); // fee $4.00
+  }
+
+  test("credits the matching share of the fee, once", async () => {
+    await chargedOrder();
+    const refund = { order_id: 3, refund_line_items: [{ line_item_id: 30, subtotal: "100.00" }] };
+    expect(await recordRefund(SHOP, refund, credit)).toBe(100);
+    expect(await recordRefund(SHOP, refund, credit)).toBe(0);
+    expect(credit).toHaveBeenCalledTimes(1);
+  });
+
+  test("a cancelled order is credited in full", async () => {
+    await chargedOrder();
+    expect(await recordRefund(SHOP, {}, credit, { orderGid: "gid://shopify/Order/3", full: true })).toBe(400);
+  });
+
+  test("a refund of an order with no fee, or an unknown order, credits nothing", async () => {
+    expect(await recordRefund(SHOP, { order_id: 99 }, credit)).toBe(0);
+    expect(credit).not.toHaveBeenCalled();
+  });
+});

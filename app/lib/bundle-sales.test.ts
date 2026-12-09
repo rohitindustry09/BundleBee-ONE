@@ -14,6 +14,15 @@ describe("bundleSales", () => {
     });
     expect(sales.cents).toBe(8000);
     expect(sales.byOffer).toEqual({ other: 8000 });
+    expect(sales.byLine).toEqual({});
+  });
+
+  test("records what was paid per line id", () => {
+    const sales = bundleSales({
+      discount_applications: apps,
+      line_items: [{ id: 77, price: "10.00", quantity: 2, discount_allocations: [{ amount: "4.00", discount_application_index: 0 }] }],
+    });
+    expect(sales.byLine).toEqual({ "77": 1600 });
   });
 
   test("ignores a discount that is not BundleBee's", () => {

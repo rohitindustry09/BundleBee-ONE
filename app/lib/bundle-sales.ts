@@ -14,6 +14,7 @@ interface Money {
 }
 
 interface OrderLine {
+  id?: number | string;
   quantity?: number;
   price?: string;
   price_set?: Money;
@@ -29,6 +30,8 @@ export interface BundleSales {
   cents: number;
   /** The same, split by the offer each line was added for (`_bb`); lines without one are under "other". */
   byOffer: Record<string, number>;
+  /** The same, by order line id: refunds name lines, so credits can be matched. */
+  byLine: Record<string, number>;
 }
 
 const money = (set: Money | undefined, plain: string | undefined) => toCents(set?.shop_money?.amount ?? plain);
@@ -45,6 +48,7 @@ export function bundleSales(order: OrderPayload): BundleSales {
   });
 
   const byOffer: Record<string, number> = {};
+  const byLine: Record<string, number> = {};
   let total = 0;
   for (const line of order.line_items ?? []) {
     const ref = line.properties?.find((property) => property.name === "_bb")?.value || null;
@@ -58,8 +62,9 @@ export function bundleSales(order: OrderPayload): BundleSales {
     total += paid;
     const key = ref ? ref.split("|")[0] ?? "other" : "other";
     byOffer[key] = (byOffer[key] ?? 0) + paid;
+    if (line.id !== undefined) byLine[String(line.id)] = paid;
   }
-  return { cents: total, byOffer };
+  return { cents: total, byOffer, byLine };
 }
 
 /** BundleBee prices in US dollars only; any other store currency is not metered yet. */
