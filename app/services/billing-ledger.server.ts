@@ -130,3 +130,25 @@ export async function recordRefund(shop: string, refund: RefundPayload, credit: 
   await db.billingEvent.update({ where: { id: event.id }, data: { creditedCents: { increment: cents } } });
   return cents;
 }
+
+/** How long order records are kept: long enough for a refund or a billing question, then they go. */
+export const RETENTION_MONTHS = 24;
+
+/** The date before which records are past their retention. */
+export function retentionCutoff(now: Date = new Date()): Date {
+  const cutoff = new Date(now);
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - RETENTION_MONTHS);
+  return cutoff;
+}
+
+/**
+ * Deletes a store's order records and period totals older than the retention period. Runs whenever
+ * one of the store's orders is recorded, so every store that is in use is cleaned as it goes.
+ */
+export async function purgeOldRecords(shop: string, now: Date = new Date()): Promise<void> {
+  const cutoff = retentionCutoff(now);
+  await db.$transaction([
+    db.billingEvent.deleteMany({ where: { shop, createdAt: { lt: cutoff } } }),
+    db.billingUsage.deleteMany({ where: { shop, updatedAt: { lt: cutoff } } }),
+  ]);
+}

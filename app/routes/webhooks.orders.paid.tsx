@@ -1,6 +1,6 @@
 import type { ActionFunctionArgs } from "react-router";
 import type { OrderPayload } from "../lib/bundle-sales";
-import { recordOrder } from "../services/billing-ledger.server";
+import { purgeOldRecords, recordOrder } from "../services/billing-ledger.server";
 import { createUsageCharge } from "../services/billing-shopify.server";
 import { authenticate } from "../shopify.server";
 
@@ -15,5 +15,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   await recordOrder(shop, payload as OrderPayload, (_shop, lineItemId, cents, description, key) =>
     createUsageCharge(admin, lineItemId, cents, description, key),
   );
+  // Records past their retention period are removed as part of normal use; a failure here must not fail the order.
+  await purgeOldRecords(shop).catch((error: unknown) => console.error(`Could not clean old records for ${shop}`, error));
   return new Response();
 };

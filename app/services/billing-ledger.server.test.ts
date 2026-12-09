@@ -44,7 +44,7 @@ vi.mock("../db.server", () => {
   return { default: db };
 });
 
-import { recordOrder, recordRefund } from "./billing-ledger.server";
+import { retentionCutoff, RETENTION_MONTHS, recordOrder, recordRefund } from "./billing-ledger.server";
 
 const SHOP = "demo.myshopify.com";
 const NOW = new Date("2026-12-09T10:00:00Z");
@@ -139,5 +139,12 @@ describe("recordRefund", () => {
   test("a refund of an order with no fee, or an unknown order, credits nothing", async () => {
     expect(await recordRefund(SHOP, { order_id: 99 }, credit)).toBe(0);
     expect(credit).not.toHaveBeenCalled();
+  });
+});
+
+describe("retention", () => {
+  test("keeps records for 24 months", () => {
+    expect(RETENTION_MONTHS).toBe(24);
+    expect(retentionCutoff(new Date("2026-12-09T10:00:00Z")).toISOString().slice(0, 10)).toBe("2024-12-09");
   });
 });
