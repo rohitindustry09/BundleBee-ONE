@@ -5,6 +5,8 @@ export interface OrderPayload {
   id?: number | string;
   admin_graphql_api_id?: string;
   currency?: string;
+  total_price?: string;
+  total_price_set?: Money;
   line_items?: OrderLine[];
   discount_applications?: { title?: string; type?: string }[];
 }
@@ -69,3 +71,6 @@ export function bundleSales(order: OrderPayload): BundleSales {
 
 /** BundleBee prices in US dollars only; any other store currency is not metered yet. */
 export const isUsd = (order: OrderPayload) => (order.currency ?? "USD").toUpperCase() === "USD";
+
+/** What the whole order came to, in cents (shop currency when both are given). */
+export const orderTotalCents = (order: OrderPayload) => money(order.total_price_set, order.total_price);

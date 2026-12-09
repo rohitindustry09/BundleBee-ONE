@@ -1,0 +1,1 @@
+ALTER TABLE "BillingEvent" ADD COLUMN "orderCents" INTEGER NOT NULL DEFAULT 0;

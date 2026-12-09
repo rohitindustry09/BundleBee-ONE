@@ -2,7 +2,7 @@ import db from "../db.server";
 import { addOrder, feeForOrder } from "../lib/billing-fee";
 import type { OrderFee } from "../lib/billing-fee";
 import { periodKeyFor, refundCredit } from "../lib/billing-period";
-import { bundleSales, isUsd } from "../lib/bundle-sales";
+import { bundleSales, isUsd, orderTotalCents } from "../lib/bundle-sales";
 import type { OrderPayload } from "../lib/bundle-sales";
 
 /** Makes a Shopify usage charge for a fee; returns the usage record's id. Given the order id as a key so a retry never charges twice. */
@@ -12,7 +12,7 @@ export type CreditFn = (shop: string, cents: number, description: string) => Pro
 
 export type OrderResult =
   | { kind: "recorded"; feeCents: number; bundleCents: number; free: boolean }
-  | { kind: "skipped"; reason: "duplicate" | "not-usd" | "no-bundle-items" | "no-order-id" };
+  | { kind: "skipped"; reason: "duplicate" | "not-usd" | "no-order-id" };
 
 /** The order's global id, the same form a refund's order is turned into, so the two always meet. */
 const orderIdOf = (order: OrderPayload) => order.admin_graphql_api_id ?? (order.id !== undefined ? `gid://shopify/Order/${order.id}` : "");
@@ -38,9 +38,15 @@ export async function recordOrder(
   if (!isUsd(order)) return { kind: "skipped", reason: "not-usd" };
 
   const sales = bundleSales(order);
-  if (sales.cents <= 0) return { kind: "skipped", reason: "no-bundle-items" };
   if (await db.billingEvent.findUnique({ where: { shop_orderId: { shop, orderId } } })) {
     return { kind: "skipped", reason: "duplicate" };
+  }
+  if (sales.cents <= 0) {
+    // An order with no bundle items is kept only as a total, so the Overview can say what share of orders had bundles.
+    await db.billingEvent.create({
+      data: { shop, orderId, periodKey: periodKeyFor(null, now), bundleCents: 0, orderCents: orderTotalCents(order), feeCents: 0, free: false },
+    });
+    return { kind: "recorded", feeCents: 0, bundleCents: 0, free: false };
   }
 
   const billing = await shopRow(shop);
@@ -64,6 +70,7 @@ export async function recordOrder(
         orderId,
         periodKey,
         bundleCents: sales.cents,
+        orderCents: orderTotalCents(order),
         feeCents: fee.feeCents,
         free: fee.free,
         usageRecordId,

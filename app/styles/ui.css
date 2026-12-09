@@ -1377,3 +1377,86 @@ body { background: #f3efe7; }
 .bx-plist::-webkit-scrollbar-thumb, .bx-preview-scroll::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(24, 24, 29, 0.22); }
 .bx-plist::-webkit-scrollbar-thumb:hover, .bx-preview-scroll::-webkit-scrollbar-thumb:hover { background: rgba(24, 24, 29, 0.45); }
 @supports (-moz-appearance: none) { .bx-plist, .bx-preview-scroll { scrollbar-width: thin; scrollbar-color: rgba(24, 24, 29, 0.28) transparent; } }
+
+/* ---- Home: Overview ---- */
+.bx-ov-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.bx-ov-ranges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.bx-ov-ranges a {
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: background-color 0.15s var(--ease), color 0.15s var(--ease);
+}
+
+.bx-ov-ranges a:hover {
+  background: var(--accent-soft);
+}
+
+.bx-ov-ranges a.is-on {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.bx-ov-ranges .bx-ov-full {
+  margin-left: 8px;
+  border: 1px solid var(--line-2);
+  font-weight: 600;
+}
+
+.bx-ov-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.bx-ov-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.bx-ov-label {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.bx-ov-value {
+  font-size: 26px;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.bx-ov-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.bx-spark {
+  color: var(--accent);
+  flex: none;
+}

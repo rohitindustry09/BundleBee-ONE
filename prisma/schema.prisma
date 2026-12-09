@@ -69,6 +69,8 @@ model BillingEvent {
   orderId       String
   periodKey     String
   bundleCents   Int
+  /// The whole order's total, in cents: only the number, to compare bundle sales with all sales.
+  orderCents    Int      @default(0)
   feeCents      Int
   free          Boolean  @default(false)
   /// The Shopify usage record for the fee, when one was made.

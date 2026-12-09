@@ -97,9 +97,11 @@ describe("recordOrder", () => {
     expect(store.usage[0]).toMatchObject({ orders: 0, freeOrdersUsed: 0, salesCents: 150_000 });
   });
 
-  test("skips orders in other currencies, without bundle items, or without an id", async () => {
+  test("skips other currencies and orders without an id, and keeps only the total of an order with no bundle items", async () => {
     expect(await recordOrder(SHOP, { ...order(1, "10.00"), currency: "INR" }, charge, NOW)).toEqual({ kind: "skipped", reason: "not-usd" });
-    expect(await recordOrder(SHOP, { currency: "USD", line_items: [{ price: "5.00", quantity: 1 }], admin_graphql_api_id: "gid://shopify/Order/9" }, charge, NOW)).toEqual({ kind: "skipped", reason: "no-bundle-items" });
+    expect(await recordOrder(SHOP, { currency: "USD", total_price: "5.00", line_items: [{ price: "5.00", quantity: 1 }], admin_graphql_api_id: "gid://shopify/Order/9" }, charge, NOW)).toMatchObject({ kind: "recorded", bundleCents: 0, feeCents: 0 });
+    expect(store.events.at(-1)).toMatchObject({ orderId: "gid://shopify/Order/9", bundleCents: 0, orderCents: 500 });
+    expect(store.usage).toHaveLength(0);
     expect(await recordOrder(SHOP, { currency: "USD" }, charge, NOW)).toEqual({ kind: "skipped", reason: "no-order-id" });
   });
 

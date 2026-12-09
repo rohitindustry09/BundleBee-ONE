@@ -58,6 +58,7 @@ CREATE TABLE "BillingEvent" (
     "orderId" TEXT NOT NULL,
     "periodKey" TEXT NOT NULL,
     "bundleCents" INTEGER NOT NULL,
+    "orderCents" INTEGER NOT NULL DEFAULT 0,
     "feeCents" INTEGER NOT NULL,
     "free" BOOLEAN NOT NULL DEFAULT false,
     "usageRecordId" TEXT,
