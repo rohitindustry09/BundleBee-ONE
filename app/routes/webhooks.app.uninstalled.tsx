@@ -10,6 +10,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
   // Webhooks can arrive more than once; deleting nothing the second time is fine.
   await db.session.deleteMany({ where: { shop } });
+  // Charges stop with the uninstall; the order history stays until the store's erase request.
+  await db.billingShop.updateMany({ where: { shop }, data: { status: "inactive", subscriptionLineItemId: null } });
 
   return new Response();
 };
