@@ -1513,3 +1513,252 @@ body { background: #f3efe7; }
   color: var(--accent);
   flex: none;
 }
+
+/* ---- Plan & results ---- */
+.bx-pl-head h2 {
+  margin: 0 0 14px;
+  font-size: 20px;
+}
+
+.bx-pl-status {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.bx-pl-status-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.bx-pl-status-text p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.bx-pl-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px auto 6px;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  color: var(--accent-ink);
+  cursor: pointer;
+}
+
+.bx-pl-toggle svg {
+  transition: transform 0.2s var(--ease);
+}
+
+.bx-pl-detail {
+  display: grid;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.bx-pl-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  overflow: hidden;
+  font-size: 14px;
+}
+
+.bx-pl-table th {
+  padding: 10px 14px;
+  background: var(--accent-soft);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--ink-2);
+}
+
+.bx-pl-table td {
+  padding: 11px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.bx-pl-table .is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.bx-pl-table tr.is-on td {
+  background: var(--accent-soft);
+}
+
+.bx-pl-promises {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.bx-pl-promises li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bx-pl-promises svg {
+  color: var(--accent-ink);
+  flex: none;
+}
+
+.bx-pl-foot {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.bx-pl-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.bx-pl-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.bx-pl-tile-label {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.bx-pl-tile-value {
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+.bx-pl-tile-note {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.bx-pl-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.bx-pl-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.3s var(--ease);
+}
+
+.bx-pl-offers {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bx-pl-offer-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+.bx-pl-offer-row em {
+  font-style: normal;
+  color: var(--ink-2);
+}
+
+.bx-pl-estimate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 12px 0 16px;
+}
+
+.bx-pl-input span {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.bx-pl-input div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.bx-pl-input div:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.bx-pl-input i {
+  font-style: normal;
+  color: var(--ink-2);
+}
+
+.bx-pl-input input {
+  width: 140px;
+  padding: 10px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.bx-pl-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--ink-2);
+}
+
+.bx-pl-result strong {
+  font-size: 28px;
+  color: var(--ink);
+}
+
+.bx-pl-result small {
+  flex-basis: 100%;
+  font-size: 12px;
+}
+
+.bx-pl-note {
+  margin: 14px 0 0;
+  font-size: 12px;
+}

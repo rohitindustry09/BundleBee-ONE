@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useFetcher, useLoaderData, useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import { Icon, IconTile } from "../components/ui/icons";
 import { Badge, Button, Card, Notice, Page } from "../components/ui/ui";
 import db from "../db.server";
 import { estimateMonth, formatUsd, FREE_ORDERS, ORDER_CAP_CENTS, PERIOD_CAP_CENTS, RATE_HIGH_BP, RATE_LOW_BP, SLAB_CENTS } from "../lib/billing-fee";
@@ -30,6 +31,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const orders = events.length;
   return {
     status,
+    test: isTestBilling(),
     period: periodSummary(usage),
     ordersThisPeriod: orders,
     bundleSalesThisPeriod: events.reduce((sum, event) => sum + event.bundleCents, 0),
@@ -50,92 +52,209 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   }
 };
 
-const STATUS: Record<BillingStatus, { tone: "ok" | "info" | "warn" | "plain"; label: string }> = {
-  dev_free: { tone: "info", label: "Development store: free" },
-  active: { tone: "ok", label: "Active" },
-  pending: { tone: "warn", label: "Not started" },
-  inactive: { tone: "plain", label: "Cancelled" },
+interface StatusCopy {
+  tone: "ok" | "info" | "warn" | "plain";
+  badge: string;
+  title: string;
+  text: string;
+}
+
+const STATUS: Record<BillingStatus, StatusCopy> = {
+  dev_free: { tone: "info", badge: "Free", title: "Development store", text: "Free while this store is in development. When it launches, choose the plan to keep using the app." },
+  pending: { tone: "warn", badge: "Not started", title: "No plan yet", text: "BundleBee is free to install. Start the Performance plan and you pay only when bundles sell." },
+  active: { tone: "ok", badge: "Active", title: "Performance plan", text: "You pay only when bundles sell. Fees and credits appear on your Shopify invoice." },
+  inactive: { tone: "plain", badge: "Cancelled", title: "Plan cancelled", text: "Nothing is charged. Start the plan again whenever you want offers back on." },
 };
 
 const EXAMPLES = [500, 1000, 2000, 3000, 5000, 7000, 10000, 30000];
 
+const RULES: [string, string][] = [
+  [`Free bundle orders each month`, String(FREE_ORDERS)],
+  [`Fee on bundle sales up to ${formatUsd(SLAB_CENTS)} a month`, `${RATE_LOW_BP / 100}%`],
+  [`Fee on bundle sales above ${formatUsd(SLAB_CENTS)} a month`, `${RATE_HIGH_BP / 100}%`],
+  ["Most you pay for one order", formatUsd(ORDER_CAP_CENTS)],
+  ["Most you pay in a month", formatUsd(PERIOD_CAP_CENTS)],
+];
+
+const PROMISES = ["Only the bundle items count, not the whole cart", "No monthly fee and no trial", "Refunded or cancelled orders are credited back", "Cancel or uninstall and charges stop at once"];
+
+/** The row of the example table the entered sales fall in: the biggest example not above them. */
+const highlightedExample = (dollars: number) => [...EXAMPLES].reverse().find((amount) => amount <= dollars) ?? null;
+
+function Tile({ label, value, note, progress }: { label: string; value: string; note?: string; progress?: number }) {
+  return (
+    <div className="bx-pl-tile">
+      <span className="bx-pl-tile-label">{label}</span>
+      <strong className="bx-pl-tile-value">{value}</strong>
+      {progress !== undefined && (
+        <div className="bx-pl-bar" role="presentation">
+          <i style={{ width: `${Math.round(Math.min(1, Math.max(0, progress)) * 100)}%` }} />
+        </div>
+      )}
+      {note && <span className="bx-pl-tile-note">{note}</span>}
+    </div>
+  );
+}
+
 export default function Plans() {
-  const { status, period, ordersThisPeriod, bundleSalesThisPeriod, offers } = useLoaderData<typeof loader>();
+  const { status, test, period, ordersThisPeriod, bundleSalesThisPeriod, offers } = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
   const [dollars, setDollars] = useState("3000");
-  const estimate = estimateMonth(Math.round((Number.parseFloat(dollars) || 0) * 100));
+  const [open, setOpen] = useState(true);
+  const entered = Math.max(0, Number.parseFloat(dollars) || 0);
+  const estimate = estimateMonth(Math.round(entered * 100));
+  const highlighted = highlightedExample(entered);
 
   useEffect(() => {
     // The approval page belongs to Shopify, so it opens in the top window, not inside the app's frame.
     if (fetcher.data?.url) window.open(fetcher.data.url, "_top");
   }, [fetcher.data]);
 
+  const copy = STATUS[status];
   const free = status === "dev_free";
-  const label = STATUS[status];
 
   return (
     <Page title="Plan & results" subtitle="What BundleBee costs, and what your bundles sold this billing period.">
-      {fetcher.data?.error && <Notice tone="bad" title="The plan could not be started">{fetcher.data.error}</Notice>}
+      {fetcher.data?.error && (
+        <Notice tone="bad" title="The plan could not be started">
+          {fetcher.data.error}
+        </Notice>
+      )}
 
-      <Card>
-        <h2>Performance plan <Badge tone={label.tone}>{label.label}</Badge></h2>
-        <p>
-          No monthly fee and no trial: you pay only when bundles sell. {FREE_ORDERS} bundle orders a month are free, then {RATE_LOW_BP / 100}% of bundle sales up to {formatUsd(SLAB_CENTS)}, and {RATE_HIGH_BP / 100}% above that.
-          Never more than {formatUsd(ORDER_CAP_CENTS)} for one order or {formatUsd(PERIOD_CAP_CENTS)} for a month. Only the bundle items count, not the whole cart. Refunded or cancelled orders are credited back. Development stores are always free.
-        </p>
-        {status === "pending" && (
-          <Button variant="primary" loading={fetcher.state !== "idle"} onClick={() => fetcher.submit({ intent: "subscribe" }, { method: "post" })}>
-            Start the Performance plan
-          </Button>
+      <Card index={0}>
+        <div className="bx-pl-head">
+          <h2>Plan management</h2>
+        </div>
+        <div className="bx-pl-status">
+          <IconTile name="tag" />
+          <div className="bx-pl-status-text">
+            <div className="bx-row" style={{ gap: 8 }}>
+              <strong>{copy.title}</strong>
+              <Badge tone={copy.tone}>{copy.badge}</Badge>
+            </div>
+            <p>{copy.text}</p>
+          </div>
+          {status === "pending" || status === "inactive" ? (
+            <Button variant="primary" loading={fetcher.state !== "idle"} onClick={() => fetcher.submit({ intent: "subscribe" }, { method: "post" })}>
+              Start the Performance plan
+            </Button>
+          ) : null}
+        </div>
+
+        <button type="button" className="bx-pl-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? "Hide pricing details" : "Show pricing details"}
+          <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: open ? "rotate(180deg)" : undefined }}>
+            <path d="M2.5 4.5L6 8l3.5-3.5" />
+          </svg>
+        </button>
+
+        {open && (
+          <div className="bx-pl-detail">
+            <table className="bx-pl-table">
+              <thead>
+                <tr>
+                  <th>How you are charged</th>
+                  <th className="is-num">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                {RULES.map(([rule, value]) => (
+                  <tr key={rule}>
+                    <td>{rule}</td>
+                    <td className="is-num">
+                      <strong>{value}</strong>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <ul className="bx-pl-promises">
+              {PROMISES.map((promise) => (
+                <li key={promise}>
+                  <Icon name="check" size={14} />
+                  {promise}
+                </li>
+              ))}
+              <li>
+                <Icon name="check" size={14} />
+                Development stores are always free
+              </li>
+            </ul>
+          </div>
         )}
-        {free && <p>This is a development store, so nothing is charged. Fees start once the store is on a paid Shopify plan and you start the plan.</p>}
+
+        {(free || test) && <p className="bx-pl-foot">Test charge - you won&apos;t be billed while this store is in development.</p>}
       </Card>
 
-      <Card>
+      <Card index={1}>
         <h2>This billing period</h2>
-        <ul>
-          <li>Bundle sales: <strong>{formatUsd(bundleSalesThisPeriod)}</strong> from {ordersThisPeriod} order{ordersThisPeriod === 1 ? "" : "s"}</li>
-          {!free && <li>Fees so far: <strong>{formatUsd(period.feeCents)}</strong> of {formatUsd(PERIOD_CAP_CENTS)} at most{period.capHit ? " (limit reached: no more fees this period)" : ""}</li>}
-          {!free && <li>Free orders left: <strong>{period.freeLeft}</strong> of {FREE_ORDERS}</li>}
-        </ul>
+        <div className="bx-pl-tiles">
+          <Tile label="Bundle sales" value={formatUsd(bundleSalesThisPeriod)} note={`${ordersThisPeriod} order${ordersThisPeriod === 1 ? "" : "s"} in total`} />
+          {!free && <Tile label="Fees so far" value={formatUsd(period.feeCents)} progress={period.feeCents / PERIOD_CAP_CENTS} note={period.capHit ? "Limit reached: no more fees this period" : `${formatUsd(period.capLeftCents)} left before the ${formatUsd(PERIOD_CAP_CENTS)} limit`} />}
+          {!free && <Tile label="Free orders left" value={`${period.freeLeft} of ${FREE_ORDERS}`} progress={(FREE_ORDERS - period.freeLeft) / FREE_ORDERS} note="Resets each billing period" />}
+        </div>
       </Card>
 
-      <Card>
+      <Card index={2}>
         <h2>Sales by offer</h2>
         {offers.length === 0 ? (
-          <p>No bundle orders yet this period. Sales appear here as soon as a shopper buys an offer.</p>
+          <p className="bx-muted">No bundle orders yet this period. Sales appear here as soon as a shopper buys an offer.</p>
         ) : (
-          <table>
-            <thead><tr><th>Offer</th><th>Bundle sales</th><th>Share</th></tr></thead>
-            <tbody>
-              {offers.map((offer) => (
-                <tr key={offer.id}><td>{offer.title}</td><td>{formatUsd(offer.cents)}</td><td>{Math.round(offer.share * 100)}%</td></tr>
-              ))}
-            </tbody>
-          </table>
+          <ul className="bx-pl-offers">
+            {offers.map((offer) => (
+              <li key={offer.id}>
+                <div className="bx-pl-offer-row">
+                  <span>{offer.title}</span>
+                  <span>
+                    <strong>{formatUsd(offer.cents)}</strong> <em>{Math.round(offer.share * 100)}%</em>
+                  </span>
+                </div>
+                <div className="bx-pl-bar" role="presentation">
+                  <i style={{ width: `${Math.round(offer.share * 100)}%` }} />
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
       </Card>
 
-      <Card>
+      <Card index={3}>
         <h2>Estimate a month</h2>
-        <label>
-          Monthly bundle sales ($){" "}
-          <input type="number" min="0" value={dollars} onChange={(event) => setDollars(event.target.value)} />
-        </label>
-        <p>
-          About <strong>{formatUsd(estimate.final)}</strong> a month{estimate.beforeCap > estimate.final ? ` (${formatUsd(estimate.beforeCap)} before the monthly limit)` : ""}. The free orders and the per-order limit can lower it.
-        </p>
-        <table>
-          <thead><tr><th>Monthly bundle sales</th><th>Monthly bill</th></tr></thead>
+        <div className="bx-pl-estimate">
+          <label className="bx-pl-input">
+            <span>Monthly bundle sales</span>
+            <div>
+              <i aria-hidden="true">$</i>
+              <input type="number" inputMode="decimal" min="0" step="100" value={dollars} onChange={(event) => setDollars(event.target.value)} />
+            </div>
+          </label>
+          <div className="bx-pl-result" aria-live="polite">
+            <span>About</span>
+            <strong>{formatUsd(estimate.final)}</strong>
+            <span>a month</span>
+            {estimate.beforeCap > estimate.final && <small>{formatUsd(estimate.beforeCap)} before the monthly limit</small>}
+          </div>
+        </div>
+        <table className="bx-pl-table">
+          <thead>
+            <tr>
+              <th>Monthly bundle sales</th>
+              <th className="is-num">Monthly bill</th>
+            </tr>
+          </thead>
           <tbody>
             {EXAMPLES.map((amount) => (
-              <tr key={amount}><td>{formatUsd(amount * 100)}</td><td>{formatUsd(estimateMonth(amount * 100).final)}</td></tr>
+              <tr key={amount} className={amount === highlighted ? "is-on" : undefined}>
+                <td>{formatUsd(amount * 100)}</td>
+                <td className="is-num">
+                  <strong>{formatUsd(estimateMonth(amount * 100).final)}</strong>
+                </td>
+              </tr>
             ))}
           </tbody>
         </table>
+        <p className="bx-muted bx-pl-note">The free orders and the per-order limit depend on order counts and can lower the bill. Charges are billed by Shopify in US dollars. BundleBee reads each order&apos;s bundle items and totals to work out the fee, and never reads customer details.</p>
       </Card>
-
-      <p>Charges are billed by Shopify on your Shopify invoice, in US dollars. BundleBee reads each order&apos;s bundle items and totals to work out the fee, and never reads customer details.</p>
     </Page>
   );
 }
