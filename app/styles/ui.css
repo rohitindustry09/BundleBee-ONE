@@ -1762,3 +1762,77 @@ body { background: #f3efe7; }
   margin: 14px 0 0;
   font-size: 12px;
 }
+
+/* ---- Smooth motion ---- */
+/* Open and close without jumping: the row height animates between 0 and its content. */
+.bx-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows 0.3s var(--ease), opacity 0.25s var(--ease), visibility 0s linear 0.3s;
+}
+
+.bx-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.bx-collapse > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Switching Overview ranges: the new numbers ease in, and the small charts draw in. */
+.bx-ov-grid .bx-ov-metric {
+  animation: bx-fade 0.25s var(--ease) both;
+}
+
+.bx-spark polyline {
+  stroke-dasharray: 400;
+  stroke-dashoffset: 400;
+  animation: bx-draw 0.6s var(--ease) 0.05s forwards;
+}
+
+@keyframes bx-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes bx-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.bx-ov-metric,
+.bx-pl-tile,
+.bx-pl-table tr td {
+  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), box-shadow 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+.bx-ov-metric:hover,
+.bx-pl-tile:hover {
+  border-color: var(--line-2);
+  box-shadow: var(--shadow-s);
+  transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bx-collapse,
+  .bx-pl-toggle svg,
+  .bx-pl-bar i,
+  .bx-ov-metric,
+  .bx-pl-tile {
+    transition: none;
+  }
+  .bx-ov-grid .bx-ov-metric,
+  .bx-spark polyline {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

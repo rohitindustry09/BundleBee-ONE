@@ -115,7 +115,7 @@ export function OverviewView({
           </a>
         </div>
       </div>
-      <div className="bx-ov-grid" role="tabpanel" aria-busy={metrics === null}>
+      <div key={metrics ? range : "loading"} className="bx-ov-grid" role="tabpanel" aria-busy={metrics === null}>
         {metrics
           ? metrics.map((metric) => (
               <div key={metric.label} className="bx-ov-metric" title={metric.hint}>

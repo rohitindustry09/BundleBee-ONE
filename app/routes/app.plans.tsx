@@ -148,7 +148,7 @@ export default function Plans() {
           </svg>
         </button>
 
-        {open && (
+        <div className={`bx-collapse${open ? " is-open" : ""}`} aria-hidden={!open}>
           <div className="bx-pl-detail">
             <table className="bx-pl-table">
               <thead>
@@ -181,7 +181,7 @@ export default function Plans() {
               </li>
             </ul>
           </div>
-        )}
+        </div>
 
         {(free || test) && <p className="bx-pl-foot">Test charge - you won&apos;t be billed while this store is in development.</p>}
       </Card>
