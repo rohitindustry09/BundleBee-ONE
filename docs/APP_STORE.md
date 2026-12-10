@@ -10,8 +10,9 @@ Status of each item is honest: **done** is built and tested in this repository; 
    "first order only" condition.
 2. **Plans** (app → Distribution/Pricing → managed pricing). Create the paid plan and its price. The Free and Unlimited plans in the
    app (`app/lib/plans.ts`) only say what each plan allows; the price lives on Shopify. Set `SHOPIFY_APP_HANDLE` to the app's handle.
-3. **Scopes.** `shopify.app.toml` asks only for `read_products, read_themes, write_discounts`: pick products and read their prices,
-   check the theme block is on, and create the discount that applies the offers. After changing scopes, run `shopify app deploy`.
+3. **Scopes.** `shopify.app.toml` asks for `read_orders, read_products, read_themes, write_app_proxy, write_discounts`: read paid orders for billing and analytics,
+   pick products and read their prices, check the theme block is on, create the discount that applies the offers, and
+   `write_app_proxy`, which Shopify requires of any app with an app proxy (the storefront counts offer views through it). After changing scopes, run `shopify app deploy`.
 4. **App listing**: icon, screenshots, the text in the draft below, the privacy policy URL, the support email.
 5. **Release the app version** with `shopify app deploy` (see DEPLOY.md), then **submit for review**.
 
