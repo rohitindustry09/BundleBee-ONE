@@ -1741,21 +1741,31 @@ body { background: #f3efe7; }
 }
 
 .bx-pl-result {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(7ch, auto) auto;
   align-items: baseline;
-  gap: 6px;
+  column-gap: 6px;
+  min-width: 260px;
   color: var(--ink-2);
 }
 
 .bx-pl-result strong {
   font-size: 28px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
 
 .bx-pl-result small {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
+  min-height: 1.4em;
   font-size: 12px;
+}
+
+/* Reserve the scrollbar's width so the page does not shift sideways when the content grows. */
+.bx-pl-table td,
+.bx-pl-table th {
+  font-variant-numeric: tabular-nums;
 }
 
 .bx-pl-note {

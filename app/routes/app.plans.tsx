@@ -72,8 +72,8 @@ const RULES: [string, string][] = [
   [`Free bundle orders each month`, String(FREE_ORDERS)],
   [`Fee on bundle sales up to ${formatUsd(SLAB_CENTS)} a month`, `${RATE_LOW_BP / 100}%`],
   [`Fee on bundle sales above ${formatUsd(SLAB_CENTS)} a month`, `${RATE_HIGH_BP / 100}%`],
-  ["Most you pay for one order", formatUsd(ORDER_CAP_CENTS)],
-  ["Most you pay in a month", formatUsd(PERIOD_CAP_CENTS)],
+  ["Most one order can cost you (a big bundle order is capped)", formatUsd(ORDER_CAP_CENTS)],
+  ["Most you pay in a whole month (all orders together)", formatUsd(PERIOD_CAP_CENTS)],
 ];
 
 const PROMISES = ["Only the bundle items count, not the whole cart", "No monthly fee and no trial", "Refunded or cancelled orders are credited back", "Cancel or uninstall and charges stop at once"];
@@ -232,7 +232,7 @@ export default function Plans() {
             <span>About</span>
             <strong>{formatUsd(estimate.final)}</strong>
             <span>a month</span>
-            {estimate.beforeCap > estimate.final && <small>{formatUsd(estimate.beforeCap)} before the monthly limit</small>}
+            <small>{estimate.beforeCap > estimate.final ? `${formatUsd(estimate.beforeCap)} before the ${formatUsd(PERIOD_CAP_CENTS)} monthly cap` : "Below the monthly cap"}</small>
           </div>
         </div>
         <table className="bx-pl-table">
