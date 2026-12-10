@@ -1898,8 +1898,6 @@ body { background: #f3efe7; }
 .bx-ov-metric:hover,
 .bx-pl-tile:hover {
   border-color: var(--line-2);
-  box-shadow: var(--shadow-s);
-  transform: translateY(-1px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1999,8 +1997,6 @@ body { background: #f3efe7; }
   background: #18181d;
   border-color: #18181d;
   color: #fff;
-  box-shadow: 0 4px 10px rgba(24, 24, 29, 0.2);
-  transform: translateY(-1px);
 }
 .bx-pl-stepper button:active {
   background: #000;
@@ -2016,9 +2012,6 @@ body { background: #f3efe7; }
 @media (prefers-reduced-motion: reduce) {
   .bx-pl-stepper button {
     transition: none;
-  }
-  .bx-pl-stepper button:hover {
-    transform: none;
   }
 }
 
@@ -2055,8 +2048,7 @@ body { background: #f3efe7; }
 }
 
 .bx-an-card:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(24, 24, 29, 0.07);
+  border-color: var(--line-2);
 }
 
 .bx-an-card.is-on {
@@ -2406,9 +2398,6 @@ body { background: #f3efe7; }
   .bx-dr-pop {
     transition: none;
     animation: none;
-  }
-  .bx-an-card:hover {
-    transform: none;
   }
 }
 

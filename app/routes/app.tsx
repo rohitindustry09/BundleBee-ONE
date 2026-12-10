@@ -6,14 +6,15 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 
 import { ToastProvider } from "../components/ui/controls";
+import { rememberStore } from "../lib/last-store";
 import { skeletonFor } from "../components/ui/skeletons";
 import { authenticate } from "../shopify.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  await authenticate.admin(request);
+  const { session } = await authenticate.admin(request);
 
   // eslint-disable-next-line no-undef
-  return { apiKey: process.env.SHOPIFY_API_KEY || "" };
+  return { apiKey: process.env.SHOPIFY_API_KEY || "", shop: session.shop };
 };
 
 /** Shows the page, or while the next one is on its way a loading screen shaped like it. */
@@ -70,7 +71,12 @@ function AppFrame() {
 }
 
 export default function App() {
-  const { apiKey } = useLoaderData<typeof loader>();
+  const { apiKey, shop } = useLoaderData<typeof loader>();
+
+  // Remember the store so the app can find its way back in if it is ever opened without it in the address.
+  useEffect(() => {
+    rememberStore(window.localStorage, shop, new URLSearchParams(window.location.search).get("host"));
+  }, [shop]);
 
   return (
     <AppProvider apiKey={apiKey}>

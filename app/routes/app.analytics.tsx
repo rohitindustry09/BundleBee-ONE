@@ -153,11 +153,8 @@ export default function Analytics() {
       <Card index={1}>
         <h2>Funnel</h2>
         <p className="bx-muted bx-an-note">From a shopper seeing an offer to a paid order with it. Counted anonymously: no cookies and no visitor identity, only how often each step happens.</p>
-        {hasTraffic ? (
-          <AnalyticsFunnel steps={funnelSteps(totals)} />
-        ) : (
-          <p className="bx-muted bx-an-empty">Views start counting once your offers are on a live product page with the BundleBee app embed on. Turn it on from the Help page.</p>
-        )}
+        <AnalyticsFunnel steps={funnelSteps(totals)} />
+        {!hasTraffic && <p className="bx-muted bx-an-empty">Views start counting once your offers are on a live product page with the BundleBee app embed on. Turn it on from the Help page.</p>}
       </Card>
 
       <Card index={2}>
