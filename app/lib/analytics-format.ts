@@ -42,11 +42,20 @@ export const formatDay = (date: Date): string => `${MONTHS[date.getUTCMonth()]} 
 
 export const monthName = (month: number): string => MONTHS[((month % 12) + 12) % 12] ?? "";
 
-/** A round number at or above the biggest value, so the chart's top line is tidy. */
-export function niceMax(value: number): number {
-  if (value <= 0) return 1;
+/** A round step: 1, 2, 5 or 10 times a power of ten, at or above the value. */
+function niceStep(value: number): number {
   const magnitude = 10 ** Math.floor(Math.log10(value));
   const fraction = value / magnitude;
-  const nice = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10;
-  return nice * magnitude;
+  return (fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10) * magnitude;
+}
+
+/**
+ * The chart's top number: at or above the biggest value, and four round steps, so the four gridlines
+ * are 25%, 50%, 75% and 100% of it and read as whole numbers. With nothing to show, a sensible empty scale.
+ */
+export function niceMax(value: number, kind: MetricKind = "money"): number {
+  if (!(value > 0)) return kind === "money" ? 10_000 : kind === "percent" ? 1 : 4;
+  const top = 4 * niceStep(value / 4);
+  // A count's gridlines are whole numbers, so its top is never under 4.
+  return kind === "count" ? Math.max(4, top) : top;
 }

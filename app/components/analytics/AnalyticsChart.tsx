@@ -28,7 +28,7 @@ const X_LABELS = 8;
 export function AnalyticsChart({ kind, label, current, compare, labels, compareLabels, currentName, compareName }: Props) {
   const [hover, setHover] = useState<number | null>(null);
   const count = Math.max(current.length, 1);
-  const top = niceMax(Math.max(0, ...current, ...(compare ?? [])));
+  const top = niceMax(Math.max(0, ...current, ...(compare ?? [])), kind);
   const plotW = W - LEFT - RIGHT;
   const plotH = H - TOP - BOTTOM;
   const x = (index: number) => LEFT + (count > 1 ? (index / (count - 1)) * plotW : plotW / 2);
