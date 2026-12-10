@@ -1814,18 +1814,13 @@ body { background: #f3efe7; }
   display: grid;
   grid-template-columns: auto minmax(7ch, auto) auto;
   align-items: baseline;
-  column-gap: 8px;
-  min-width: 280px;
-  padding: 14px 20px;
-  border: 1px solid rgba(214, 170, 40, 0.28);
-  border-radius: 18px;
-  background: linear-gradient(135deg, rgba(255, 238, 178, 0.55), rgba(255, 250, 230, 0.7));
+  column-gap: 6px;
+  min-width: 260px;
   color: var(--ink-2);
 }
 
 .bx-pl-result strong {
-  font-size: 32px;
-  line-height: 1.1;
+  font-size: 28px;
   text-align: right;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
@@ -1833,7 +1828,6 @@ body { background: #f3efe7; }
 
 .bx-pl-result small {
   grid-column: 1 / -1;
-  margin-top: 4px;
   min-height: 1.4em;
   font-size: 12px;
 }
