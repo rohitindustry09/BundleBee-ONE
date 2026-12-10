@@ -1772,9 +1772,9 @@ body { background: #f3efe7; }
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 0 12px;
+  padding: 5px 8px 5px 12px;
   border: 1px solid var(--line-2);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--card);
 }
 
@@ -1789,8 +1789,8 @@ body { background: #f3efe7; }
 }
 
 .bx-pl-input input {
-  width: 140px;
-  padding: 10px 0;
+  width: 110px;
+  padding: 6px 0;
   border: 0;
   outline: 0;
   background: transparent;
@@ -1966,39 +1966,46 @@ body { background: #f3efe7; }
 }
 .bx-pl-stepper {
   display: flex;
-  flex-direction: column;
-  align-self: stretch;
-  margin-right: -12px;
-  border-left: 1px solid var(--line-2);
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
 }
 .bx-pl-stepper button {
-  flex: 1;
   display: grid;
   place-items: center;
-  width: 32px;
+  width: 28px;
+  height: 28px;
   padding: 0;
-  border: 0;
-  background: transparent;
+  border: 1px solid rgba(24, 24, 29, 0.08);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 1px 2px rgba(24, 24, 29, 0.08), inset 0 1px 0 #fff;
   color: var(--ink-2);
   cursor: pointer;
-  transition: background 0.15s var(--ease), color 0.15s var(--ease);
-}
-.bx-pl-stepper button:first-child {
-  border-bottom: 1px solid var(--line-2);
-  border-top-right-radius: 9px;
-}
-.bx-pl-stepper button:last-child {
-  border-bottom-right-radius: 9px;
+  transition: background 0.15s var(--ease), color 0.15s var(--ease), box-shadow 0.15s var(--ease), transform 0.15s var(--ease);
 }
 .bx-pl-stepper button:hover {
-  background: var(--accent-soft);
-  color: var(--accent-ink);
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 3px 8px rgba(24, 24, 29, 0.12), inset 0 1px 0 #fff;
+  transform: translateY(-1px);
 }
 .bx-pl-stepper button:active {
   background: #18181d;
+  border-color: #18181d;
   color: #fff;
+  box-shadow: none;
+  transform: none;
 }
 .bx-pl-stepper button:focus-visible {
   outline: 2px solid var(--accent-ink);
-  outline-offset: -2px;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bx-pl-stepper button {
+    transition: none;
+  }
+  .bx-pl-stepper button:hover {
+    transform: none;
+  }
 }
