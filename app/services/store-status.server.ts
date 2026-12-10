@@ -1,6 +1,3 @@
-import type { Offer } from "../lib/offers";
-import { limitProblem, PLANS_ENABLED, planFromSubscriptions } from "../lib/plans";
-import type { PlanKey, Subscription } from "../lib/plans";
 import { gql } from "./admin.server";
 import type { AdminGraphql } from "./admin.server";
 
@@ -78,30 +75,4 @@ export async function getDiscountsStatus(admin: AdminGraphql, discountIds: reado
     }),
     MISSING,
   );
-}
-
-/** The store's plan, from its active subscription. Null when it cannot be told (then nothing is blocked). */
-export async function getPlan(admin: AdminGraphql): Promise<PlanKey | null> {
-  if (!PLANS_ENABLED) return null;
-  try {
-    const data = await gql<{ currentAppInstallation: { activeSubscriptions: Subscription[] } }>(
-      admin,
-      `#graphql
-      query BundleBeePlan {
-        currentAppInstallation {
-          activeSubscriptions { name status }
-        }
-      }`,
-    );
-    return planFromSubscriptions(data.currentAppInstallation.activeSubscriptions);
-  } catch {
-    return null;
-  }
-}
-
-/** What to tell the merchant when a change would put more offers on than their plan allows; null when fine. */
-export async function planProblem(admin: AdminGraphql, before: readonly Offer[], after: readonly Offer[]): Promise<string | null> {
-  const plan = await getPlan(admin);
-  // If the plan cannot be told, nothing is blocked: a billing lookup failing must not stop a merchant working.
-  return plan ? limitProblem(plan, before, after) : null;
 }

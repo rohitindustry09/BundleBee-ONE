@@ -30,8 +30,12 @@ const FAQ: { question: string; answer: string }[] = [
       "Each item gets at most one discount. Offers run by priority (a lower number goes first); you can set it under Advanced in the offer. Bundles and sets go first by default, then buy X get Y, then gifts and upsells, then quantity breaks.",
   },
   {
-    question: "Why can't I save more offers?",
-    answer: "Each plan allows a number of offers on at once. Pause or delete one, or see the Plans page. Offers you pause are kept.",
+    question: "Is there a limit on how many offers I can run?",
+    answer: "No. You can run as many offers as you like. Pausing an offer keeps it, so you can turn it back on later.",
+  },
+  {
+    question: "Where can I see what I have been charged?",
+    answer: "Open Billing log (from Plan & results, or See every charge on the Hive). It lists every charged order with its fee and any refund credit, and the total appears on your Shopify invoice.",
   },
   {
     question: "Does the countdown timer end the discount?",

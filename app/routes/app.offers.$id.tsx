@@ -11,7 +11,6 @@ import { LIMITS } from "../lib/offers";
 import type { OfferType } from "../lib/offers";
 import { productIdsOf } from "../lib/offer-products";
 import { fetchCollectionInfo, fetchProductInfo, getOffers, saveOffers } from "../services/offers.server";
-import { planProblem } from "../services/store-status.server";
 import { authenticate } from "../shopify.server";
 
 const TYPES: readonly OfferType[] = ["quantity", "bundle", "bogo", "mix_match", "fbt", "gift", "checkbox_upsell"];
@@ -75,9 +74,6 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
     return { ok: false as const, problems: [`You can have up to ${LIMITS.offers} offers.`] };
   }
   const offers = exists ? config.offers.map((candidate) => (candidate.id === id ? offer : candidate)) : [...config.offers, offer];
-
-  const blocked = await planProblem(admin, config.offers, offers);
-  if (blocked) return { ok: false as const, problems: [blocked] };
 
   try {
     await saveOffers(admin, { v: 2, offers });

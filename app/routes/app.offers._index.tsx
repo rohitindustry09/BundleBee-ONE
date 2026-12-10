@@ -12,7 +12,6 @@ import { LIMITS, tierLabel } from "../lib/offers";
 import type { Offer, OfferType } from "../lib/offers";
 import { offerWarnings, overlapWarnings } from "../lib/offer-health";
 import { fetchProductInfo, getOffers, saveOffers, storefrontProductIds } from "../services/offers.server";
-import { planProblem } from "../services/store-status.server";
 import { authenticate } from "../shopify.server";
 
 type TypeFilter = "all" | OfferType;
@@ -64,8 +63,6 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
   const offers = applyIntent(config.offers, intent, ids);
   if (!offers) return { ok: false as const, message: "Unknown action." };
-  const blocked = await planProblem(admin, config.offers, offers);
-  if (blocked) return { ok: false as const, message: blocked };
   try {
     await saveOffers(admin, { v: 1, offers });
     return { ok: true as const, intent, count: ids.length };

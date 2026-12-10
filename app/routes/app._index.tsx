@@ -12,12 +12,11 @@ import { periodKeyFor } from "../lib/billing-period";
 import { periodSummary } from "../lib/billing-report";
 import { iconOf } from "../lib/offer-icons";
 import { TYPE_LABEL } from "../lib/offer-templates";
-import { PLANS } from "../lib/plans";
 import { setupProgress, setupSteps } from "../lib/setup-steps";
 import { embedEditorLink } from "../lib/theme-links";
 import { offerWarnings, overlapWarnings } from "../lib/offer-health";
 import { deleteAutomaticDiscount, fetchProductInfo, findStrayDiscounts, getDiscountIds, getOffers, listActiveDiscounts, removeStrayDiscounts, storefrontProductIds } from "../services/offers.server";
-import { getDiscountsStatus, getPlan } from "../services/store-status.server";
+import { getDiscountsStatus } from "../services/store-status.server";
 import { listThemes } from "../services/themes.server";
 import { authenticate } from "../shopify.server";
 
@@ -40,7 +39,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
   const config = await getOffers(admin);
-  const [discountIds, themes, plan] = await Promise.all([getDiscountIds(admin), listThemes(admin), getPlan(admin)]);
+  const [discountIds, themes] = await Promise.all([getDiscountIds(admin), listThemes(admin)]);
   const discount = await getDiscountsStatus(admin, discountIds);
   const strays = (await findStrayDiscounts(admin, discountIds)).length;
   const storeDiscounts = await listActiveDiscounts(admin, discountIds);
@@ -81,7 +80,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const usage = billing?.status === "active" ? await db.billingUsage.findUnique({ where: { shop_periodKey: { shop: session.shop, periodKey } } }) : null;
   const fees = billing?.status === "active" ? periodSummary(usage) : null;
 
-  const limit = plan ? PLANS[plan].activeOffers : null;
   return {
     fees,
     widget: themes === null || embed === null ? ("unknown" as const) : embed === "added" ? ("enabled" as const) : ("disabled" as const),
@@ -95,7 +93,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     steps,
     progress: setupProgress(steps),
     themesReadable: themes !== null,
-    plan: plan ? { name: PLANS[plan].name, limit, used: enabled.length } : null,
     // Offers are on but the one theme switch is not: the single thing to fix.
     embedLink: enabled.length > 0 && themes !== null && embed !== "added" ? embedLink : null,
   };
@@ -218,7 +215,6 @@ export default function Dashboard() {
   const data = useLoaderData<typeof loader>();
   const discountBadge = DISCOUNT_BADGE[data.discount.state];
   const allDone = data.progress.done === data.progress.total;
-  const atLimit = data.plan && data.plan.limit !== null && data.plan.used >= data.plan.limit;
 
   return (
     <Page title="Hive" subtitle="Your offers and your store at a glance" actions={<RefreshButton />}>
@@ -301,20 +297,6 @@ export default function Dashboard() {
           A product in {data.needAttention === 1 ? "it is" : "them is"} out of stock or deleted, or it overlaps another offer, so {data.needAttention === 1 ? "it does" : "they do"} less than you set up.
         </Notice>
       )}
-      {atLimit && data.plan && (
-        <Notice
-          tone="info"
-          title={`You are using all ${data.plan.limit} offers on the ${data.plan.name} plan`}
-          action={
-            <Button to="/app/plans" small>
-              See plans
-            </Button>
-          }
-        >
-          Upgrade to run more offers at once.
-        </Notice>
-      )}
-
       {data.storeDiscounts.length > 0 && <StoreDiscounts discounts={data.storeDiscounts} />}
 
       <div className="bx-bento">
@@ -379,13 +361,6 @@ export default function Dashboard() {
       )}
 
       </div>
-
-      {data.plan && (
-        <span className="bx-muted">
-          {data.plan.name} plan: {data.plan.used}
-          {data.plan.limit === null ? " offers on" : ` of ${data.plan.limit} offers on`} · <Link to="/app/plans">Plans</Link>
-        </span>
-      )}
     </Page>
   );
 }

@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { skeletonFor } from "./skeletons";
 
-const ADDRESSES = ["/app", "/app/offers", "/app/offers/new", "/app/offers/abc123", "/app/templates", "/app/guide", "/app/plans"];
+const ADDRESSES = ["/app", "/app/offers", "/app/offers/new", "/app/offers/abc123", "/app/templates", "/app/guide", "/app/plans", "/app/billing"];
 
 describe("the loading screens", () => {
   test("every address gets one, marked as busy for screen readers", () => {

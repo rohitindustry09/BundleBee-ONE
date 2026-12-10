@@ -117,7 +117,6 @@ const PATHS: Record<string, ReactNode> = {
   ),
 };
 
-export const ICON_NAMES = Object.keys(PATHS);
 
 export function Icon({ name, size = 20 }: { name: string; size?: number }) {
   return (
