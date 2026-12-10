@@ -1670,10 +1670,9 @@ body { background: #f3efe7; }
   place-items: center;
   width: 22px;
   height: 22px;
-  margin-top: 1px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--accent-ink, #8a6a00) 14%, transparent);
-  color: var(--accent-ink);
+  background: #18181d;
+  color: #fff;
 }
 
 .bx-pl-foot {
