@@ -1681,6 +1681,10 @@ body { background: #f3efe7; }
   color: var(--ink-2);
 }
 
+.bx-pl-foot--center {
+  text-align: center;
+}
+
 .bx-pl-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));

@@ -188,7 +188,7 @@ export default function Plans() {
           </div>
         </div>
 
-        {(free || test) && <p className="bx-pl-foot">Test charge - you won&apos;t be billed while this store is in development.</p>}
+        {(free || test) && <p className="bx-pl-foot bx-pl-foot--center">Test charge - you won&apos;t be billed while this store is in development.</p>}
       </Card>
 
       <Card index={1}>
