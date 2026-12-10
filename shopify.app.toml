@@ -5,6 +5,11 @@ name = "BundleBee"
 application_url = "https://example.com"
 embedded = true
 
+# The storefront code (theme blocks and app embed) contacts no outside server, so the list is empty.
+# An empty list counts as a declaration.
+[network_access]
+allowed_sources = []
+
 [build]
 automatically_update_urls_on_dev = true
 

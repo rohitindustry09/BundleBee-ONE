@@ -1,10 +1,13 @@
 import type { ActionFunctionArgs } from "react-router";
 import { syncBilling } from "../services/billing-status.server";
-import { authenticate } from "../shopify.server";
+import { authenticateWebhookSafely } from "../services/webhook-auth.server";
 
 /** The store approved, changed or cancelled its plan: read where its billing stands again. */
 export const action = async ({ request }: ActionFunctionArgs) => {
-  const { admin, shop, topic } = await authenticate.webhook(request);
+  // A token that cannot be refreshed is logged and answered with success, not retried for hours.
+  const checked = await authenticateWebhookSafely(request);
+  if (checked instanceof Response) return checked;
+  const { admin, shop, topic } = checked;
   console.log(`Received ${topic} webhook for ${shop}`);
   if (admin) {
     // Read again whenever the app opens, so a failure here is logged, not retried.
