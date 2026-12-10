@@ -6,6 +6,13 @@ import { getActiveSubscription } from "./billing-shopify.server";
 /** Whether charges are test charges (anything but production, or when asked): they cost nothing. */
 export const isTestBilling = () => process.env.NODE_ENV !== "production" || process.env.BILLING_TEST === "true";
 
+/**
+ * Whether development (partner test) stores are always free. TEMPORARILY OFF so the plan, usage charges and the
+ * billing log can be tried end to end on a development store (they stay test charges, so nothing is billed).
+ * To bring the free development stores back ("revert the development store free"), set this to true.
+ */
+export const DEV_STORES_FREE = false;
+
 export type BillingStatus = "dev_free" | "pending" | "active" | "inactive";
 
 /** Whether the store is a development (partner test) store: those are always free. */
@@ -24,7 +31,7 @@ export async function isDevelopmentStore(admin: AdminGraphql): Promise<boolean> 
  */
 export async function syncBilling(admin: AdminGraphql, shop: string): Promise<BillingStatus> {
   const [dev, subscription] = await Promise.all([isDevelopmentStore(admin), getActiveSubscription(admin)]);
-  const status: BillingStatus = dev ? "dev_free" : subscription?.lineItemId ? "active" : "pending";
+  const status: BillingStatus = dev && DEV_STORES_FREE ? "dev_free" : subscription?.lineItemId ? "active" : "pending";
   const data = {
     status,
     subscriptionLineItemId: subscription?.lineItemId ?? null,
