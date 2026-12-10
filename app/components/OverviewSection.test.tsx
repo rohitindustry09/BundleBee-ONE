@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router";
 import { describe, expect, test } from "vitest";
 import { overviewStats, RANGES } from "../lib/overview";
 import type { OverviewRange } from "../lib/overview";
@@ -12,7 +13,11 @@ const statsFor = (events: Parameters<typeof overviewStats>[0]): OverviewByRange 
   Object.fromEntries(RANGES.map((range) => [range.id, overviewStats(events, range.id, NOW)])) as OverviewByRange;
 
 const html = (props: Partial<Parameters<typeof OverviewView>[0]> = {}) =>
-  renderToStaticMarkup(<OverviewView stats={statsFor([])} range="7d" onRange={noop} widget="disabled" {...props} />);
+  renderToStaticMarkup(
+    <MemoryRouter>
+      <OverviewView stats={statsFor([])} range="7d" onRange={noop} widget="disabled" {...props} />
+    </MemoryRouter>,
+  );
 
 describe("OverviewView", () => {
   test("shows the four numbers, the range tabs and the widget state", () => {

@@ -78,6 +78,7 @@ export default function App() {
         <s-link href="/app">Hive</s-link>
         <s-link href="/app/offers">Offers</s-link>
         <s-link href="/app/templates">Honeycomb</s-link>
+        <s-link href="/app/analytics">Analytics</s-link>
         <s-link href="/app/plans">Plan &amp; results</s-link>
         <s-link href="/app/guide">Help</s-link>
       </s-app-nav>

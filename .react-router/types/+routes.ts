@@ -77,6 +77,9 @@ type Pages = {
       "id": string;
     };
   };
+  "/app/analytics": {
+    params: {};
+  };
   "/app/templates": {
     params: {};
   };
@@ -94,7 +97,7 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/webhooks/app/subscriptions_update" | "/webhooks/app/scopes_update" | "/webhooks/orders/cancelled" | "/webhooks/app/uninstalled" | "/webhooks/products/delete" | "/webhooks/products/update" | "/webhooks/refunds/create" | "/webhooks/orders/paid" | "/webhooks/compliance" | "/healthz" | "/auth/*" | "/app" | "/app/bundles/templates" | "/app/offers/templates" | "/app/bundles" | "/app/plans/billing" | "/app/offers" | "/app/bundles/:id" | "/app/offers/:id" | "/app/templates" | "/app/overview" | "/app/guide" | "/app/plans";
+    page: "/" | "/webhooks/app/subscriptions_update" | "/webhooks/app/scopes_update" | "/webhooks/orders/cancelled" | "/webhooks/app/uninstalled" | "/webhooks/products/delete" | "/webhooks/products/update" | "/webhooks/refunds/create" | "/webhooks/orders/paid" | "/webhooks/compliance" | "/healthz" | "/auth/*" | "/app" | "/app/bundles/templates" | "/app/offers/templates" | "/app/bundles" | "/app/plans/billing" | "/app/offers" | "/app/bundles/:id" | "/app/offers/:id" | "/app/analytics" | "/app/templates" | "/app/overview" | "/app/guide" | "/app/plans";
   };
   "routes/webhooks.app.subscriptions_update.tsx": {
     id: "routes/webhooks.app.subscriptions_update";
@@ -146,7 +149,7 @@ type RouteFiles = {
   };
   "routes/app.tsx": {
     id: "routes/app";
-    page: "/app" | "/app/bundles/templates" | "/app/offers/templates" | "/app/bundles" | "/app/plans/billing" | "/app/offers" | "/app/bundles/:id" | "/app/offers/:id" | "/app/templates" | "/app/overview" | "/app/guide" | "/app/plans";
+    page: "/app" | "/app/bundles/templates" | "/app/offers/templates" | "/app/bundles" | "/app/plans/billing" | "/app/offers" | "/app/bundles/:id" | "/app/offers/:id" | "/app/analytics" | "/app/templates" | "/app/overview" | "/app/guide" | "/app/plans";
   };
   "routes/app.bundles.templates.tsx": {
     id: "routes/app.bundles.templates";
@@ -175,6 +178,10 @@ type RouteFiles = {
   "routes/app.offers.$id.tsx": {
     id: "routes/app.offers.$id";
     page: "/app/offers/:id";
+  };
+  "routes/app.analytics.tsx": {
+    id: "routes/app.analytics";
+    page: "/app/analytics";
   };
   "routes/app.templates.tsx": {
     id: "routes/app.templates";
@@ -220,6 +227,7 @@ type RouteModules = {
   "routes/app.offers._index": typeof import("./app/routes/app.offers._index.tsx");
   "routes/app.bundles.$id": typeof import("./app/routes/app.bundles.$id.tsx");
   "routes/app.offers.$id": typeof import("./app/routes/app.offers.$id.tsx");
+  "routes/app.analytics": typeof import("./app/routes/app.analytics.tsx");
   "routes/app.templates": typeof import("./app/routes/app.templates.tsx");
   "routes/app.overview": typeof import("./app/routes/app.overview.tsx");
   "routes/app._index": typeof import("./app/routes/app._index.tsx");

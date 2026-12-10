@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useFetcher } from "react-router";
+import { Link, useFetcher } from "react-router";
 import { formatUsd } from "../lib/billing-fee";
 import { RANGES } from "../lib/overview";
 import type { Overview, OverviewRange } from "../lib/overview";
@@ -110,9 +110,9 @@ export function OverviewView({
               </button>
             ))}
           </div>
-          <a href="/app/plans" className="bx-ov-full">
+          <Link to="/app/analytics" className="bx-ov-full">
             View full analytics
-          </a>
+          </Link>
         </div>
       </div>
       <div key={metrics ? range : "loading"} className="bx-ov-grid" role="tabpanel" aria-busy={metrics === null}>
