@@ -45,7 +45,7 @@ export default function BillingLog() {
   const free = status === "dev_free";
 
   return (
-    <Page title="Billing log" subtitle="Every order that was charged this billing period, so you can check each fee against your Shopify invoice.">
+    <Page title="Billing log" back={{ to: "/app/plans", label: "Plan & results" }} subtitle="Every order that was charged this billing period, so you can check each fee against your Shopify invoice.">
       {(free || test) && (
         <Notice tone="info" title="Nothing here is billed">
           {free ? "This store is in development, so it is always free." : "Test charges are on, so these fees are not billed."}

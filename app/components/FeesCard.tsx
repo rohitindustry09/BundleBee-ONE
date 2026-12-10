@@ -12,7 +12,7 @@ export function FeesCard({ period }: { period: PeriodSummary }) {
     <Card index={1}>
       <div className="bx-row" style={{ justifyContent: "space-between" }}>
         <h2>Your fees this billing period</h2>
-        <Link to="/app/billing">See every charge</Link>
+        <Link to="/app/plans/billing">See every charge</Link>
       </div>
       <div className="bx-pl-tiles">
         <div className="bx-pl-tile">

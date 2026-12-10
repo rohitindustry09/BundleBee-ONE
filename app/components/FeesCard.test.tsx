@@ -17,7 +17,7 @@ describe("FeesCard", () => {
     expect(out).toContain("$0.00");
     expect(out).toContain("10 of 10");
     expect(out).toContain("$49.00 left before the $49.00 monthly limit");
-    expect(out).toContain('href="/app/billing"');
+    expect(out).toContain('href="/app/plans/billing"');
   });
 
   test("shows fees and free orders used so far", () => {

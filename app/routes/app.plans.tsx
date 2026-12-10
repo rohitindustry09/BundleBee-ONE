@@ -195,7 +195,7 @@ export default function Plans() {
       <Card index={1}>
         <div className="bx-row" style={{ justifyContent: "space-between" }}>
           <h2>This billing period</h2>
-          <Link to="/app/billing">See every charge</Link>
+          <Link to="/app/plans/billing">See every charge</Link>
         </div>
         <div className="bx-pl-tiles">
           <Tile label="Bundle sales" value={formatUsd(bundleSalesThisPeriod)} note={`${ordersThisPeriod} order${ordersThisPeriod === 1 ? "" : "s"} in total`} />
