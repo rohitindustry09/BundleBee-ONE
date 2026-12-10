@@ -237,12 +237,12 @@ export default function Plans() {
               <input id="bx-estimate" type="number" inputMode="decimal" min="0" max={ESTIMATE_MAX} step="100" value={dollars} onChange={(event) => setDollars(event.target.value)} />
               <span className="bx-pl-stepper">
                 <button type="button" aria-label="Increase monthly bundle sales" onClick={() => setDollars(String(stepEstimate(dollars, 1)))}>
-                  <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <svg viewBox="0 0 12 12" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M2.5 7.5L6 4l3.5 3.5" />
                   </svg>
                 </button>
                 <button type="button" aria-label="Decrease monthly bundle sales" onClick={() => setDollars(String(stepEstimate(dollars, -1)))}>
-                  <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <svg viewBox="0 0 12 12" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M2.5 4.5L6 8l3.5-3.5" />
                   </svg>
                 </button>
