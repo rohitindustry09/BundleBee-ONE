@@ -1761,14 +1761,14 @@ body { background: #f3efe7; }
   margin: 12px 0 16px;
 }
 
-.bx-pl-input span {
+.bx-pl-input > label {
   display: block;
   margin-bottom: 6px;
   font-size: 13px;
   color: var(--ink-2);
 }
 
-.bx-pl-input div {
+.bx-pl-input > div {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1778,7 +1778,7 @@ body { background: #f3efe7; }
   background: var(--card);
 }
 
-.bx-pl-input div:focus-within {
+.bx-pl-input > div:focus-within {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
@@ -1952,4 +1952,53 @@ body { background: #f3efe7; }
   .bx-badge--active::before {
     animation: none;
   }
+}
+
+/* The estimate box's own up and down buttons, in place of the browser's small arrows. */
+.bx-pl-input input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.bx-pl-input input[type="number"]::-webkit-inner-spin-button,
+.bx-pl-input input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.bx-pl-stepper {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  margin-right: -12px;
+  border-left: 1px solid var(--line-2);
+}
+.bx-pl-stepper button {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background 0.15s var(--ease), color 0.15s var(--ease);
+}
+.bx-pl-stepper button:first-child {
+  border-bottom: 1px solid var(--line-2);
+  border-top-right-radius: 9px;
+}
+.bx-pl-stepper button:last-child {
+  border-bottom-right-radius: 9px;
+}
+.bx-pl-stepper button:hover {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.bx-pl-stepper button:active {
+  background: #18181d;
+  color: #fff;
+}
+.bx-pl-stepper button:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: -2px;
 }

@@ -8,6 +8,7 @@ import db from "../db.server";
 import { estimateMonth, formatUsd, FREE_ORDERS, ORDER_CAP_CENTS, PERIOD_CAP_CENTS, RATE_HIGH_BP, RATE_LOW_BP, SLAB_CENTS } from "../lib/billing-fee";
 import { offerSales, periodSummary } from "../lib/billing-report";
 import { periodKeyFor } from "../lib/billing-period";
+import { ESTIMATE_MAX, stepEstimate } from "../lib/estimate-step";
 import { createSubscription } from "../services/billing-shopify.server";
 import { isTestBilling, syncBilling } from "../services/billing-status.server";
 import type { BillingStatus } from "../services/billing-status.server";
@@ -229,13 +230,25 @@ export default function Plans() {
       <Card index={3}>
         <h2>Estimate a month</h2>
         <div className="bx-pl-estimate">
-          <label className="bx-pl-input">
-            <span>Monthly bundle sales</span>
+          <div className="bx-pl-input">
+            <label htmlFor="bx-estimate">Monthly bundle sales</label>
             <div>
               <i aria-hidden="true">$</i>
-              <input type="number" inputMode="decimal" min="0" step="100" value={dollars} onChange={(event) => setDollars(event.target.value)} />
+              <input id="bx-estimate" type="number" inputMode="decimal" min="0" max={ESTIMATE_MAX} step="100" value={dollars} onChange={(event) => setDollars(event.target.value)} />
+              <span className="bx-pl-stepper">
+                <button type="button" aria-label="Increase monthly bundle sales" onClick={() => setDollars(String(stepEstimate(dollars, 1)))}>
+                  <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M2.5 7.5L6 4l3.5 3.5" />
+                  </svg>
+                </button>
+                <button type="button" aria-label="Decrease monthly bundle sales" onClick={() => setDollars(String(stepEstimate(dollars, -1)))}>
+                  <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M2.5 4.5L6 8l3.5-3.5" />
+                  </svg>
+                </button>
+              </span>
             </div>
-          </label>
+          </div>
           <div className="bx-pl-result" aria-live="polite">
             <span>About</span>
             <strong>{formatUsd(estimate.final)}</strong>
