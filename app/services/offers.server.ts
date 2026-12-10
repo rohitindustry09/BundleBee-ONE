@@ -15,6 +15,8 @@ const OFFERS_KEY = "offers";
 const DISCOUNTS_KEY = "discounts";
 /** What the theme blocks need about the products in the offers (names, pictures, a variant to add). */
 const PRODUCTS_KEY = "products";
+/** "true" while the offers are paused (the free orders ran out and the plan is not approved): the theme blocks read it too. */
+const PAUSED_KEY = "paused";
 /** The discount's own copy of the offers, in the app's reserved namespace: this is what the Function reads. */
 const FUNCTION_NAMESPACE = "$app";
 const FUNCTION_HANDLE = "bundle-discount";
@@ -39,6 +41,7 @@ interface Installation {
   products: { value: string } | null;
   discounts: { value: string } | null;
   legacyDiscount: { value: string } | null;
+  paused: { value: string } | null;
 }
 
 async function readInstallation(admin: AdminGraphql): Promise<Installation> {
@@ -52,6 +55,7 @@ async function readInstallation(admin: AdminGraphql): Promise<Installation> {
         products: metafield(namespace: $namespace, key: "products") { value }
         discounts: metafield(namespace: $namespace, key: "discounts") { value }
         legacyDiscount: metafield(namespace: $namespace, key: "discount_id") { value }
+        paused: metafield(namespace: $namespace, key: "paused") { value }
       }
     }`,
     { namespace: NAMESPACE },
@@ -391,12 +395,14 @@ export async function saveOffers(admin: AdminGraphql, input: unknown): Promise<O
   // Every active offer goes into ONE discount, so the checkout weighs them together: an item gets at most one
   // offer, whichever has the priority. Separate discounts would each look at the whole cart and stack on the
   // same items. The discount combines with other discounts only if every offer in it says it may.
-  const active = config.offers.filter((offer) => offer.enabled);
+  const installation = await readInstallation(admin);
+  // While the offers are paused nothing is sent to checkout or the storefront, but the offers themselves are kept in full.
+  const paused = installation.paused?.value === "true";
+  const active = paused ? [] : config.offers.filter((offer) => offer.enabled);
   const preset: Preset | null = active.length > 0 ? `${active.every((offer) => offer.combine.discounts) ? 1 : 0}${active.every((offer) => offer.combine.shipping) ? 1 : 0}` : null;
   // Compile first: if it will not fit, nothing has been written yet.
   const compiled = preset ? compileOffers({ v: 2, offers: active }) : null;
 
-  const installation = await readInstallation(admin);
   const known = discountsOf(installation);
   const empty = compileOffers({ v: 2, offers: [] });
   let ids: Record<Preset, string> = { ...known };
@@ -471,4 +477,19 @@ export async function refreshProductInfo(admin: AdminGraphql, productId: string)
     "metafieldsSet",
   );
   return true;
+}
+
+/**
+ * Pauses or resumes the offers: the flag is saved for the theme blocks, and the discount is emptied or
+ * filled again from the saved offers, which are never touched. Safe to run twice.
+ */
+export async function setOffersPaused(admin: AdminGraphql, paused: boolean): Promise<void> {
+  const installation = await readInstallation(admin);
+  await gql(
+    admin,
+    SET_METAFIELDS,
+    { metafields: [{ ownerId: installation.id, namespace: NAMESPACE, key: PAUSED_KEY, type: "json", value: JSON.stringify(paused) }] },
+    "metafieldsSet",
+  );
+  await saveOffers(admin, await getOffers(admin));
 }

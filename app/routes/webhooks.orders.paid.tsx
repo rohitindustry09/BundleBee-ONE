@@ -3,6 +3,7 @@ import type { OrderPayload } from "../lib/bundle-sales";
 import { messageIndex } from "../lib/offers";
 import { purgeOldRecords, recordOrder } from "../services/billing-ledger.server";
 import { createUsageCharge } from "../services/billing-shopify.server";
+import { reconcilePause } from "../services/offers-pause.server";
 import { getOffers } from "../services/offers.server";
 import { authenticate } from "../shopify.server";
 
@@ -25,6 +26,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     new Date(),
     known,
   );
+  // The free orders may have just run out: pause the offers now rather than at the next app open. Any paid order
+  // can also be the one that finds a new month has begun and brings them back.
+  await reconcilePause(admin, shop);
   // Records past their retention period are removed as part of normal use; a failure here must not fail the order.
   await purgeOldRecords(shop).catch((error: unknown) => console.error(`Could not clean old records for ${shop}`, error));
   return new Response();

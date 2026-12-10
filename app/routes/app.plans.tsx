@@ -1,12 +1,14 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
-import { Link, useFetcher, useLoaderData, useRouteError } from "react-router";
+import { Link, useLoaderData, useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import { FreePlanMeter, useApprovePlan } from "../components/FreePlanBanner";
 import { Icon, IconTile } from "../components/ui/icons";
 import { Badge, Button, Card, Notice, Page } from "../components/ui/ui";
 import db from "../db.server";
 import { estimateMonth, formatUsd, FREE_ORDERS, ORDER_CAP_CENTS, PERIOD_CAP_CENTS, RATE_HIGH_BP, RATE_LOW_BP, SLAB_CENTS } from "../lib/billing-fee";
 import { offerSales, periodSummary } from "../lib/billing-report";
+import { freePlan } from "../lib/free-plan";
 import { periodKeyFor } from "../lib/billing-period";
 import { ESTIMATE_MAX, stepEstimate } from "../lib/estimate-step";
 import { createSubscription } from "../services/billing-shopify.server";
@@ -34,6 +36,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     status,
     test: isTestBilling(),
     period: periodSummary(usage),
+    free: status === "pending" || status === "inactive" ? freePlan(usage?.orders ?? 0) : null,
     ordersThisPeriod: orders,
     bundleSalesThisPeriod: events.reduce((sum, event) => sum + event.bundleCents, 0),
     offers: offerSales(events, titles),
@@ -62,9 +65,9 @@ interface StatusCopy {
 
 const STATUS: Record<BillingStatus, StatusCopy> = {
   dev_free: { tone: "info", badge: "Free", title: "Development store", text: "Free while this store is in development. When it launches, choose the plan to keep using the app." },
-  pending: { tone: "warn", badge: "Not started", title: "No plan yet", text: "BundleBee is free to install. Start the Performance plan and you pay only when bundles sell." },
+  pending: { tone: "info", badge: "Free plan", title: "Free plan", text: "Your first 10 bundle orders each month are free. Approve the Performance plan any time so offers never pause: you pay only when bundles sell." },
   active: { tone: "ok", badge: "Active", title: "Performance plan", text: "You pay only when bundles sell. Fees and credits appear on your Shopify invoice." },
-  inactive: { tone: "plain", badge: "Cancelled", title: "Plan cancelled", text: "Nothing is charged. Start the plan again whenever you want offers back on." },
+  inactive: { tone: "plain", badge: "Cancelled", title: "Plan cancelled", text: "Nothing is charged. You're back on the free plan; approve the Performance plan again whenever you like." },
 };
 
 const EXAMPLES = [500, 1000, 2000, 3000, 5000, 7000, 10000, 30000];
@@ -105,27 +108,22 @@ function Tile({ label, value, note, progress }: { label: string; value: string; 
 }
 
 export default function Plans() {
-  const { status, test, period, ordersThisPeriod, bundleSalesThisPeriod, offers } = useLoaderData<typeof loader>();
-  const fetcher = useFetcher<typeof action>();
+  const { status, test, period, free: freeState, ordersThisPeriod, bundleSalesThisPeriod, offers } = useLoaderData<typeof loader>();
+  const { approve, loading: approving, error: approveError } = useApprovePlan();
   const [dollars, setDollars] = useState("3000");
   const [open, setOpen] = useState(true);
   const entered = Math.max(0, Number.parseFloat(dollars) || 0);
   const estimate = estimateMonth(Math.round(entered * 100));
   const highlighted = highlightedExample(entered);
 
-  useEffect(() => {
-    // The approval page belongs to Shopify, so it opens in the top window, not inside the app's frame.
-    if (fetcher.data?.url) window.open(fetcher.data.url, "_top");
-  }, [fetcher.data]);
-
   const copy = STATUS[status];
   const free = status === "dev_free";
 
   return (
     <Page title="Plan & results" subtitle="What BundleBee costs, and what your bundles sold this billing period.">
-      {fetcher.data?.error && (
+      {approveError && (
         <Notice tone="bad" title="The plan could not be started">
-          {fetcher.data.error}
+          {approveError}
         </Notice>
       )}
 
@@ -143,11 +141,12 @@ export default function Plans() {
             <p>{copy.text}</p>
           </div>
           {status === "pending" || status === "inactive" ? (
-            <Button variant="primary" loading={fetcher.state !== "idle"} onClick={() => fetcher.submit({ intent: "subscribe" }, { method: "post" })}>
-              Start the Performance plan
+            <Button variant="primary" loading={approving} onClick={approve}>
+              Approve the Performance plan
             </Button>
           ) : null}
         </div>
+        {freeState && <FreePlanMeter plan={freeState} />}
 
         <button type="button" className="bx-pl-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? "Hide pricing details" : "Show pricing details"}

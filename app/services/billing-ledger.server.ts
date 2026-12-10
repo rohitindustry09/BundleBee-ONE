@@ -56,14 +56,19 @@ export async function recordOrder(
   const usage = await db.billingUsage.findUnique({ where: { shop_periodKey: { shop, periodKey } } });
   const state = { salesCents: usage?.salesCents ?? 0, feeCents: usage?.feeCents ?? 0, orders: usage?.orders ?? 0 };
 
-  // Development stores and stores without an active plan are never charged, and their orders do not use up the free ones.
+  // A store without an approved plan is on the free plan: nothing is charged, but its orders use up the 10 free ones.
+  // Development stores that are free are never counted.
+  const onFreePlan = !chargeable && billing?.status !== "dev_free";
   const fee: OrderFee = chargeable ? feeForOrder(state, sales.cents) : { feeCents: 0, free: true, capped: false };
   let usageRecordId: string | null = null;
   if (chargeable && fee.feeCents > 0 && billing?.subscriptionLineItemId) {
     usageRecordId = await charge(shop, billing.subscriptionLineItemId, fee.feeCents, `BundleBee fee for order ${orderId}`, `${shop}:${orderId}`);
   }
 
-  const next = chargeable ? addOrder(state, sales.cents, fee) : { ...state, salesCents: state.salesCents + sales.cents };
+  const next = chargeable
+    ? addOrder(state, sales.cents, fee)
+    : { ...state, salesCents: state.salesCents + sales.cents, orders: state.orders + (onFreePlan ? 1 : 0) };
+  const usedFree = (chargeable && fee.free) || onFreePlan ? 1 : 0;
   await db.$transaction([
     db.billingEvent.create({
       data: {
@@ -87,14 +92,14 @@ export async function recordOrder(
         salesCents: next.salesCents,
         feeCents: next.feeCents,
         orders: next.orders,
-        freeOrdersUsed: chargeable && fee.free ? 1 : 0,
+        freeOrdersUsed: usedFree,
         capHit: fee.capped,
       },
       update: {
         salesCents: next.salesCents,
         feeCents: next.feeCents,
         orders: next.orders,
-        freeOrdersUsed: { increment: chargeable && fee.free ? 1 : 0 },
+        freeOrdersUsed: { increment: usedFree },
         capHit: fee.capped ? true : undefined,
       },
     }),

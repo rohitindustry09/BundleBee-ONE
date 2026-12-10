@@ -5,18 +5,21 @@ import { SProgress } from "../components/ui/controls";
 import { Badge, Button, Card, ConfirmDialog, Notice, Page, stagger } from "../components/ui/ui";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { FeesCard } from "../components/FeesCard";
+import { FreePlanBanner } from "../components/FreePlanBanner";
 import { useLiveRefresh } from "../components/useLiveRefresh";
 import { OverviewSection } from "../components/OverviewSection";
 import { Icon, IconTile } from "../components/ui/icons";
 import db from "../db.server";
 import { periodKeyFor } from "../lib/billing-period";
 import { periodSummary } from "../lib/billing-report";
+import { freePlan } from "../lib/free-plan";
 import { iconOf } from "../lib/offer-icons";
 import { TYPE_LABEL } from "../lib/offer-templates";
 import { setupProgress, setupSteps } from "../lib/setup-steps";
 import { embedEditorLink } from "../lib/theme-links";
 import { offerWarnings, overlapWarnings } from "../lib/offer-health";
 import { deleteAutomaticDiscount, fetchProductInfo, findStrayDiscounts, getDiscountIds, getOffers, listActiveDiscounts, removeStrayDiscounts, storefrontProductIds } from "../services/offers.server";
+import { syncBilling } from "../services/billing-status.server";
 import { getDiscountsStatus } from "../services/store-status.server";
 import { listThemes } from "../services/themes.server";
 import { authenticate } from "../shopify.server";
@@ -76,13 +79,19 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   }));
 
   // What the plan has cost so far comes from our own records, so it shows even if Shopify is slow.
+  // Reading the plan from Shopify first means an approval, or a new month, brings paused offers back as soon as the app opens.
+  await syncBilling(admin, session.shop).catch(() => null);
   const billing = await db.billingShop.findUnique({ where: { shop: session.shop } });
+  // A store without an approved plan is on the free plan: its 10 free orders are counted by calendar month.
+  const onFreePlan = !billing || billing.status === "pending" || billing.status === "inactive";
+  const freeUsage = onFreePlan ? await db.billingUsage.findUnique({ where: { shop_periodKey: { shop: session.shop, periodKey: periodKeyFor(null, new Date()) } } }) : null;
   const periodKey = periodKeyFor(billing?.periodStart ?? null, new Date());
   const usage = billing?.status === "active" ? await db.billingUsage.findUnique({ where: { shop_periodKey: { shop: session.shop, periodKey } } }) : null;
   const fees = billing?.status === "active" ? periodSummary(usage) : null;
 
   return {
     fees,
+    free: onFreePlan ? freePlan(freeUsage?.orders ?? 0) : null,
     widget: themes === null || embed === null ? ("unknown" as const) : embed === "added" ? ("enabled" as const) : ("disabled" as const),
     discount,
     needAttention,
@@ -244,6 +253,7 @@ export default function Dashboard() {
         </dl>
       </section>
 
+      {data.free && <FreePlanBanner plan={data.free} />}
       <OverviewSection widget={data.widget} />
 
       {data.fees && <FeesCard period={data.fees} />}

@@ -37,8 +37,10 @@ model Session {
 /// One row per store: where its billing stands.
 model BillingShop {
   shop                   String    @id
-  /// dev_free (development store), pending (waiting for approval), active, or inactive.
+  /// dev_free (development store), pending (on the free plan: 10 bundle orders a month, plan not approved yet), active, or inactive.
   status                 String    @default("pending")
+  /// True while the offers are paused because the free orders ran out and the plan is not approved.
+  offersPaused           Boolean   @default(false)
   /// The usage line item new charges are recorded against (set when the subscription is approved).
   subscriptionLineItemId String?
   /// When the current billing period started: periods follow the subscription, not the calendar.

@@ -6,6 +6,9 @@
 {%- liquid
   assign offers = app.metafields.bundlebee.offers.value
   assign products = app.metafields.bundlebee.products.value
+  if app.metafields.bundlebee.paused.value == true
+    assign offers = nil
+  endif
 -%}
 {%- capture content -%}
   {%- render 'bb_offers', product: product, offers: offers, products: products, uid: block.id -%}

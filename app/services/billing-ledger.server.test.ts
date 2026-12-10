@@ -172,3 +172,30 @@ describe("recordOrder with the offer's own discount text", () => {
     expect(charge).not.toHaveBeenCalled();
   });
 });
+
+describe("recordOrder on the free plan (no approved subscription)", () => {
+  beforeEach(() => {
+    store.shopRow = { status: "pending", subscriptionLineItemId: null, periodStart: null };
+  });
+
+  test("uses up the 10 free orders of the calendar month and never charges", async () => {
+    for (let i = 1; i <= 12; i += 1) {
+      expect(await recordOrder(SHOP, order(i, "100.00"), charge, NOW)).toMatchObject({ kind: "recorded", feeCents: 0, free: true });
+    }
+    expect(charge).not.toHaveBeenCalled();
+    expect(store.usage).toHaveLength(1);
+    expect(store.usage[0]).toMatchObject({ periodKey: "2026-12", orders: 12, freeOrdersUsed: 12, feeCents: 0, salesCents: 120_000 });
+  });
+
+  test("a new month starts again at none used", async () => {
+    await recordOrder(SHOP, order(1, "100.00"), charge, NOW);
+    await recordOrder(SHOP, order(2, "100.00"), charge, new Date("2027-01-02T10:00:00Z"));
+    expect(store.usage.map((row) => [row.periodKey, row.orders])).toEqual([["2026-12", 1], ["2027-01", 1]]);
+  });
+
+  test("a store the app has not seen yet is on the free plan too", async () => {
+    store.shopRow = null;
+    await recordOrder(SHOP, order(1, "100.00"), charge, NOW);
+    expect(store.usage[0]).toMatchObject({ orders: 1, freeOrdersUsed: 1 });
+  });
+});
