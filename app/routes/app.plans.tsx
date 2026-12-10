@@ -76,13 +76,13 @@ const RULES: [string, string][] = [
   ["Fees for the whole month never go above (all orders added up)", formatUsd(PERIOD_CAP_CENTS)],
 ];
 
-const PROMISES: [string, string][] = [
-  ["Bundle items only", "The rest of the cart is never counted"],
-  ["No monthly fee, no trial", "Free to install and free to try"],
-  ["Refunds credited back", "Cancelled and refunded orders cost nothing"],
-  ["Stop any time", "Cancel or uninstall and charges stop at once"],
-  ["Reinstall-friendly", "Reinstall within 48 hours and your count carries on"],
-  ["Development stores are free", "Always, with no plan needed"],
+const PROMISES = [
+  "Only the bundle items count, not the whole cart",
+  "No monthly fee and no trial",
+  "Refunded or cancelled orders are credited back",
+  "Cancel or uninstall and charges stop at once",
+  "Reinstall within 48 hours and your count carries on",
+  "Development stores are always free",
 ];
 
 /** The row of the example table the entered sales fall in: the biggest example not above them. */
@@ -176,15 +176,12 @@ export default function Plans() {
               </tbody>
             </table>
             <ul className="bx-pl-promises">
-              {PROMISES.map(([title, detail]) => (
-                <li key={title}>
+              {PROMISES.map((promise) => (
+                <li key={promise}>
                   <span className="bx-pl-check" aria-hidden="true">
                     <Icon name="check" size={12} />
                   </span>
-                  <span>
-                    <strong>{title}</strong>
-                    <small>{detail}</small>
-                  </span>
+                  {promise}
                 </li>
               ))}
             </ul>
