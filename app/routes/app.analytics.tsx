@@ -3,6 +3,7 @@ import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useLoaderData, useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AnalyticsChart } from "../components/analytics/AnalyticsChart";
+import { AnalyticsFunnel } from "../components/analytics/AnalyticsFunnel";
 import { DateRangePicker } from "../components/analytics/DateRangePicker";
 import type { RangeChoice } from "../components/analytics/DateRangePicker";
 import { SSelect } from "../components/ui/controls";
@@ -16,13 +17,16 @@ import {
   COMPARISONS,
   comparisonRange,
   featureRows,
+  funnelSteps,
   METRICS,
   metricValue,
   offerRows,
   ordersIn,
   prepareOrders,
+  prepareTraffic,
   resolveRange,
   series,
+  trafficIn,
 } from "../lib/analytics";
 import type { Comparison, DateRange, MetricId } from "../lib/analytics";
 import { formatBucket, formatChange, formatDay, formatMetric } from "../lib/analytics-format";
@@ -33,10 +37,12 @@ import { authenticate } from "../shopify.server";
 
 /** The most recent orders read for the page; far more than a store sells in a year of bundles. */
 const ORDER_LIMIT = 5000;
+/** The most daily counter rows read: 100 offers for 200 days. */
+const TRAFFIC_LIMIT = 20_000;
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
-  const [rows, config] = await Promise.all([
+  const [rows, counters, config] = await Promise.all([
     db.billingEvent
       .findMany({
         where: { shop: session.shop },
@@ -45,11 +51,15 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         take: ORDER_LIMIT,
       })
       .catch(() => []),
+    db.offerStat
+      .findMany({ where: { shop: session.shop }, select: { offerId: true, day: true, views: true, interacts: true, adds: true }, orderBy: { day: "desc" }, take: TRAFFIC_LIMIT })
+      .catch(() => []),
     getOffers(admin).catch(() => null),
   ]);
   return {
     now: new Date().toISOString(),
     truncated: rows.length >= ORDER_LIMIT,
+    traffic: counters,
     events: rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })),
     offers: (config?.offers ?? []).map((offer) => ({ id: offer.id, title: offer.title, type: offer.type })),
   };
@@ -71,6 +81,7 @@ export default function Analytics() {
   const data = useLoaderData<typeof loader>();
   const now = useMemo(() => new Date(data.now), [data.now]);
   const orders = useMemo(() => prepareOrders(data.events), [data.events]);
+  const days = useMemo(() => prepareTraffic(data.traffic), [data.traffic]);
   const [choice, setChoice] = useState<RangeChoice>({ preset: "30d", custom: null });
   const [comparison, setComparison] = useState<Comparison>("previous");
   const [offerId, setOfferId] = useState("all");
@@ -80,12 +91,15 @@ export default function Analytics() {
   const range = resolveRange(choice.preset, now, choice.custom ?? undefined);
   const earlier = comparisonRange(range, comparison);
   const inRange = ordersIn(orders, range);
-  const totals = addUp(inRange, offer);
-  const earlierTotals = earlier ? addUp(ordersIn(orders, earlier), offer) : null;
+  const rangeDays = trafficIn(days, range);
+  const totals = addUp(inRange, offer, rangeDays);
+  const earlierTotals = earlier ? addUp(ordersIn(orders, earlier), offer, trafficIn(days, earlier)) : null;
   const metric = METRICS.find((item) => item.id === metricId) ?? METRICS[0]!;
-  const unit = bucketUnit(range);
-  const labels = bucketStarts(range).map((start) => formatBucket(start, unit));
-  const compareLabels = earlier ? bucketStarts(earlier).map((start) => formatBucket(start, bucketUnit(earlier))) : null;
+  const unit = bucketUnit(range, metric.id);
+  const labels = bucketStarts(range, unit).map((start) => formatBucket(start, unit));
+  const compareUnit = earlier ? bucketUnit(earlier, metric.id) : unit;
+  const compareLabels = earlier ? bucketStarts(earlier, compareUnit).map((start) => formatBucket(start, compareUnit)) : null;
+  const hasTraffic = data.traffic.length > 0;
 
   const titles = Object.fromEntries(data.offers.map((item) => [item.id, item.title]));
   const types = Object.fromEntries(data.offers.map((item) => [item.id, item.type]));
@@ -94,9 +108,9 @@ export default function Analytics() {
   return (
     <Page
       title="Analytics"
-      subtitle="How your bundle offers sell. Numbers come from every paid order, in UTC days."
+      subtitle="How your bundle offers are seen and how they sell. Orders come from every paid order; views from the storefront. All in UTC days."
       actions={
-        <Button onClick={() => download(`bundlebee-analytics-${range.start.toISOString().slice(0, 10)}.csv`, analyticsCsv(orders, range, offer))}>Export as CSV</Button>
+        <Button onClick={() => download(`bundlebee-analytics-${range.start.toISOString().slice(0, 10)}.csv`, analyticsCsv(orders, range, offer, days))}>Export as CSV</Button>
       }
     >
       <div className="bx-an-filters">
@@ -125,23 +139,37 @@ export default function Analytics() {
         <AnalyticsChart
           kind={metric.kind}
           label={metric.label}
-          current={series(orders, range, metric.id, offer)}
-          compare={earlier ? series(orders, earlier, metric.id, offer).slice(0, labels.length) : null}
+          current={series(orders, range, metric.id, offer, days)}
+          compare={earlier ? series(orders, earlier, metric.id, offer, days).slice(0, labels.length) : null}
           labels={labels}
           compareLabels={compareLabels}
           currentName={spanLabel(range)}
           compareName={earlier ? spanLabel(earlier) : null}
         />
-        {inRange.length === 0 && <p className="bx-muted bx-an-empty">No orders in this period yet. Paid orders appear here as they come in.</p>}
+        {inRange.length === 0 && !hasTraffic && <p className="bx-muted bx-an-empty">Nothing in this period yet. Views appear as shoppers see your offers, and paid orders as they come in.</p>}
+        {inRange.length === 0 && hasTraffic && totals.views === 0 && <p className="bx-muted bx-an-empty">No offer views or orders in this period.</p>}
       </Card>
 
       <Card index={1}>
+        <h2>Funnel</h2>
+        <p className="bx-muted bx-an-note">From a shopper seeing an offer to a paid order with it. Counted anonymously: no cookies and no visitor identity, only how often each step happens.</p>
+        {hasTraffic ? (
+          <AnalyticsFunnel steps={funnelSteps(totals)} />
+        ) : (
+          <p className="bx-muted bx-an-empty">Views start counting once your offers are on a live product page with the BundleBee app embed on. Turn it on from the Help page.</p>
+        )}
+      </Card>
+
+      <Card index={2}>
         <h2>Offers</h2>
         <div className="bx-log-scroll">
           <table className="bx-pl-table bx-log">
             <thead>
               <tr>
                 <th>Offer</th>
+                <th className="is-num">Views</th>
+                <th className="is-num">Added to cart</th>
+                <th className="is-num">Conversion</th>
                 <th className="is-num">Bundle sales</th>
                 <th className="is-num">Bundle orders</th>
                 <th className="is-num">AOV</th>
@@ -149,9 +177,12 @@ export default function Analytics() {
               </tr>
             </thead>
             <tbody>
-              {offerRows(inRange, titles).map((row) => (
+              {offerRows(inRange, titles, rangeDays).map((row) => (
                 <tr key={row.id}>
                   <td>{row.title}</td>
+                  <td className="is-num">{formatMetric("count", row.views)}</td>
+                  <td className="is-num">{formatMetric("count", row.adds)}</td>
+                  <td className="is-num">{formatMetric("percent", row.conversion)}</td>
                   <td className="is-num">{formatUsd(row.sales)}</td>
                   <td className="is-num">{row.bundleOrders}</td>
                   <td className="is-num">{formatMetric("money", row.aov)}</td>
@@ -160,7 +191,7 @@ export default function Analytics() {
               ))}
               {data.offers.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="bx-muted">
+                  <td colSpan={8} className="bx-muted">
                     No offers yet. Create one and its results appear here.
                   </td>
                 </tr>
@@ -170,7 +201,7 @@ export default function Analytics() {
         </div>
       </Card>
 
-      <Card index={2}>
+      <Card index={3}>
         <h2>Offer types</h2>
         <div className="bx-log-scroll">
           <table className="bx-pl-table bx-log">

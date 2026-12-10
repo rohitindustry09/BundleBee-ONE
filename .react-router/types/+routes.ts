@@ -41,6 +41,9 @@ type Pages = {
   "/webhooks/compliance": {
     params: {};
   };
+  "/proxy/track": {
+    params: {};
+  };
   "/healthz": {
     params: {};
   };
@@ -97,7 +100,7 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": {
     id: "root";
-    page: "/" | "/webhooks/app/subscriptions_update" | "/webhooks/app/scopes_update" | "/webhooks/orders/cancelled" | "/webhooks/app/uninstalled" | "/webhooks/products/delete" | "/webhooks/products/update" | "/webhooks/refunds/create" | "/webhooks/orders/paid" | "/webhooks/compliance" | "/healthz" | "/auth/*" | "/app" | "/app/bundles/templates" | "/app/offers/templates" | "/app/bundles" | "/app/plans/billing" | "/app/offers" | "/app/bundles/:id" | "/app/offers/:id" | "/app/analytics" | "/app/templates" | "/app/overview" | "/app/guide" | "/app/plans";
+    page: "/" | "/webhooks/app/subscriptions_update" | "/webhooks/app/scopes_update" | "/webhooks/orders/cancelled" | "/webhooks/app/uninstalled" | "/webhooks/products/delete" | "/webhooks/products/update" | "/webhooks/refunds/create" | "/webhooks/orders/paid" | "/webhooks/compliance" | "/proxy/track" | "/healthz" | "/auth/*" | "/app" | "/app/bundles/templates" | "/app/offers/templates" | "/app/bundles" | "/app/plans/billing" | "/app/offers" | "/app/bundles/:id" | "/app/offers/:id" | "/app/analytics" | "/app/templates" | "/app/overview" | "/app/guide" | "/app/plans";
   };
   "routes/webhooks.app.subscriptions_update.tsx": {
     id: "routes/webhooks.app.subscriptions_update";
@@ -134,6 +137,10 @@ type RouteFiles = {
   "routes/webhooks.compliance.tsx": {
     id: "routes/webhooks.compliance";
     page: "/webhooks/compliance";
+  };
+  "routes/proxy.track.tsx": {
+    id: "routes/proxy.track";
+    page: "/proxy/track";
   };
   "routes/healthz.tsx": {
     id: "routes/healthz";
@@ -216,6 +223,7 @@ type RouteModules = {
   "routes/webhooks.refunds.create": typeof import("./app/routes/webhooks.refunds.create.tsx");
   "routes/webhooks.orders.paid": typeof import("./app/routes/webhooks.orders.paid.tsx");
   "routes/webhooks.compliance": typeof import("./app/routes/webhooks.compliance.tsx");
+  "routes/proxy.track": typeof import("./app/routes/proxy.track.tsx");
   "routes/healthz": typeof import("./app/routes/healthz.tsx");
   "routes/auth.$": typeof import("./app/routes/auth.$.tsx");
   "routes/_index": typeof import("./app/routes/_index/route.tsx");

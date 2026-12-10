@@ -15,6 +15,7 @@
   <div class="bundlebee-slot" data-bundlebee-slot {{ block.shopify_attributes }}>
     {{ content }}
   </div>
+  <script src="{{ 'bundlebee-track.js' | asset_url }}" data-bundlebee-track data-url="/apps/bundlebee/track" defer></script>
 {%- elsif request.design_mode -%}
   <p class="bundlebee-offer__hint" {{ block.shopify_attributes }}>
     {{ 'bundlebee.editor_hint' | t }}

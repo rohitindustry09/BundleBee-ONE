@@ -10,6 +10,13 @@ embedded = true
 [network_access]
 allowed_sources = []
 
+# The storefront reports how often offers are seen and used through the store's own address,
+# /apps/bundlebee/track, so it contacts no outside server. The CLI fills in the real URL.
+[app_proxy]
+url = "https://example.com/proxy"
+subpath = "bundlebee"
+prefix = "apps"
+
 [build]
 automatically_update_urls_on_dev = true
 

@@ -7,17 +7,22 @@ import {
   change,
   comparisonRange,
   featureRows,
+  funnelSteps,
   metricValue,
   monthGrid,
   offerRows,
   prepareOrders,
+  prepareTraffic,
   resolveRange,
   series,
+  trafficIn,
 } from "./analytics";
-import type { RawEvent } from "./analytics";
+import type { RawEvent, TrafficRow } from "./analytics";
 
 const NOW = new Date("2026-12-09T15:30:00Z");
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
+
+const traffic = (day: string, offerId: string, views: number, interacts = 0, adds = 0): TrafficRow => ({ day, offerId, views, interacts, adds });
 
 const raw = (over: Partial<RawEvent> & { at: string }): RawEvent => ({
   createdAt: new Date(over.at),
@@ -99,7 +104,7 @@ describe("addUp and metricValue", () => {
   ]);
 
   test("totals across all orders", () => {
-    expect(addUp(orders, null)).toEqual({ bundleSales: 10_000, orderValue: 38_000, orders: 3, bundleOrders: 2, bundleOrderValue: 30_000, fees: 80 });
+    expect(addUp(orders, null)).toEqual({ bundleSales: 10_000, orderValue: 38_000, orders: 3, bundleOrders: 2, bundleOrderValue: 30_000, fees: 80, views: 0, interacts: 0, adds: 0 });
   });
 
   test("fees are what is left after refund credits", () => {
@@ -218,8 +223,91 @@ describe("analyticsCsv", () => {
     const orders = prepareOrders([raw({ at: "2026-12-09T09:00:00Z", bundleCents: 2_500, orderCents: 10_000, feeCents: 25 })]);
     const lines = analyticsCsv(orders, resolveRange("7d", NOW), null).trim().split("\n");
     expect(lines).toHaveLength(8);
-    expect(lines[0]).toBe("Date (UTC),Bundle sales (USD),Orders,Bundle orders,AOV (USD),Orders with bundles (%),Share of revenue (%),Fees (USD)");
-    expect(lines[7]).toBe("2026-12-09,25.00,1,1,100.00,100.0,25.0,0.25");
-    expect(lines[1]).toBe("2026-12-03,0.00,0,0,0.00,0.0,0.0,0.00");
+    expect(lines[0]).toBe(
+      "Date (UTC),Bundle sales (USD),Offer views,Added to cart,Add-to-cart rate (%),Conversion (%),Sales per view (USD),Orders,Bundle orders,AOV (USD),Orders with bundles (%),Share of revenue (%),Fees (USD)",
+    );
+    expect(lines[7]).toBe("2026-12-09,25.00,0,0,0.0,0.0,0.00,1,1,100.00,100.0,25.0,0.25");
+    expect(lines[1]).toBe("2026-12-03,0.00,0,0,0.0,0.0,0.00,0,0,0.00,0.0,0.0,0.00");
+  });
+
+  test("carries the storefront counters, and exports a single day by day, not by hour", () => {
+    const orders = prepareOrders([raw({ at: "2026-12-09T09:00:00Z", bundleCents: 2_500, orderCents: 10_000, feeCents: 25 })]);
+    const days = prepareTraffic([traffic("2026-12-09", "a", 50, 20, 10)]);
+    const lines = analyticsCsv(orders, resolveRange("today", NOW), null, days).trim().split("\n");
+    expect(lines).toHaveLength(2);
+    expect(lines[0]?.startsWith("Date (UTC),")).toBe(true);
+    expect(lines[1]).toBe("2026-12-09,25.00,50,10,20.0,2.0,0.50,1,1,100.00,100.0,25.0,0.25");
+  });
+});
+
+describe("the storefront counters", () => {
+  const days = prepareTraffic([traffic("2026-12-07", "a", 100, 40, 20), traffic("2026-12-07", "b", 50, 5, 1), traffic("2026-12-08", "a", 60, 30, 15), traffic("2026-11-01", "a", 999), traffic("bad-day", "a", 7)]);
+
+  test("are grouped by day, oldest first, and a row with an unreadable day is left out", () => {
+    expect(days.map((item) => new Date(item.at).toISOString().slice(0, 10))).toEqual(["2026-11-01", "2026-12-07", "2026-12-08"]);
+    expect(days[1]?.offers.a).toEqual({ views: 100, interacts: 40, adds: 20 });
+  });
+
+  test("trafficIn keeps only the days in the range", () => {
+    expect(trafficIn(days, resolveRange("7d", NOW))).toHaveLength(2);
+  });
+
+  test("add up for every offer, or for the chosen one", () => {
+    const inRange = trafficIn(days, resolveRange("7d", NOW));
+    expect(addUp([], null, inRange)).toMatchObject({ views: 210, interacts: 75, adds: 36 });
+    expect(addUp([], "a", inRange)).toMatchObject({ views: 160, interacts: 70, adds: 35 });
+  });
+
+  test("rates need views, and show nothing without them", () => {
+    const orders = prepareOrders([raw({ at: "2026-12-07T10:00:00Z", bundleCents: 4_000, orderCents: 10_000, byOffer: '{"a":4000}' })]);
+    const totals = addUp(orders, "a", trafficIn(days, resolveRange("7d", NOW)));
+    expect(metricValue("views", totals)).toBe(160);
+    expect(metricValue("adds", totals)).toBe(35);
+    expect(metricValue("addRate", totals)).toBeCloseTo(35 / 160);
+    expect(metricValue("conversion", totals)).toBeCloseTo(1 / 160);
+    expect(metricValue("salesPerView", totals)).toBe(25);
+    const none = addUp(orders, "a");
+    expect(metricValue("addRate", none)).toBeNull();
+    expect(metricValue("conversion", none)).toBeNull();
+    expect(metricValue("salesPerView", none)).toBeNull();
+  });
+
+  test("a chart of views is daily even for today, while orders stay hourly", () => {
+    const range = resolveRange("today", NOW);
+    expect(bucketUnit(range)).toBe("hour");
+    expect(bucketUnit(range, "views")).toBe("day");
+    expect(series([], range, "views", null, prepareTraffic([traffic("2026-12-09", "a", 12)]))).toEqual([12]);
+    expect(series([], range, "bundleSales", null)).toHaveLength(24);
+  });
+
+  test("a week of views has a point per day", () => {
+    expect(series([], resolveRange("7d", NOW), "views", null, days)).toEqual([0, 0, 0, 0, 150, 60, 0]);
+  });
+
+  test("offer rows carry views, adds and conversion, and an offer with only views still shows", () => {
+    const orders = prepareOrders([raw({ at: "2026-12-07T10:00:00Z", bundleCents: 4_000, orderCents: 10_000, byOffer: '{"a":4000}' })]);
+    const rows = offerRows(orders, { a: "Buy 2" }, trafficIn(days, resolveRange("7d", NOW)));
+    expect(rows.find((row) => row.id === "a")).toMatchObject({ views: 160, adds: 35 });
+    expect(rows.find((row) => row.id === "a")?.conversion).toBeCloseTo(1 / 160);
+    expect(rows.find((row) => row.id === "b")).toMatchObject({ title: "A deleted offer", views: 50, conversion: 0 });
+  });
+});
+
+describe("funnelSteps", () => {
+  test("lists the four steps with the rate from the step before and a bar against the biggest", () => {
+    const steps = funnelSteps({ ...addUp([], null), views: 200, interacts: 80, adds: 40, bundleOrders: 10 });
+    expect(steps.map((step) => step.label)).toEqual(["Offer views", "Used an offer", "Added to cart", "Bundle orders"]);
+    expect(steps.map((step) => step.rate)).toEqual([null, 0.4, 0.5, 0.25]);
+    expect(steps.map((step) => step.width)).toEqual([1, 0.4, 0.2, 0.05]);
+  });
+
+  test("an empty funnel has no rates and no bars, and never divides by zero", () => {
+    const steps = funnelSteps(addUp([], null));
+    expect(steps.every((step) => step.rate === null && step.width === 0)).toBe(true);
+  });
+
+  test("a rate never goes above 100% even if a count was missed upstream", () => {
+    const steps = funnelSteps({ ...addUp([], null), views: 5, interacts: 9, adds: 0, bundleOrders: 0 });
+    expect(steps[1]?.rate).toBe(1);
   });
 });

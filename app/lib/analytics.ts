@@ -1,6 +1,7 @@
 /**
  * The maths behind the Analytics page: date ranges, comparison periods, the numbers per time slice
- * and the tables. Everything runs in UTC days, from the recorded orders (see BillingEvent).
+ * and the tables. Everything runs in UTC days, from the recorded orders (see BillingEvent) and the
+ * anonymous daily offer counters (see OfferStat).
  */
 
 const HOUR = 3_600_000;
@@ -147,6 +148,45 @@ export function prepareOrders(raw: readonly RawEvent[]): Order[] {
   });
 }
 
+// ---- the storefront counters ------------------------------------------------------------------
+
+export interface TrafficRow {
+  offerId: string;
+  /** The UTC day, "YYYY-MM-DD". */
+  day: string;
+  views: number;
+  interacts: number;
+  adds: number;
+}
+
+export interface TrafficCounts {
+  views: number;
+  interacts: number;
+  adds: number;
+}
+
+/** One UTC day of counters, per offer. */
+export interface TrafficDay {
+  at: number;
+  offers: Record<string, TrafficCounts>;
+}
+
+/** The counters grouped by day. Rows with an unreadable day are left out. */
+export function prepareTraffic(rows: readonly TrafficRow[]): TrafficDay[] {
+  const days = new Map<number, TrafficDay>();
+  for (const row of rows) {
+    const at = Date.parse(`${row.day}T00:00:00Z`);
+    if (!Number.isFinite(at)) continue;
+    const day = days.get(at) ?? { at, offers: {} };
+    const counts = day.offers[row.offerId] ?? { views: 0, interacts: 0, adds: 0 };
+    day.offers[row.offerId] = { views: counts.views + row.views, interacts: counts.interacts + row.interacts, adds: counts.adds + row.adds };
+    days.set(at, day);
+  }
+  return [...days.values()].sort((a, b) => a.at - b.at);
+}
+
+export const trafficIn = (days: readonly TrafficDay[], range: DateRange): TrafficDay[] => days.filter((day) => day.at >= range.start.getTime() && day.at < range.end.getTime());
+
 export interface Totals {
   bundleSales: number;
   orderValue: number;
@@ -154,16 +194,29 @@ export interface Totals {
   bundleOrders: number;
   bundleOrderValue: number;
   fees: number;
+  /** From the storefront counters: times an offer was seen, used, and added to the cart. */
+  views: number;
+  interacts: number;
+  adds: number;
 }
 
-const ZERO: Totals = { bundleSales: 0, orderValue: 0, orders: 0, bundleOrders: 0, bundleOrderValue: 0, fees: 0 };
+const ZERO: Totals = { bundleSales: 0, orderValue: 0, orders: 0, bundleOrders: 0, bundleOrderValue: 0, fees: 0, views: 0, interacts: 0, adds: 0 };
 
 /**
  * Adds up orders. With an offer chosen, bundle sales and fees are that offer's share, and only the
  * orders that held the offer count as bundle orders; `orders` stays all orders so shares make sense.
+ * The storefront counters, when given, are that offer's (or every offer's) views, uses and adds.
  */
-export function addUp(orders: readonly Order[], offerId: string | null): Totals {
+export function addUp(orders: readonly Order[], offerId: string | null, traffic: readonly TrafficDay[] = []): Totals {
   const totals = { ...ZERO };
+  for (const day of traffic) {
+    for (const [id, counts] of Object.entries(day.offers)) {
+      if (offerId !== null && id !== offerId) continue;
+      totals.views += counts.views;
+      totals.interacts += counts.interacts;
+      totals.adds += counts.adds;
+    }
+  }
   for (const order of orders) {
     totals.orders += 1;
     totals.orderValue += order.total;
@@ -181,7 +234,7 @@ export const ordersIn = (orders: readonly Order[], range: DateRange): Order[] =>
 
 // ---- metrics ----------------------------------------------------------------------------------
 
-export type MetricId = "bundleSales" | "orders" | "bundleOrders" | "aov" | "orderShare" | "revenueShare" | "fees";
+export type MetricId = "bundleSales" | "views" | "adds" | "addRate" | "conversion" | "salesPerView" | "orders" | "bundleOrders" | "aov" | "orderShare" | "revenueShare" | "fees";
 export type MetricKind = "money" | "count" | "percent";
 
 export interface MetricInfo {
@@ -193,6 +246,11 @@ export interface MetricInfo {
 
 export const METRICS: MetricInfo[] = [
   { id: "bundleSales", label: "Bundle sales", kind: "money", hint: "What shoppers paid for the items in your offers, after the discount." },
+  { id: "views", label: "Offer views", kind: "count", hint: "Times an offer was on screen for a shopper. Counted once per page view, with no visitor identity kept." },
+  { id: "adds", label: "Added to cart", kind: "count", hint: "Times a shopper added to the cart while an offer they used, or had selected, was on the page." },
+  { id: "addRate", label: "Add-to-cart rate", kind: "percent", hint: "Added to cart divided by offer views." },
+  { id: "conversion", label: "Conversion", kind: "percent", hint: "Paid orders with an offer divided by offer views." },
+  { id: "salesPerView", label: "Sales per view", kind: "money", hint: "Bundle sales divided by offer views: what each time an offer is seen is worth." },
   { id: "orders", label: "Orders", kind: "count", hint: "All paid orders in the period, with or without an offer." },
   { id: "bundleOrders", label: "Bundle orders", kind: "count", hint: "Paid orders that had at least one offer item." },
   { id: "aov", label: "AOV", kind: "money", hint: "Average order value: the average total of the orders that had an offer." },
@@ -201,9 +259,22 @@ export const METRICS: MetricInfo[] = [
   { id: "fees", label: "Fees", kind: "money", hint: "What BundleBee charged for these orders, after refund credits." },
 ];
 
+/** The metrics that need the storefront counters, which are kept per day. */
+export const TRAFFIC_METRICS: readonly MetricId[] = ["views", "adds", "addRate", "conversion", "salesPerView"];
+
 /** The number for a metric, or null when it cannot be worked out (an average of nothing). */
 export function metricValue(id: MetricId, totals: Totals): number | null {
   switch (id) {
+    case "views":
+      return totals.views;
+    case "adds":
+      return totals.adds;
+    case "addRate":
+      return totals.views > 0 ? totals.adds / totals.views : null;
+    case "conversion":
+      return totals.views > 0 ? totals.bundleOrders / totals.views : null;
+    case "salesPerView":
+      return totals.views > 0 ? Math.round(totals.bundleSales / totals.views) : null;
     case "bundleSales":
       return totals.bundleSales;
     case "orders":
@@ -231,32 +302,34 @@ export function change(current: number | null, earlier: number | null): number |
 
 export type BucketUnit = "hour" | "day" | "week";
 
-export function bucketUnit(range: DateRange): BucketUnit {
+/** Hours for a day or two, days for up to 120 days, weeks beyond. The counters are daily, so their metrics never go finer than days. */
+export function bucketUnit(range: DateRange, metric?: MetricId): BucketUnit {
   const days = daysIn(range);
-  return days <= 2 ? "hour" : days <= 120 ? "day" : "week";
+  const unit: BucketUnit = days <= 2 ? "hour" : days <= 120 ? "day" : "week";
+  return unit === "hour" && metric !== undefined && TRAFFIC_METRICS.includes(metric) ? "day" : unit;
 }
 
 const UNIT_MS: Record<BucketUnit, number> = { hour: HOUR, day: DAY, week: 7 * DAY };
 
-export function bucketCount(range: DateRange): number {
-  return Math.ceil((range.end.getTime() - range.start.getTime()) / UNIT_MS[bucketUnit(range)]);
+export function bucketCount(range: DateRange, unit: BucketUnit = bucketUnit(range)): number {
+  return Math.ceil((range.end.getTime() - range.start.getTime()) / UNIT_MS[unit]);
 }
 
 /** The metric for each slice of the range: one point per hour, day or week. */
-export function series(orders: readonly Order[], range: DateRange, metric: MetricId, offerId: string | null): number[] {
-  const size = UNIT_MS[bucketUnit(range)];
-  const groups: Order[][] = Array.from({ length: bucketCount(range) }, () => []);
-  for (const order of ordersIn(orders, range)) {
-    const index = Math.min(groups.length - 1, Math.floor((order.at - range.start.getTime()) / size));
-    groups[index]?.push(order);
-  }
-  return groups.map((group) => metricValue(metric, addUp(group, offerId)) ?? 0);
+export function series(orders: readonly Order[], range: DateRange, metric: MetricId, offerId: string | null, traffic: readonly TrafficDay[] = [], unit: BucketUnit = bucketUnit(range, metric)): number[] {
+  const size = UNIT_MS[unit];
+  const count = bucketCount(range, unit);
+  const slot = (at: number) => Math.min(count - 1, Math.floor((at - range.start.getTime()) / size));
+  const groups: { orders: Order[]; traffic: TrafficDay[] }[] = Array.from({ length: count }, () => ({ orders: [], traffic: [] }));
+  for (const order of ordersIn(orders, range)) groups[slot(order.at)]?.orders.push(order);
+  for (const day of trafficIn(traffic, range)) groups[slot(day.at)]?.traffic.push(day);
+  return groups.map((group) => metricValue(metric, addUp(group.orders, offerId, group.traffic)) ?? 0);
 }
 
 /** The start of every slice, for labelling the chart. */
-export function bucketStarts(range: DateRange): Date[] {
-  const size = UNIT_MS[bucketUnit(range)];
-  return Array.from({ length: bucketCount(range) }, (_, index) => new Date(range.start.getTime() + index * size));
+export function bucketStarts(range: DateRange, unit: BucketUnit = bucketUnit(range)): Date[] {
+  const size = UNIT_MS[unit];
+  return Array.from({ length: bucketCount(range, unit) }, (_, index) => new Date(range.start.getTime() + index * size));
 }
 
 // ---- tables -----------------------------------------------------------------------------------
@@ -269,17 +342,32 @@ export interface OfferRow {
   aov: number | null;
   /** Share of all bundle sales, 0 to 1. */
   share: number;
+  views: number;
+  adds: number;
+  /** Orders with this offer divided by its views; null with no views. */
+  conversion: number | null;
 }
 
 /** One row per offer: what it sold and in how many orders. Offers without sales still show. */
-export function offerRows(orders: readonly Order[], titles: Readonly<Record<string, string>>): OfferRow[] {
+export function offerRows(orders: readonly Order[], titles: Readonly<Record<string, string>>, traffic: readonly TrafficDay[] = []): OfferRow[] {
   const ids = new Set(Object.keys(titles));
+  for (const day of traffic) Object.keys(day.offers).forEach((id) => ids.add(id));
   for (const order of orders) Object.keys(order.offers).forEach((id) => id !== "other" && ids.add(id));
   const all = orders.reduce((sum, order) => sum + order.bundle, 0);
   return [...ids]
     .map((id) => {
-      const totals = addUp(orders, id);
-      return { id, title: titles[id] ?? "A deleted offer", sales: totals.bundleSales, bundleOrders: totals.bundleOrders, aov: metricValue("aov", totals), share: all > 0 ? totals.bundleSales / all : 0 };
+      const totals = addUp(orders, id, traffic);
+      return {
+        id,
+        title: titles[id] ?? "A deleted offer",
+        sales: totals.bundleSales,
+        bundleOrders: totals.bundleOrders,
+        aov: metricValue("aov", totals),
+        share: all > 0 ? totals.bundleSales / all : 0,
+        views: totals.views,
+        adds: totals.adds,
+        conversion: metricValue("conversion", totals),
+      };
     })
     .sort((a, b) => b.sales - a.sales || a.title.localeCompare(b.title));
 }
@@ -312,6 +400,32 @@ export function featureRows(orders: readonly Order[], typeOf: Readonly<Record<st
   });
 }
 
+// ---- the funnel -------------------------------------------------------------------------------
+
+export interface FunnelStep {
+  label: string;
+  value: number;
+  /** This step as a share of the one before it; null for the first step or when that one is zero. */
+  rate: number | null;
+  /** The bar's length, 0 to 1, against the biggest step. */
+  width: number;
+}
+
+/** Views, then shoppers using an offer, then adds to cart, then paid orders with an offer. */
+export function funnelSteps(totals: Totals): FunnelStep[] {
+  const steps = [
+    { label: "Offer views", value: totals.views },
+    { label: "Used an offer", value: totals.interacts },
+    { label: "Added to cart", value: totals.adds },
+    { label: "Bundle orders", value: totals.bundleOrders },
+  ];
+  const biggest = Math.max(1, ...steps.map((step) => step.value));
+  return steps.map((step, index) => {
+    const before = steps[index - 1]?.value ?? 0;
+    return { ...step, rate: index > 0 && before > 0 ? Math.min(1, step.value / before) : null, width: step.value / biggest };
+  });
+}
+
 // ---- export -----------------------------------------------------------------------------------
 
 const csvCell = (value: string | number): string => {
@@ -320,12 +434,13 @@ const csvCell = (value: string | number): string => {
 };
 
 /** The chart's numbers as a CSV: a date per row and a column for each metric. All values are numbers or dates. */
-export function analyticsCsv(orders: readonly Order[], range: DateRange, offerId: string | null): string {
-  const starts = bucketStarts(range);
-  const columns = METRICS.map((metric) => ({ metric, values: series(orders, range, metric.id, offerId) }));
+export function analyticsCsv(orders: readonly Order[], range: DateRange, offerId: string | null, traffic: readonly TrafficDay[] = []): string {
+  // The counters are daily, so a one- or two-day range is exported by day rather than by hour.
+  const unit = bucketUnit(range) === "hour" ? "day" : bucketUnit(range);
+  const starts = bucketStarts(range, unit);
+  const columns = METRICS.map((metric) => ({ metric, values: series(orders, range, metric.id, offerId, traffic, unit) }));
   const money = (cents: number) => (cents / 100).toFixed(2);
   const cell = (kind: MetricKind, value: number) => (kind === "money" ? money(value) : kind === "percent" ? (value * 100).toFixed(1) : String(value));
-  const unit = bucketUnit(range);
   const header = [unit === "hour" ? "Hour (UTC)" : unit === "week" ? "Week starting (UTC)" : "Date (UTC)", ...METRICS.map((metric) => (metric.kind === "money" ? `${metric.label} (USD)` : metric.kind === "percent" ? `${metric.label} (%)` : metric.label))];
   const rows = starts.map((start, index) => [unit === "hour" ? start.toISOString().slice(0, 13) + ":00" : start.toISOString().slice(0, 10), ...columns.map((column) => cell(column.metric.kind, column.values[index] ?? 0))]);
   return [header, ...rows].map((row) => row.map(csvCell).join(",")).join("\n") + "\n";
