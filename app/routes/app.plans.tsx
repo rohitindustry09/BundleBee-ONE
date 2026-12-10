@@ -72,8 +72,8 @@ const RULES: [string, string][] = [
   [`Free bundle orders each month`, String(FREE_ORDERS)],
   [`Fee on bundle sales up to ${formatUsd(SLAB_CENTS)} a month`, `${RATE_LOW_BP / 100}%`],
   [`Fee on bundle sales above ${formatUsd(SLAB_CENTS)} a month`, `${RATE_HIGH_BP / 100}%`],
-  ["Most one order can cost you (a big bundle order is capped)", formatUsd(ORDER_CAP_CENTS)],
-  ["Most you pay in a whole month (all orders together)", formatUsd(PERIOD_CAP_CENTS)],
+  ["Fee on one order never goes above (only matters for bundle items over $500 in one order)", formatUsd(ORDER_CAP_CENTS)],
+  ["Fees for the whole month never go above (all orders added up)", formatUsd(PERIOD_CAP_CENTS)],
 ];
 
 const PROMISES = ["Only the bundle items count, not the whole cart", "No monthly fee and no trial", "Refunded or cancelled orders are credited back", "Cancel or uninstall and charges stop at once"];
