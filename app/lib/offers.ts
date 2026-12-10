@@ -722,6 +722,28 @@ export function tierLabel(tier: Tier, money: (amount: number) => string = (n) =>
   }
 }
 
+/**
+ * The texts BundleBee's discount can carry for an offer: they become the title of the discount on the
+ * order, which is how a paid order is matched back to the offer that priced it. A quantity offer uses
+ * the label of each tier it has; every other offer uses its own title.
+ */
+export function offerMessages(offer: Offer): string[] {
+  const texts = offer.type === "quantity" ? offer.tiers.map((tier) => tierLabel(tier)) : [offer.title];
+  return texts.map((text) => text.trim()).filter((text) => text !== "");
+}
+
+/** Every offer's discount texts in lower case, each pointing at its offer; the first offer wins a shared text. */
+export function messageIndex(offers: readonly Offer[]): Record<string, string> {
+  const index: Record<string, string> = {};
+  for (const offer of offers) {
+    for (const text of offerMessages(offer)) {
+      const key = text.toLowerCase();
+      if (!(key in index)) index[key] = offer.id;
+    }
+  }
+  return index;
+}
+
 /** The numeric id at the end of a product's id. */
 export function productNumber(gid: string): string | null {
   const last = gid.split("/").pop() ?? "";

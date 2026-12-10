@@ -8,6 +8,8 @@ import {
   offerProblems,
   productNumber,
   tierLabel,
+  messageIndex,
+  offerMessages,
 } from "./offers";
 
 const P1 = "gid://shopify/Product/1";
@@ -165,5 +167,26 @@ describe("tierLabel and productNumber", () => {
   test("the number at the end of a product id", () => {
     expect(productNumber(P3)).toBe("3");
     expect(productNumber("gid://shopify/Product/x")).toBeNull();
+  });
+});
+
+describe("the texts an order records for a discount", () => {
+  const offer = (raw: Record<string, unknown>) => {
+    const cleaned = cleanOffer(raw);
+    if (!cleaned) throw new Error("test offer was dropped");
+    return cleaned;
+  };
+
+  test("a quantity offer has one text per tier, a bundle has its title", () => {
+    const q = offer(quantity({ tiers: [{ quantity: 2, kind: "percent", value: 10 }, { quantity: 4, kind: "percent", value: 20 }] }));
+    expect(offerMessages(q)).toEqual(["Buy 2, save 10%", "Buy 4, save 20%"]);
+    expect(offerMessages(offer(bundle()))).toEqual(["Pair"]);
+  });
+
+  test("the index is lower case, points at the offer, and the first offer keeps a shared text", () => {
+    const first = offer(quantity({ id: "q1", tiers: [{ quantity: 4, kind: "percent", value: 20 }] }));
+    const second = offer(quantity({ id: "q2", tiers: [{ quantity: 4, kind: "percent", value: 20 }, { quantity: 6, kind: "percent", value: 30 }] }));
+    expect(messageIndex([first, second])).toEqual({ "buy 4, save 20%": "q1", "buy 6, save 30%": "q2" });
+    expect(messageIndex([])).toEqual({});
   });
 });

@@ -3,7 +3,7 @@ import { addOrder, feeForOrder } from "../lib/billing-fee";
 import type { OrderFee } from "../lib/billing-fee";
 import { periodKeyFor, refundCredit } from "../lib/billing-period";
 import { bundleSales, isUsd, orderTotalCents } from "../lib/bundle-sales";
-import type { OrderPayload } from "../lib/bundle-sales";
+import type { KnownMessages, OrderPayload } from "../lib/bundle-sales";
 
 /** Makes a Shopify usage charge for a fee; returns the usage record's id. Given the order id as a key so a retry never charges twice. */
 export type ChargeFn = (shop: string, lineItemId: string, cents: number, description: string, key: string) => Promise<string>;
@@ -32,12 +32,13 @@ export async function recordOrder(
   order: OrderPayload,
   charge: ChargeFn,
   now: Date = new Date(),
+  known: KnownMessages = {},
 ): Promise<OrderResult> {
   const orderId = orderIdOf(order);
   if (!orderId) return { kind: "skipped", reason: "no-order-id" };
   if (!isUsd(order)) return { kind: "skipped", reason: "not-usd" };
 
-  const sales = bundleSales(order);
+  const sales = bundleSales(order, known);
   if (await db.billingEvent.findUnique({ where: { shop_orderId: { shop, orderId } } })) {
     return { kind: "skipped", reason: "duplicate" };
   }

@@ -24,8 +24,16 @@ interface OrderLine {
   discount_allocations?: { amount?: string; amount_set?: Money; discount_application_index?: number }[];
 }
 
-/** BundleBee's own discounts are named "BundleBee ..." (see offers.server). */
+/**
+ * BundleBee's discounts in the store are named "BundleBee ...", but at checkout each discount carries the
+ * offer's own text ("Buy 4, save 20%"), and that is the title an order records. So an order's discount is
+ * BundleBee's when it is named "BundleBee ..." or its title is one of the shop's offer texts (`known`,
+ * lower case, each pointing at its offer; see messageIndex in offers.ts).
+ */
 const OWN_TITLE = /^bundlebee/i;
+
+/** The offer ids by discount text, in lower case. */
+export type KnownMessages = Readonly<Record<string, string>>;
 
 export interface BundleSales {
   /** What the shopper paid for the bundle items, in cents (after the discount). */
@@ -38,15 +46,33 @@ export interface BundleSales {
 
 const money = (set: Money | undefined, plain: string | undefined) => toCents(set?.shop_money?.amount ?? plain);
 
+/** The offer behind the biggest of a line's BundleBee discounts. */
+function biggestOwn(allocations: NonNullable<OrderLine["discount_allocations"]>, ours: ReadonlyMap<number, string>): string {
+  let best = "other";
+  let most = -1;
+  for (const allocation of allocations) {
+    const amount = money(allocation.amount_set, allocation.amount);
+    if (amount > most) {
+      most = amount;
+      best = ours.get(allocation.discount_application_index ?? -1) ?? "other";
+    }
+  }
+  return best;
+}
+
 /**
  * The value of the bundle items in an order: lines that BundleBee's discount reduced, and lines
  * added for an offer (gifts and upsells carry the offer's id in `_bb`). Whole carts are not billed,
  * only these items, and only what the shopper actually paid for them.
  */
-export function bundleSales(order: OrderPayload): BundleSales {
-  const ours = new Set<number>();
+export function bundleSales(order: OrderPayload, known: KnownMessages = {}): BundleSales {
+  // The discounts that are ours, each with the offer it came from ("other" when that is not known).
+  const ours = new Map<number, string>();
   (order.discount_applications ?? []).forEach((application, index) => {
-    if (OWN_TITLE.test(application.title ?? "")) ours.add(index);
+    const title = (application.title ?? "").trim();
+    const offerId = Object.hasOwn(known, title.toLowerCase()) ? known[title.toLowerCase()] : undefined;
+    if (offerId !== undefined) ours.set(index, offerId);
+    else if (OWN_TITLE.test(title)) ours.set(index, "other");
   });
 
   const byOffer: Record<string, number> = {};
@@ -62,7 +88,7 @@ export function bundleSales(order: OrderPayload): BundleSales {
     const discounted = allocations.reduce((sum, allocation) => sum + money(allocation.amount_set, allocation.amount), 0);
     const paid = Math.max(0, gross - discounted);
     total += paid;
-    const key = ref ? ref.split("|")[0] ?? "other" : "other";
+    const key = ref ? ref.split("|")[0] ?? "other" : biggestOwn(ownAllocations, ours);
     byOffer[key] = (byOffer[key] ?? 0) + paid;
     if (line.id !== undefined) byLine[String(line.id)] = paid;
   }

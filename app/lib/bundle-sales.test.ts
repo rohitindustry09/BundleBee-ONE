@@ -76,3 +76,72 @@ describe("isUsd", () => {
     expect(isUsd({ currency: "INR" })).toBe(false);
   });
 });
+
+describe("an order's discount named by the offer's own text", () => {
+  // As Shopify sends it for a 4 pack at 20% off: the discount is titled with the offer's text, not "BundleBee".
+  const fourPack = {
+    discount_applications: [{ title: "BUY 4, SAVE 20%", type: "automatic" }],
+    line_items: [{ id: 1, price: "799.00", quantity: 4, discount_allocations: [{ amount: "639.20", discount_application_index: 0 }] }],
+  };
+  const known = { "buy 4, save 20%": "o1" };
+
+  test("is counted and attributed to its offer when the title is one of the shop's offer texts", () => {
+    const sales = bundleSales(fourPack, known);
+    expect(sales.cents).toBe(255_680);
+    expect(sales.byOffer).toEqual({ o1: 255_680 });
+    expect(sales.byLine).toEqual({ "1": 255_680 });
+  });
+
+  test("is not counted when the shop has no such offer text, so another app's discount is never billed", () => {
+    expect(bundleSales(fourPack).cents).toBe(0);
+    expect(bundleSales(fourPack, { "buy 2, save 10%": "o2" }).cents).toBe(0);
+  });
+
+  test("a title that is only close to an offer text does not match", () => {
+    const order = { ...fourPack, discount_applications: [{ title: "BUY 4, SAVE 20% EXTRA" }] };
+    expect(bundleSales(order, known).cents).toBe(0);
+  });
+
+  test("matching ignores case and surrounding spaces", () => {
+    const order = { ...fourPack, discount_applications: [{ title: "  Buy 4, Save 20%  " }] };
+    expect(bundleSales(order, known).cents).toBe(255_680);
+  });
+
+  test("a title that is a built-in object key is not mistaken for an offer", () => {
+    for (const title of ["constructor", "__proto__", "toString", "hasOwnProperty"]) {
+      expect(bundleSales({ ...fourPack, discount_applications: [{ title }] }, known).cents).toBe(0);
+    }
+  });
+
+  test("a line with two of BundleBee's discounts goes to the offer with the bigger saving", () => {
+    const order = {
+      discount_applications: [{ title: "Pair" }, { title: "Buy 4, save 20%" }],
+      line_items: [
+        {
+          price: "100.00",
+          quantity: 4,
+          discount_allocations: [
+            { amount: "10.00", discount_application_index: 0 },
+            { amount: "60.00", discount_application_index: 1 },
+          ],
+        },
+      ],
+    };
+    const sales = bundleSales(order, { pair: "b1", "buy 4, save 20%": "q1" });
+    expect(sales.cents).toBe(33_000);
+    expect(sales.byOffer).toEqual({ q1: 33_000 });
+  });
+
+  test("a discount named BundleBee still counts, under 'other', with no offers known", () => {
+    const order = { ...fourPack, discount_applications: [{ title: "BundleBee offers" }] };
+    expect(bundleSales(order).byOffer).toEqual({ other: 255_680 });
+  });
+
+  test("an offer's own _bb tag still decides which offer a line belongs to", () => {
+    const order = {
+      ...fourPack,
+      line_items: [{ ...fourPack.line_items[0]!, properties: [{ name: "_bb", value: "q9" }] }],
+    };
+    expect(bundleSales(order, known).byOffer).toEqual({ q9: 255_680 });
+  });
+});

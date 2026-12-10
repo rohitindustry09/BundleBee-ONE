@@ -150,3 +150,25 @@ describe("retention", () => {
     expect(retentionCutoff(new Date("2026-12-09T10:00:00Z")).toISOString().slice(0, 10)).toBe("2024-12-09");
   });
 });
+
+describe("recordOrder with the offer's own discount text", () => {
+  // The discount on a real order is titled with the offer's text ("BUY 4, SAVE 20%"), never "BundleBee".
+  const fourPack = {
+    admin_graphql_api_id: "gid://shopify/Order/900",
+    currency: "USD",
+    discount_applications: [{ title: "BUY 4, SAVE 20%", type: "automatic" }],
+    line_items: [{ id: 9000, price: "100.00", quantity: 4, discount_allocations: [{ amount: "80.00", discount_application_index: 0 }] }],
+  };
+
+  test("counts the order as a bundle order, split by offer, when the shop's offer has that text", async () => {
+    const result = await recordOrder(SHOP, fourPack, charge, NOW, { "buy 4, save 20%": "q1" });
+    expect(result).toMatchObject({ kind: "recorded", bundleCents: 32_000 });
+    expect(JSON.parse(String(store.events.at(-1)?.byOffer ?? "{}"))).toEqual({ q1: 32_000 });
+  });
+
+  test("records it as a plain order, with no fee, when the text is not one of the shop's", async () => {
+    const result = await recordOrder(SHOP, fourPack, charge, NOW, {});
+    expect(result).toEqual({ kind: "recorded", feeCents: 0, bundleCents: 0, free: false });
+    expect(charge).not.toHaveBeenCalled();
+  });
+});
