@@ -76,7 +76,14 @@ const RULES: [string, string][] = [
   ["Fees for the whole month never go above (all orders added up)", formatUsd(PERIOD_CAP_CENTS)],
 ];
 
-const PROMISES = ["Only the bundle items count, not the whole cart", "No monthly fee and no trial", "Refunded or cancelled orders are credited back", "Cancel or uninstall and charges stop at once", "Reinstall within 48 hours and your free orders and fees carry on; after that you start fresh"];
+const PROMISES: [string, string][] = [
+  ["Bundle items only", "The rest of the cart is never counted"],
+  ["No monthly fee, no trial", "Free to install and free to try"],
+  ["Refunds credited back", "Cancelled and refunded orders cost nothing"],
+  ["Stop any time", "Cancel or uninstall and charges stop at once"],
+  ["Reinstall-friendly", "Reinstall within 48 hours and your count carries on"],
+  ["Development stores are free", "Always, with no plan needed"],
+];
 
 /** The row of the example table the entered sales fall in: the biggest example not above them. */
 const highlightedExample = (dollars: number) => [...EXAMPLES].reverse().find((amount) => amount <= dollars) ?? null;
@@ -169,16 +176,17 @@ export default function Plans() {
               </tbody>
             </table>
             <ul className="bx-pl-promises">
-              {PROMISES.map((promise) => (
-                <li key={promise}>
-                  <Icon name="check" size={14} />
-                  {promise}
+              {PROMISES.map(([title, detail]) => (
+                <li key={title}>
+                  <span className="bx-pl-check" aria-hidden="true">
+                    <Icon name="check" size={12} />
+                  </span>
+                  <span>
+                    <strong>{title}</strong>
+                    <small>{detail}</small>
+                  </span>
                 </li>
               ))}
-              <li>
-                <Icon name="check" size={14} />
-                Development stores are always free
-              </li>
             </ul>
           </div>
         </div>

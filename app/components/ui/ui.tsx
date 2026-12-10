@@ -112,7 +112,7 @@ export function Button({ children, variant = "secondary", to, href, onClick, dis
 
 // ---- small things ----------------------------------------------------------------------------
 
-export type Tone = "ok" | "warn" | "bad" | "info" | "plain";
+export type Tone = "ok" | "active" | "warn" | "bad" | "info" | "plain";
 
 export function Badge({ tone = "plain", children, dot = true }: { tone?: Tone; children: ReactNode; dot?: boolean }) {
   return <span className={cx("bx-badge", tone !== "plain" && `bx-badge--${tone}`, !dot && "bx-badge--plain")}>{children}</span>;

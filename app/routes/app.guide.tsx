@@ -1,9 +1,16 @@
+import { useState } from "react";
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useLoaderData, useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import { useLiveRefresh } from "../components/useLiveRefresh";
 import { Badge, Button, Card, Page } from "../components/ui/ui";
 import { blockEditorLink, embedEditorLink, OFFERS_BLOCK_NAME } from "../lib/theme-links";
+import { blockPill, embedPill } from "../lib/theme-pill";
+import { listThemes } from "../services/themes.server";
 import { authenticate } from "../shopify.server";
+
+/** How often the setup status re-checks the theme while the page is open: quick, so it follows the merchant's clicks. */
+const LIVE_MS = 5_000;
 
 const FAQ: { question: string; answer: string }[] = [
   {
@@ -43,11 +50,32 @@ const FAQ: { question: string; answer: string }[] = [
   },
 ];
 
+function FaqItem({ question, answer }: { question: string; answer: string }) {
+  const [open, setOpen] = useState(false);
+  const id = `faq-${question.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`;
+  return (
+    <div className={`bx-faq${open ? " is-open" : ""}`}>
+      <button type="button" className="bx-faq-q" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+        <span>{question}</span>
+        <span className="bx-faq-icon" aria-hidden="true" />
+      </button>
+      <div id={id} role="region" className={`bx-collapse${open ? " is-open" : ""}`} aria-hidden={!open}>
+        <div>
+          <p className="bx-faq-a">{answer}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { session } = await authenticate.admin(request);
+  const { admin, session } = await authenticate.admin(request);
   // eslint-disable-next-line no-undef
   const apiKey = process.env.SHOPIFY_API_KEY || "";
+  const live = (await listThemes(admin))?.find((theme) => theme.live) ?? null;
   return {
+    embed: embedPill(live?.embed ?? null),
+    block: blockPill(live?.offersBlock ?? null),
     embedLink: embedEditorLink(session.shop, apiKey),
     blockLink: blockEditorLink(session.shop, apiKey),
     // eslint-disable-next-line no-undef
@@ -56,34 +84,41 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 };
 
 export default function Help() {
-  const { embedLink, blockLink, supportEmail } = useLoaderData<typeof loader>();
+  const { embed, block, embedLink, blockLink, supportEmail } = useLoaderData<typeof loader>();
+  useLiveRefresh(LIVE_MS);
 
   return (
     <Page title="Help" subtitle="Everything to get your offers on your product pages, and answers when something looks off.">
       <div className="bx-grid" style={{ ["--min" as string]: "340px" }}>
         <Card index={0} lift>
-          <Badge tone="info" dot={false}>
-            Step 1 · Required
-          </Badge>
+          <div className="bx-step-head">
+            <Badge tone="info" dot={false}>
+              Step 1 · Required
+            </Badge>
+            <Badge tone={embed.tone}>{embed.label}</Badge>
+          </div>
           <h2 style={{ marginTop: 10 }}>Turn BundleBee on in your theme</h2>
           <p className="bx-muted">
             Discounts apply in the cart and at checkout on their own. This one switch shows offers next to your Add to cart button and adds free gifts to the cart automatically.
           </p>
           <div className="bx-row" style={{ marginTop: 16 }}>
-            <Button variant="primary" href={embedLink}>
-              Turn on BundleBee
+            <Button variant={embed.tone === "active" ? "secondary" : "primary"} href={embedLink}>
+              {embed.tone === "active" ? "Open theme editor" : "Turn on BundleBee"}
             </Button>
-            <span className="bx-muted">Press Save once in the theme editor.</span>
+            <span className="bx-muted">{embed.tone === "active" ? "BundleBee is on in your live theme." : "Press Save once in the theme editor."}</span>
           </div>
         </Card>
         <Card index={1} lift>
-          <Badge dot={false}>Step 2 · Optional</Badge>
+          <div className="bx-step-head">
+            <Badge dot={false}>Step 2 · Optional</Badge>
+            <Badge tone={block.tone}>{block.label}</Badge>
+          </div>
           <h2 style={{ marginTop: 10 }}>Choose where offers appear</h2>
           <p className="bx-muted">
             By default offers sit above Add to cart. To place them yourself, add the &quot;{OFFERS_BLOCK_NAME}&quot; block to your product page and drag it into position.
           </p>
           <div className="bx-row" style={{ marginTop: 16 }}>
-            <Button href={blockLink}>Add the block</Button>
+            <Button href={blockLink}>{block.tone === "active" ? "Move the block" : "Add the block"}</Button>
           </div>
         </Card>
       </div>
@@ -92,10 +127,7 @@ export default function Help() {
         <h2>Questions and fixes</h2>
         <div style={{ marginTop: 8 }}>
           {FAQ.map((item) => (
-            <details className="bx-faq" key={item.question}>
-              <summary>{item.question}</summary>
-              <p>{item.answer}</p>
-            </details>
+            <FaqItem key={item.question} {...item} />
           ))}
         </div>
       </Card>

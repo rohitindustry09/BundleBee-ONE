@@ -665,43 +665,86 @@ body {
   border-top: 0;
 }
 
-.bx-faq summary {
+.bx-faq-q {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 14px 2px;
-  cursor: pointer;
+  gap: 16px;
+  width: 100%;
+  padding: 16px 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   font-weight: 500;
-  list-style: none;
+  text-align: left;
+  cursor: pointer;
 }
 
-.bx-faq summary::-webkit-details-marker {
-  display: none;
+.bx-faq-q:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+  border-radius: 8px;
 }
 
-.bx-faq summary::after {
-  content: "+";
+/* A plus drawn from two bars, so it stays centred at any size; the upright bar folds away on open. */
+.bx-faq-icon {
+  position: relative;
   flex: none;
-  width: 22px;
-  height: 22px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  display: grid;
-  place-items: center;
   background: #f5f0e1;
   color: var(--ink-2);
-  transition: background 0.2s;
+  transition: background 0.25s var(--ease), color 0.25s var(--ease), transform 0.3s var(--ease);
 }
 
-.bx-faq[open] summary::after {
-  content: "–";
+.bx-faq-icon::before,
+.bx-faq-icon::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+  transition: transform 0.3s var(--ease);
+}
+
+.bx-faq-icon::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.bx-faq-q:hover .bx-faq-icon {
   background: var(--accent-soft);
   color: var(--accent-ink);
 }
 
-.bx-faq p {
-  margin: 0 0 14px;
+.bx-faq.is-open .bx-faq-icon {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  transform: rotate(180deg);
+}
+
+.bx-faq.is-open .bx-faq-icon::after {
+  transform: translate(-50%, -50%) rotate(0deg);
+}
+
+.bx-faq-a {
+  margin: 0;
+  padding: 0 2px 16px;
   color: var(--ink-2);
   max-width: 70ch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bx-faq-icon,
+  .bx-faq-icon::before,
+  .bx-faq-icon::after {
+    transition: none;
+  }
 }
 
 /* ---- empty / skeleton / dialog ---- */
@@ -1600,8 +1643,8 @@ body { background: #f3efe7; }
 
 .bx-pl-promises {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 8px 16px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1611,13 +1654,56 @@ body { background: #f3efe7; }
 
 .bx-pl-promises li {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.08));
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.55);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.bx-pl-promises svg {
-  color: var(--accent-ink);
+.bx-pl-promises li:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
+}
+
+.bx-pl-promises li > span:last-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bx-pl-promises strong {
+  color: var(--ink, #1c1917);
+  font-weight: 600;
+}
+
+.bx-pl-promises small {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.bx-pl-check {
   flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent-ink, #8a6a00) 14%, transparent);
+  color: var(--accent-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bx-pl-promises li {
+    transition: none;
+  }
+  .bx-pl-promises li:hover {
+    transform: none;
+  }
 }
 
 .bx-pl-foot {
@@ -1860,4 +1946,37 @@ body { background: #f3efe7; }
 }
 .bx-fees-bar {
   margin-top: 10px;
+}
+
+/* ---- Shopify's green "Active" pill ---- */
+.bx-badge--active {
+  background: #cdfee1;
+  border-color: rgba(12, 81, 50, 0.12);
+  color: #0c5132;
+  font-weight: 600;
+}
+.bx-badge--active::before {
+  background: #29845a;
+  opacity: 1;
+  animation: bx-pulse 2.4s ease-out infinite;
+}
+@keyframes bx-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(41, 132, 90, 0.5);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 6px rgba(41, 132, 90, 0);
+  }
+}
+.bx-step-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bx-badge--active::before {
+    animation: none;
+  }
 }

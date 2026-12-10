@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
-import { Link, useFetcher, useLoaderData, useRevalidator, useRouteError } from "react-router";
+import { Link, useFetcher, useLoaderData, useRouteError } from "react-router";
 import { SProgress } from "../components/ui/controls";
 import { Badge, Button, Card, ConfirmDialog, Notice, Page, stagger } from "../components/ui/ui";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { FeesCard } from "../components/FeesCard";
+import { useLiveRefresh } from "../components/useLiveRefresh";
 import { OverviewSection } from "../components/OverviewSection";
 import { Icon, IconTile } from "../components/ui/icons";
 import db from "../db.server";
@@ -106,20 +107,7 @@ const DISCOUNT_BADGE = {
 } as const;
 
 function RefreshButton() {
-  const revalidator = useRevalidator();
-  useEffect(() => {
-    const refresh = () => {
-      if (document.visibilityState === "visible") revalidator.revalidate();
-    };
-    const timer = window.setInterval(refresh, REFRESH_MS);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-    // Only revalidate is used, and its identity changes between idle and loading: do not restart the timer.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const revalidator = useLiveRefresh(REFRESH_MS);
   return (
     <Button variant="ghost" small loading={revalidator.state === "loading"} onClick={() => revalidator.revalidate()}>
       Refresh
