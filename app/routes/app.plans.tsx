@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
-import { useFetcher, useLoaderData, useRouteError } from "react-router";
+import { Link, useFetcher, useLoaderData, useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { Icon, IconTile } from "../components/ui/icons";
 import { Badge, Button, Card, Notice, Page } from "../components/ui/ui";
@@ -76,7 +76,7 @@ const RULES: [string, string][] = [
   ["Fees for the whole month never go above (all orders added up)", formatUsd(PERIOD_CAP_CENTS)],
 ];
 
-const PROMISES = ["Only the bundle items count, not the whole cart", "No monthly fee and no trial", "Refunded or cancelled orders are credited back", "Cancel or uninstall and charges stop at once"];
+const PROMISES = ["Only the bundle items count, not the whole cart", "No monthly fee and no trial", "Refunded or cancelled orders are credited back", "Cancel or uninstall and charges stop at once", "Reinstall within 48 hours and your free orders and fees carry on; after that you start fresh"];
 
 /** The row of the example table the entered sales fall in: the biggest example not above them. */
 const highlightedExample = (dollars: number) => [...EXAMPLES].reverse().find((amount) => amount <= dollars) ?? null;
@@ -187,7 +187,10 @@ export default function Plans() {
       </Card>
 
       <Card index={1}>
-        <h2>This billing period</h2>
+        <div className="bx-row" style={{ justifyContent: "space-between" }}>
+          <h2>This billing period</h2>
+          <Link to="/app/billing">See every charge</Link>
+        </div>
         <div className="bx-pl-tiles">
           <Tile label="Bundle sales" value={formatUsd(bundleSalesThisPeriod)} note={`${ordersThisPeriod} order${ordersThisPeriod === 1 ? "" : "s"} in total`} />
           {!free && <Tile label="Fees so far" value={formatUsd(period.feeCents)} progress={period.feeCents / PERIOD_CAP_CENTS} note={period.capHit ? "Limit reached: no more fees this period" : `${formatUsd(period.capLeftCents)} left before the ${formatUsd(PERIOD_CAP_CENTS)} limit`} />}

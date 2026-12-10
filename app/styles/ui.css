@@ -1846,3 +1846,18 @@ body { background: #f3efe7; }
     stroke-dashoffset: 0;
   }
 }
+
+/* ---- Billing log ---- */
+.bx-log-scroll {
+  overflow-x: auto;
+}
+.bx-log {
+  min-width: 520px;
+}
+.bx-log td,
+.bx-log th {
+  white-space: nowrap;
+}
+.bx-fees-bar {
+  margin-top: 10px;
+}

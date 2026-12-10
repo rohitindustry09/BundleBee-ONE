@@ -4,8 +4,12 @@ import { Link, useFetcher, useLoaderData, useRevalidator, useRouteError } from "
 import { SProgress } from "../components/ui/controls";
 import { Badge, Button, Card, ConfirmDialog, Notice, Page, stagger } from "../components/ui/ui";
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import { FeesCard } from "../components/FeesCard";
 import { OverviewSection } from "../components/OverviewSection";
 import { Icon, IconTile } from "../components/ui/icons";
+import db from "../db.server";
+import { periodKeyFor } from "../lib/billing-period";
+import { periodSummary } from "../lib/billing-report";
 import { iconOf } from "../lib/offer-icons";
 import { TYPE_LABEL } from "../lib/offer-templates";
 import { PLANS } from "../lib/plans";
@@ -71,8 +75,15 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     warned: (info ? offerWarnings(offer, info).length > 0 : false) || (overlaps[offer.id]?.length ?? 0) > 0,
   }));
 
+  // What the plan has cost so far comes from our own records, so it shows even if Shopify is slow.
+  const billing = await db.billingShop.findUnique({ where: { shop: session.shop } });
+  const periodKey = periodKeyFor(billing?.periodStart ?? null, new Date());
+  const usage = billing?.status === "active" ? await db.billingUsage.findUnique({ where: { shop_periodKey: { shop: session.shop, periodKey } } }) : null;
+  const fees = billing?.status === "active" ? periodSummary(usage) : null;
+
   const limit = plan ? PLANS[plan].activeOffers : null;
   return {
+    fees,
     widget: themes === null || embed === null ? ("unknown" as const) : embed === "added" ? ("enabled" as const) : ("disabled" as const),
     discount,
     needAttention,
@@ -250,6 +261,8 @@ export default function Dashboard() {
       </section>
 
       <OverviewSection widget={data.widget} />
+
+      {data.fees && <FeesCard period={data.fees} />}
 
       {data.strays > 0 && <StrayDiscounts count={data.strays} />}
       {data.discount.hasErrors && (
