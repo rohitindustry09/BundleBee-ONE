@@ -88,7 +88,7 @@ Subscription toggle (existing selling plans), build-a-box, progressive gifts, fr
 add-to-cart bar, popup upsell, post-purchase / thank-you / checkout upsells (separate extension surfaces; checkout steps other than
 the thank-you page are Plus-only), A/B tests, view/conversion analytics, customer tag and segment targeting, margin warning,
 excluded-products and other settings pages, translations beyond the English storefront strings (the theme editor's language editor
-translates them), a Postgres database.
+translates them), a MySQL database.
 
 ## 7. Open decisions
 

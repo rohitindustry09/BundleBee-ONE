@@ -1,4 +1,4 @@
-// The LIVE schema (Postgres, DATABASE_URL). Local development uses ../schema.prisma (SQLite);
+// The LIVE schema (MySQL, DATABASE_URL: the host's own database). Local development uses ../schema.prisma (SQLite);
 // keep the models in the two files identical. This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
@@ -10,7 +10,7 @@ generator client {
 // enough when changing adapters.
 // See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
@@ -19,9 +19,9 @@ model Session {
   shop          String
   state         String
   isOnline      Boolean   @default(false)
-  scope         String?
+  scope         String?   @db.Text
   expires       DateTime?
-  accessToken   String
+  accessToken   String    @db.Text
   userId        BigInt?
   firstName     String?
   lastName      String?
@@ -30,7 +30,7 @@ model Session {
   locale        String?
   collaborator  Boolean?  @default(false)
   emailVerified Boolean?  @default(false)
-  refreshToken        String?
+  refreshToken        String? @db.Text
   refreshTokenExpires DateTime?
 }
 
@@ -77,10 +77,10 @@ model BillingEvent {
   free          Boolean  @default(false)
   /// The Shopify usage record for the fee, when one was made.
   usageRecordId String?
-  /// Bundle sales per offer, as JSON: {"<offer id>": cents}.
-  byOffer       String   @default("{}")
+  /// Bundle sales per offer, as JSON: {"<offer id>": cents}. Always written by the app (MySQL text columns have no default).
+  byOffer       String   @db.Text
   /// What was paid for each bundle line, as JSON: {"<order line id>": cents}. Refunds are matched by it.
-  lines         String   @default("{}")
+  lines         String   @db.Text
   /// How much of the fee has been credited back for refunds so far, in cents.
   creditedCents Int      @default(0)
   createdAt     DateTime @default(now())

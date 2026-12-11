@@ -1,4 +1,4 @@
-// LOCAL development schema (SQLite, no setup). The live app uses prisma/postgres/schema.prisma;
+// LOCAL development schema (SQLite, no setup). The live app uses prisma/mysql/schema.prisma;
 // keep the models in the two files identical. This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 

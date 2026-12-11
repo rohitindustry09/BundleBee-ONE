@@ -31,11 +31,10 @@ Set these on the host. See `.env.example` for what each is.
 
 ## Database
 
-The app stores only Shopify login sessions. It uses SQLite (`prisma/schema.prisma`). On a host, the database file must live on a
-persistent volume, or sessions are lost on every deploy and merchants must sign in again. Offers are **not** in the database: they
-are saved in Shopify (an app metafield and on the discounts), so they are never lost with a host.
+Local development uses SQLite (`prisma/schema.prisma`, no setup). Offers are **not** in the database: they are saved in Shopify
+(an app metafield and on the discounts), so they are never lost with a host.
 
-Moving the sessions to Postgres later is a change of the `datasource` in `prisma/schema.prisma` plus a new baseline migration.
+The live app uses MySQL (`prisma/mysql/schema.prisma`, migrations in `prisma/mysql/migrations`), set with `DATABASE_URL=mysql://user:password@host:3306/name`. It holds the sessions, the plan record, the fee ledger and the anonymous offer counters. `npm run docker-start` applies the migrations on every start. When you change `prisma/schema.prisma` (SQLite, local), make the same change in `prisma/mysql/schema.prisma` and add a migration to both.
 
 ## Releasing
 
