@@ -45,7 +45,7 @@ export async function recordOrder(
   if (sales.cents <= 0) {
     // An order with no bundle items is kept only as a total, so the Overview can say what share of orders had bundles.
     await db.billingEvent.create({
-      data: { shop, orderId, periodKey: periodKeyFor(null, now), bundleCents: 0, orderCents: orderTotalCents(order), feeCents: 0, free: false },
+      data: { shop, orderId, periodKey: periodKeyFor(null, now), bundleCents: 0, orderCents: orderTotalCents(order), feeCents: 0, free: false, byOffer: "{}", lines: "{}" },
     });
     return { kind: "recorded", feeCents: 0, bundleCents: 0, free: false };
   }
