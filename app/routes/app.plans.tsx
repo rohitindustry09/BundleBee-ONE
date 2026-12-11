@@ -11,6 +11,7 @@ import { offerSales, periodSummary } from "../lib/billing-report";
 import { freePlan } from "../lib/free-plan";
 import { periodKeyFor } from "../lib/billing-period";
 import { ESTIMATE_MAX, stepEstimate } from "../lib/estimate-step";
+import { approvalReturnUrl } from "../lib/billing-return";
 import { createSubscription } from "../services/billing-shopify.server";
 import { isTestBilling, syncBilling } from "../services/billing-status.server";
 import type { BillingStatus } from "../services/billing-status.server";
@@ -44,13 +45,13 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
-  const { admin } = await authenticate.admin(request);
+  const { admin, session } = await authenticate.admin(request);
   const form = await request.formData();
   if (form.get("intent") !== "subscribe") return { url: null, error: "" };
   try {
     // eslint-disable-next-line no-undef
-    const base = process.env.SHOPIFY_APP_URL ?? "";
-    return { url: await createSubscription(admin, `${base}/app/plans`, isTestBilling()), error: "" };
+    const { SHOPIFY_APP_URL: base = "", SHOPIFY_API_KEY: apiKey = "" } = process.env;
+    return { url: await createSubscription(admin, approvalReturnUrl(session.shop, apiKey, base), isTestBilling()), error: "" };
   } catch (error) {
     return { url: null, error: error instanceof Error ? error.message : "The plan could not be started." };
   }
