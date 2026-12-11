@@ -3,7 +3,7 @@
 client_id = "b8c644b18d5c2c428be3e72434ebc5d6"
 name = "BundleBee Deals"
 handle = "bundlebee-deals"
-application_url = "https://example.com"
+application_url = "https://bundlebee.techmonkies.com"
 embedded = true
 
 # The storefront code (theme blocks and app embed) contacts no outside server, so the list is empty.
@@ -12,9 +12,9 @@ embedded = true
 allowed_sources = []
 
 # The storefront reports how often offers are seen and used through the store's own address,
-# /apps/bundlebee/track, so it contacts no outside server. The CLI fills in the real URL.
+# /apps/bundlebee/track, so it contacts no outside server.
 [app_proxy]
-url = "https://example.com/proxy"
+url = "https://bundlebee.techmonkies.com/proxy"
 subpath = "bundlebee"
 prefix = "apps"
 
@@ -65,4 +65,8 @@ api_version = "2026-10"
 scopes = "read_orders,read_products,read_themes,write_app_proxy,write_discounts"
 
 [auth]
-redirect_urls = [ "https://example.com/api/auth" ]
+redirect_urls = [
+  "https://bundlebee.techmonkies.com/auth/callback",
+  "https://bundlebee.techmonkies.com/auth/shopify/callback",
+  "https://bundlebee.techmonkies.com/api/auth/callback"
+]
