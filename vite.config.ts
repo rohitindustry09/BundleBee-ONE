@@ -15,8 +15,18 @@ if (
   delete process.env.HOST;
 }
 
-const host = new URL(process.env.SHOPIFY_APP_URL || "http://localhost")
-  .hostname;
+// Never let a badly typed SHOPIFY_APP_URL (for example one without https://) crash the build: fall back to the
+// host name it contains, or to localhost. The app itself still needs the full address at run time.
+function hostOf(value: string | undefined): string {
+  if (!value) return "localhost";
+  try {
+    return new URL(value.includes("://") ? value : `https://${value}`).hostname || "localhost";
+  } catch {
+    return "localhost";
+  }
+}
+
+const host = hostOf(process.env.SHOPIFY_APP_URL);
 
 let hmrConfig;
 if (host === "localhost") {
