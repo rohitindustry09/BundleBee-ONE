@@ -11,6 +11,8 @@ Node.js web app with a Hostinger MySQL database.
 | Build | `npm run build` | `npm run build:hostinger` |
 | Start | `npm run docker-start` | `node server.js` (the entry file) |
 
+Hostinger publishes `server.js` and the build output only, not the rest of the repository, so `server.js` imports nothing from the repo except `./build`. After every `npm run build`, `scripts/hostinger-postbuild.mjs` (npm's `postbuild` hook) copies `prisma/mysql` into `build/prisma-mysql`, and `server.js` finds the MySQL schema and migrations there.
+
 `server.js` makes the database ready at start-up: it builds `DATABASE_URL` from the `DB_*` settings when `DATABASE_URL` is not
 set, runs `prisma generate` and `prisma migrate deploy` for the MySQL schema, then starts the app on the `PORT` Hostinger sets.
 If a step fails the app stops with the error in its runtime log, so nothing runs half-set-up.
@@ -19,7 +21,7 @@ If a step fails the app stops with the error in its runtime log, so nothing runs
 
 - App type: `react-router`
 - Node.js: 22
-- Build script: `build:hostinger`
+- Build script: `build` (or `build:hostinger`, which also generates the MySQL client first)
 - Output directory: `build`
 - Entry file: `server.js`
 

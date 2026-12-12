@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { databaseUrlFromEnv, prepareDatabase } from "../scripts/hostinger-boot.mjs";
+import { databaseUrlFromEnv, findSchema, prepareDatabase } from "../server.js";
 
 describe("database settings for Hostinger", () => {
   it("builds a MySQL address from the DB_ settings", () => {
@@ -24,29 +24,43 @@ describe("database settings for Hostinger", () => {
   });
 });
 
+describe("finding the schema in what Hostinger publishes", () => {
+  it("uses prisma/mysql when the repository layout is there, otherwise the copy inside build/", () => {
+    const only = (path: string) => (file: string) => file.replace(/\\/g, "/").endsWith(path);
+    expect(findSchema("/app", only("prisma/mysql/schema.prisma"))?.replace(/\\/g, "/")).toBe("/app/prisma/mysql/schema.prisma");
+    expect(findSchema("/app", only("build/prisma-mysql/schema.prisma"))?.replace(/\\/g, "/")).toBe("/app/build/prisma-mysql/schema.prisma");
+    expect(findSchema("/app", () => false)).toBeNull();
+  });
+});
+
 describe("preparing the database at start-up", () => {
   const env = () => ({ DB_HOST: "localhost", DB_NAME: "db", DB_USER: "u", DB_PASSWORD: "p" }) as NodeJS.ProcessEnv;
+  const here = process.cwd();
 
   it("generates the client and applies migrations, in that order, for the MySQL schema", () => {
     const calls: string[][] = [];
     const e = env();
-    prepareDatabase(e, ((_cmd: string, args: string[]) => { calls.push(args.slice(1)); }) as never);
+    prepareDatabase({ env: e, root: here, run: ((_cmd: string, args: string[]) => { calls.push(args.slice(1)); }) as never });
     expect(calls.map((c) => c.slice(0, c[0] === "migrate" ? 2 : 1).join(" "))).toEqual(["generate", "migrate deploy"]);
-    expect(calls.every((c) => c.includes("--schema") && c.some((a) => a.replace(/\\/g, "/").endsWith("prisma/mysql/schema.prisma")))).toBe(true);
+    expect(calls.every((c) => c.some((a) => a.replace(/\\/g, "/").endsWith("prisma/mysql/schema.prisma")))).toBe(true);
     expect(e.DATABASE_URL).toBe("mysql://u:p@localhost:3306/db");
   });
 
-  it("skips the two steps when told the build already did them", () => {
+  it("skips the two steps when told to", () => {
     const calls: unknown[] = [];
-    prepareDatabase({ ...env(), SKIP_DB_SETUP: "1" } as NodeJS.ProcessEnv, (() => { calls.push(1); }) as never);
+    prepareDatabase({ env: { ...env(), SKIP_DB_SETUP: "1" } as NodeJS.ProcessEnv, root: here, run: (() => { calls.push(1); }) as never });
     expect(calls).toEqual([]);
   });
 
   it("refuses to start without any database settings", () => {
-    expect(() => prepareDatabase({} as NodeJS.ProcessEnv, (() => undefined) as never)).toThrow(/No database settings/);
+    expect(() => prepareDatabase({ env: {} as NodeJS.ProcessEnv, root: here, run: (() => undefined) as never })).toThrow(/No database settings/);
+  });
+
+  it("says which files were published when the schema is missing", () => {
+    expect(() => prepareDatabase({ env: env(), root: "/pub", exists: () => false, list: () => ["server.js", "build"] as never, run: (() => undefined) as never })).toThrow(/not published with the app. Files next to server.js: server.js, build/);
   });
 
   it("lets a failed step stop the start", () => {
-    expect(() => prepareDatabase(env(), (() => { throw new Error("migration failed"); }) as never)).toThrow("migration failed");
+    expect(() => prepareDatabase({ env: env(), root: here, run: (() => { throw new Error("migration failed"); }) as never })).toThrow("migration failed");
   });
 });
