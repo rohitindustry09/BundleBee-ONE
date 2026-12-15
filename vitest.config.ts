@@ -7,6 +7,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
+    // The theme-extension tests render real Liquid templates: about 3 s alone, but over the 5 s default on a busy machine.
+    testTimeout: 15_000,
     include: ["app/**/*.test.{ts,tsx}", "tests/**/*.test.ts", "extensions/**/*.test.{ts,js}"],
   },
 });
