@@ -26,7 +26,7 @@ describe("database settings for Hostinger", () => {
 
 describe("finding the schema in what Hostinger publishes", () => {
   it("uses prisma/mysql when the repository layout is there, otherwise the copy inside build/", () => {
-    const only = (path: string) => (file: string) => file.replace(/\\/g, "/").endsWith(path);
+    const only = (path: string) => (file: unknown) => String(file).replace(/\\/g, "/").endsWith(path);
     expect(findSchema("/app", only("prisma/mysql/schema.prisma"))?.replace(/\\/g, "/")).toBe("/app/prisma/mysql/schema.prisma");
     expect(findSchema("/app", only("build/prisma-mysql/schema.prisma"))?.replace(/\\/g, "/")).toBe("/app/build/prisma-mysql/schema.prisma");
     expect(findSchema("/app", () => false)).toBeNull();

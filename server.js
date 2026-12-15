@@ -1,3 +1,4 @@
+/* eslint-env node */
 // Entry file for Hostinger's Node.js web apps (the Docker deploy keeps using `npm run docker-start`).
 //
 // Hostinger publishes this file and the build output, not the rest of the repository, so this file imports nothing
