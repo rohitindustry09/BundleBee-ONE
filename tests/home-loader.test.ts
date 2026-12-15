@@ -16,13 +16,13 @@ const mocks = vi.hoisted(() => {
   return { started, open, gate, billingRead: vi.fn(), usageRead: vi.fn() };
 });
 
-vi.mock("../shopify.server", () => ({ authenticate: { admin: async () => ({ admin: {}, session: { shop: "a.myshopify.com" } }) } }));
+vi.mock("../app/shopify.server", () => ({ authenticate: { admin: async () => ({ admin: {}, session: { shop: "a.myshopify.com" } }) } }));
 vi.mock("@shopify/shopify-app-react-router/server", () => ({ boundary: { error: () => null, headers: () => ({}) } }));
-vi.mock("../db.server", () => ({ default: { billingShop: { findUnique: mocks.billingRead }, billingUsage: { findUnique: mocks.usageRead } } }));
-vi.mock("../services/themes.server", () => ({ listThemes: () => mocks.gate("themes", []) }));
-vi.mock("../services/billing-status.server", () => ({ syncBilling: () => mocks.gate("billing", "pending") }));
-vi.mock("../services/store-status.server", () => ({ getDiscountsStatus: () => mocks.gate("discount status", { state: "ACTIVE", timesUsed: 0, hasErrors: false }) }));
-vi.mock("../services/offers.server", () => ({
+vi.mock("../app/db.server", () => ({ default: { billingShop: { findUnique: mocks.billingRead }, billingUsage: { findUnique: mocks.usageRead } } }));
+vi.mock("../app/services/themes.server", () => ({ listThemes: () => mocks.gate("themes", []) }));
+vi.mock("../app/services/billing-status.server", () => ({ syncBilling: () => mocks.gate("billing", "pending") }));
+vi.mock("../app/services/store-status.server", () => ({ getDiscountsStatus: () => mocks.gate("discount status", { state: "ACTIVE", timesUsed: 0, hasErrors: false }) }));
+vi.mock("../app/services/offers.server", () => ({
   getOffersAndDiscountIds: () => mocks.gate("offers", { config: { v: 2, offers: [] }, discountIds: ["gid://shopify/DiscountAutomaticNode/1"] }),
   findStrayDiscounts: () => mocks.gate("stray discounts", []),
   listActiveDiscounts: () => mocks.gate("active discounts", []),
@@ -34,7 +34,7 @@ vi.mock("../services/offers.server", () => ({
   removeStrayDiscounts: async () => 0,
 }));
 
-import { loader } from "./app._index";
+import { loader } from "../app/routes/app._index";
 
 const run = () => loader({ request: new Request("https://app.test/app"), params: {}, context: {} } as never);
 /** Lets every promise that can already move do so. */

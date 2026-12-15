@@ -12,21 +12,21 @@ const mocks = vi.hoisted(() => {
   return { started, open, gate, billingRead: vi.fn(), usageRead: vi.fn(), eventsRead: vi.fn() };
 });
 
-vi.mock("../shopify.server", () => ({ authenticate: { admin: async () => ({ admin: {}, session: { shop: "a.myshopify.com" } }) } }));
+vi.mock("../app/shopify.server", () => ({ authenticate: { admin: async () => ({ admin: {}, session: { shop: "a.myshopify.com" } }) } }));
 vi.mock("@shopify/shopify-app-react-router/server", () => ({ boundary: { error: () => null, headers: () => ({}) } }));
-vi.mock("../db.server", () => ({
+vi.mock("../app/db.server", () => ({
   default: { billingShop: { findUnique: mocks.billingRead }, billingUsage: { findUnique: mocks.usageRead }, billingEvent: { findMany: mocks.eventsRead } },
 }));
-vi.mock("../services/billing-status.server", () => ({
+vi.mock("../app/services/billing-status.server", () => ({
   DEV_STORES_FREE: false,
   isTestBilling: () => true,
   syncBilling: () => mocks.gate("plan", "pending"),
   shopCurrency: () => mocks.gate("currency", "USD"),
 }));
-vi.mock("../services/billing-shopify.server", () => ({ cancelSubscription: async () => undefined, createSubscription: async () => "", getActiveSubscription: async () => null }));
-vi.mock("../services/offers.server", () => ({ getOffers: () => mocks.gate("offers", { v: 2, offers: [] }) }));
+vi.mock("../app/services/billing-shopify.server", () => ({ cancelSubscription: async () => undefined, createSubscription: async () => "", getActiveSubscription: async () => null }));
+vi.mock("../app/services/offers.server", () => ({ getOffers: () => mocks.gate("offers", { v: 2, offers: [] }) }));
 
-import { loader } from "./app.plans";
+import { loader } from "../app/routes/app.plans";
 
 const run = () => loader({ request: new Request("https://app.test/app/plans"), params: {}, context: {} } as never);
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
