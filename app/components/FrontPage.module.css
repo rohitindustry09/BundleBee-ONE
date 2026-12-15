@@ -108,3 +108,14 @@
     font-size: 1.1rem;
   }
 }
+
+.legal {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  font-size: 0.9rem;
+}
+
+.legal a {
+  color: var(--muted);
+}

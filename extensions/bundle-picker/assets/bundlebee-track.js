@@ -71,17 +71,59 @@ used[id] = 1;
 seen(id);
 count(id, "i");
 }
+var WAIT_FOR_ADD = 800;
+var pending = null;
+var pendingTimer = 0;
+function confirmAdded(ids) {
+for (var i = 0; i < ids.length; i += 1) {
+seen(ids[i]);
+count(ids[i], "a");
+}
+}
 function added() {
 var now = Date.now();
 if (now - lastAdd < 1000) return;
 lastAdd = now;
+var ids = [];
 each(document.querySelectorAll(OFFER), function (card) {
 var id = offerIdOf(card);
 if (!id || card.offsetParent === null) return;
 if (!used[id] && !card.querySelector("[data-bundlebee-quantity]:checked")) return;
-seen(id);
-count(id, "a");
+ids.push(id);
 });
+if (!ids.length) return;
+pending = ids;
+window.clearTimeout(pendingTimer);
+pendingTimer = window.setTimeout(function () {
+var waiting = pending;
+pending = null;
+if (waiting) confirmAdded(waiting);
+}, WAIT_FOR_ADD);
+}
+function isAddRequest(input) {
+var url = typeof input === "string" ? input : input && input.url;
+return typeof url === "string" && ADD_FORM.test(url);
+}
+if (window.fetch) {
+var nativeFetch = window.fetch;
+window.fetch = function (input) {
+var call = nativeFetch.apply(this, arguments);
+try {
+if (pending && isAddRequest(input)) {
+var ids = pending;
+pending = null;
+window.clearTimeout(pendingTimer);
+call.then(
+function (response) {
+if (response && response.ok) confirmAdded(ids);
+},
+function () {},
+);
+}
+} catch (e) {
+}
+return call;
+};
 }
 document.addEventListener(
 "submit",

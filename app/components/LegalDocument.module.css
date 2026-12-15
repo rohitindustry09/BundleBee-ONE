@@ -1,0 +1,59 @@
+.page {
+  --ink: #1c1608;
+  --muted: #5c5338;
+  --paper: #faf7ef;
+  --line: #ece5d2;
+  --honey: #8a5a00;
+
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 3rem 1.25rem 5rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.65;
+}
+
+.doc {
+  max-width: 46rem;
+  margin: 0 auto;
+}
+
+.title {
+  margin: 0 0 0.25rem;
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+}
+
+.meta {
+  margin: 0 0 1.75rem;
+  color: var(--muted);
+}
+
+.doc h2 {
+  margin: 2rem 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+.doc p,
+.doc li {
+  margin: 0 0 0.6rem;
+}
+
+.doc ul {
+  margin: 0 0 0.6rem;
+  padding-left: 1.4rem;
+}
+
+.nav {
+  display: flex;
+  gap: 1.25rem;
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.nav a {
+  color: var(--honey);
+  font-weight: 600;
+}

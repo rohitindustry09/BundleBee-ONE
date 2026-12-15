@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Link, useLoaderData, useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
+import { CancelPlan } from "../components/CancelPlan";
 import { FreePlanMeter, useApprovePlan } from "../components/FreePlanBanner";
 import { Icon, IconTile } from "../components/ui/icons";
 import { Badge, Button, Card, Notice, Page } from "../components/ui/ui";
@@ -12,8 +13,8 @@ import { freePlan } from "../lib/free-plan";
 import { periodKeyFor } from "../lib/billing-period";
 import { ESTIMATE_MAX, stepEstimate } from "../lib/estimate-step";
 import { approvalReturnUrl } from "../lib/billing-return";
-import { createSubscription } from "../services/billing-shopify.server";
-import { isTestBilling, syncBilling } from "../services/billing-status.server";
+import { cancelSubscription, createSubscription, getActiveSubscription } from "../services/billing-shopify.server";
+import { isTestBilling, shopCurrency, syncBilling } from "../services/billing-status.server";
 import type { BillingStatus } from "../services/billing-status.server";
 import { getOffers } from "../services/offers.server";
 import { authenticate } from "../shopify.server";
@@ -26,7 +27,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     (await syncBilling(admin, shop).catch(() => null)) ?? ((await db.billingShop.findUnique({ where: { shop } }))?.status as BillingStatus | undefined) ?? "pending";
   const billing = await db.billingShop.findUnique({ where: { shop } });
   const periodKey = periodKeyFor(billing?.periodStart ?? null, new Date());
-  const [usage, events, config] = await Promise.all([
+  const [currency, usage, events, config] = await Promise.all([
+    shopCurrency(admin),
     db.billingUsage.findUnique({ where: { shop_periodKey: { shop, periodKey } } }),
     db.billingEvent.findMany({ where: { shop, periodKey }, select: { byOffer: true, bundleCents: true, free: true }, take: 2000 }),
     getOffers(admin),
@@ -35,6 +37,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const orders = events.length;
   return {
     status,
+    // BundleBee measures bundle sales in US dollars only, so a store that sells in another currency is told so.
+    otherCurrency: currency && currency.toUpperCase() !== "USD" ? currency.toUpperCase() : null,
     test: isTestBilling(),
     period: periodSummary(usage),
     free: status === "pending" || status === "inactive" ? freePlan(usage?.orders ?? 0) : null,
@@ -46,8 +50,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
-  const form = await request.formData();
-  if (form.get("intent") !== "subscribe") return { url: null, error: "" };
+  const intent = (await request.formData()).get("intent");
+  if (intent === "cancel") return cancelPlan(admin, session.shop);
+  if (intent !== "subscribe") return { url: null, error: "" };
   try {
     // eslint-disable-next-line no-undef
     const { SHOPIFY_APP_URL: base = "", SHOPIFY_API_KEY: apiKey = "" } = process.env;
@@ -56,6 +61,19 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     return { url: null, error: error instanceof Error ? error.message : "The plan could not be started." };
   }
 };
+
+/** Ends the paid plan: the store goes back to the free plan, and the page then reads the new state. */
+async function cancelPlan(admin: Parameters<typeof cancelSubscription>[0], shop: string) {
+  try {
+    const subscription = await getActiveSubscription(admin);
+    if (subscription) await cancelSubscription(admin, subscription.id);
+    await syncBilling(admin, shop);
+    return { url: null, error: "" };
+  } catch (error) {
+    console.error(`Could not cancel the plan for ${shop}`, error);
+    return { url: null, error: error instanceof Error ? error.message : "The plan could not be cancelled." };
+  }
+}
 
 interface StatusCopy {
   tone: "ok" | "info" | "warn" | "plain";
@@ -109,7 +127,7 @@ function Tile({ label, value, note, progress }: { label: string; value: string; 
 }
 
 export default function Plans() {
-  const { status, test, period, free: freeState, ordersThisPeriod, bundleSalesThisPeriod, offers } = useLoaderData<typeof loader>();
+  const { status, otherCurrency, test, period, free: freeState, ordersThisPeriod, bundleSalesThisPeriod, offers } = useLoaderData<typeof loader>();
   const { approve, loading: approving, error: approveError } = useApprovePlan();
   const [dollars, setDollars] = useState("3000");
   const [open, setOpen] = useState(true);
@@ -122,6 +140,11 @@ export default function Plans() {
 
   return (
     <Page title="Plan & results" subtitle="What BundleBee costs, and what your bundles sold this billing period.">
+      {otherCurrency && (
+        <Notice tone="warn" title={`Your store sells in ${otherCurrency}`}>
+          BundleBee measures bundle sales in US dollars, so orders in other currencies are not counted yet. They are never charged and do not use up your free orders.
+        </Notice>
+      )}
       {approveError && (
         <Notice tone="bad" title="The plan could not be started">
           {approveError}
@@ -148,6 +171,7 @@ export default function Plans() {
           ) : null}
         </div>
         {freeState && <FreePlanMeter plan={freeState} />}
+        {status === "active" && <CancelPlan />}
 
         <button type="button" className="bx-pl-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? "Hide pricing details" : "Show pricing details"}

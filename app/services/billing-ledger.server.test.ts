@@ -97,6 +97,14 @@ describe("recordOrder", () => {
     expect(store.usage[0]).toMatchObject({ orders: 0, freeOrdersUsed: 0, salesCents: 150_000 });
   });
 
+  test("never counts or charges a test order, and keeps no record of it", async () => {
+    store.shopRow = { status: "active", subscriptionLineItemId: "gid://shopify/AppSubscriptionLineItem/1", periodStart: null };
+    expect(await recordOrder(SHOP, { ...order(1, "100.00"), test: true }, charge, NOW)).toEqual({ kind: "skipped", reason: "test-order" });
+    expect(charge).not.toHaveBeenCalled();
+    expect(store.events).toHaveLength(0);
+    expect(store.usage).toHaveLength(0);
+  });
+
   test("skips other currencies and orders without an id, and keeps only the total of an order with no bundle items", async () => {
     expect(await recordOrder(SHOP, { ...order(1, "10.00"), currency: "INR" }, charge, NOW)).toEqual({ kind: "skipped", reason: "not-usd" });
     expect(await recordOrder(SHOP, { currency: "USD", total_price: "5.00", line_items: [{ price: "5.00", quantity: 1 }], admin_graphql_api_id: "gid://shopify/Order/9" }, charge, NOW)).toMatchObject({ kind: "recorded", bundleCents: 0, feeCents: 0 });

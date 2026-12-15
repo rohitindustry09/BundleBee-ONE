@@ -143,6 +143,15 @@ export default function Help() {
             Contact the app&apos;s support from its page in the Shopify App Store.
           </p>
         )}
+        <p className="bx-muted" style={{ margin: "8px 0 0" }}>
+          <a href="/privacy" target="_blank" rel="noreferrer">
+            Privacy policy
+          </a>
+          {" · "}
+          <a href="/terms" target="_blank" rel="noreferrer">
+            Terms of use
+          </a>
+        </p>
       </Card>
     </Page>
   );

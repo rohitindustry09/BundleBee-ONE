@@ -32,6 +32,10 @@ export function FrontPage() {
             Offers live in your own store. BundleBee keeps order totals for billing and anonymous daily counts, never customer details.
           </li>
         </ul>
+        <nav className={styles.legal} aria-label="Legal pages">
+          <a href="/privacy">Privacy policy</a>
+          <a href="/terms">Terms of use</a>
+        </nav>
       </div>
     </main>
   );
