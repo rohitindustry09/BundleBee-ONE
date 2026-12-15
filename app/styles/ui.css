@@ -2550,6 +2550,6 @@ body { background: #f3efe7; }
 }
 
 /* ---- Help: the support card ---- */
-.bx-support-title {
+.bx-card h2.bx-support-title {
   margin: 0;
 }

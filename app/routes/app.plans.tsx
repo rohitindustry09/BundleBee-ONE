@@ -14,7 +14,7 @@ import { periodKeyFor } from "../lib/billing-period";
 import { ESTIMATE_MAX, stepEstimate } from "../lib/estimate-step";
 import { approvalReturnUrl } from "../lib/billing-return";
 import { cancelSubscription, createSubscription, getActiveSubscription } from "../services/billing-shopify.server";
-import { isTestBilling, shopCurrency, syncBilling } from "../services/billing-status.server";
+import { DEV_STORES_FREE, isTestBilling, shopCurrency, syncBilling } from "../services/billing-status.server";
 import type { BillingStatus } from "../services/billing-status.server";
 import { getOffers } from "../services/offers.server";
 import { authenticate } from "../shopify.server";
@@ -38,6 +38,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   return {
     status,
     // BundleBee measures bundle sales in US dollars only, so a store that sells in another currency is told so.
+    devStoresFree: DEV_STORES_FREE,
     otherCurrency: currency && currency.toUpperCase() !== "USD" ? currency.toUpperCase() : null,
     test: isTestBilling(),
     period: periodSummary(usage),
@@ -105,8 +106,10 @@ const PROMISES = [
   "Refunded or cancelled orders are credited back",
   "Cancel or uninstall and charges stop at once",
   "Reinstall within 48 hours and your count carries on",
-  "Development stores are always free",
 ];
+
+/** Said only while development stores really are free (see DEV_STORES_FREE), so the page never promises what it does not do. */
+const DEV_STORE_PROMISE = "Development stores are always free";
 
 /** The row of the example table the entered sales fall in: the biggest example not above them. */
 const highlightedExample = (dollars: number) => [...EXAMPLES].reverse().find((amount) => amount <= dollars) ?? null;
@@ -127,7 +130,7 @@ function Tile({ label, value, note, progress }: { label: string; value: string; 
 }
 
 export default function Plans() {
-  const { status, otherCurrency, test, period, free: freeState, ordersThisPeriod, bundleSalesThisPeriod, offers } = useLoaderData<typeof loader>();
+  const { status, devStoresFree, otherCurrency, test, period, free: freeState, ordersThisPeriod, bundleSalesThisPeriod, offers } = useLoaderData<typeof loader>();
   const { approve, loading: approving, error: approveError } = useApprovePlan();
   const [dollars, setDollars] = useState("3000");
   const [open, setOpen] = useState(true);
@@ -201,7 +204,7 @@ export default function Plans() {
               </tbody>
             </table>
             <ul className="bx-pl-promises">
-              {PROMISES.map((promise) => (
+              {(devStoresFree ? [...PROMISES, DEV_STORE_PROMISE] : PROMISES).map((promise) => (
                 <li key={promise}>
                   <span className="bx-pl-check" aria-hidden="true">
                     <Icon name="check" size={12} />
@@ -213,7 +216,8 @@ export default function Plans() {
           </div>
         </div>
 
-        {(free || test) && <p className="bx-pl-foot bx-pl-foot--center">Test charge - you won&apos;t be billed while this store is in development.</p>}
+        {free && <p className="bx-pl-foot bx-pl-foot--center">Test charge - you won&apos;t be billed while this store is in development.</p>}
+        {!free && test && <p className="bx-pl-foot bx-pl-foot--center">Test charges are on - nothing here is billed.</p>}
       </Card>
 
       <Card index={1}>
