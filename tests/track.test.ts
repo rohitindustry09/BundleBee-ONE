@@ -112,7 +112,7 @@ describe("offer tracking in the page", () => {
     for (const card of document.querySelectorAll<HTMLElement>(".bundlebee-offer")) Object.defineProperty(card, "offsetParent", { value: document.body });
     document.getElementById("b")!.click();
     document.getElementById("buy")!.click();
-    vi.advanceTimersByTime(1600);
+    vi.advanceTimersByTime(3000);
     const events = sentEvents().map(([id, code]) => `${id}:${code}`);
     expect(events).toContain("o1a:a");
     expect(events).not.toContain("o2b:a");
@@ -122,8 +122,49 @@ describe("offer tracking in the page", () => {
     run(`${offer("o1a", `<input type="radio" data-bundlebee-quantity="2" checked>`)}${form}`, { observer: false });
     Object.defineProperty(document.querySelector(".bundlebee-offer")!, "offsetParent", { value: document.body });
     document.getElementById("buy")!.click();
-    vi.advanceTimersByTime(1600);
+    vi.advanceTimersByTime(3000);
     expect(sentEvents()).toContainEqual(["o1a", "a"]);
+  });
+
+  describe("an add to cart is counted only once Shopify accepts it", () => {
+    const used = () => `${offer("o1a", `<button type="button" id="b">pick</button>`)}${form}`;
+    const prepare = (answer: { ok: boolean }) => {
+      vi.stubGlobal("fetch", vi.fn(async () => answer));
+      run(used(), { observer: false });
+      Object.defineProperty(document.querySelector(".bundlebee-offer")!, "offsetParent", { value: document.body });
+      document.getElementById("b")!.click();
+      document.getElementById("buy")!.click();
+    };
+    const added = () => sentEvents().some(([id, code]) => id === "o1a" && code === "a");
+
+    test("counts it when the theme's request to /cart/add succeeds", async () => {
+      prepare({ ok: true });
+      await window.fetch("/cart/add.js", { method: "POST" });
+      await Promise.resolve();
+      vi.advanceTimersByTime(3000);
+      expect(added()).toBe(true);
+    });
+
+    test("does not count it when Shopify refuses the add", async () => {
+      prepare({ ok: false });
+      await window.fetch("/cart/add.js", { method: "POST" });
+      await Promise.resolve();
+      vi.advanceTimersByTime(3000);
+      expect(added()).toBe(false);
+    });
+
+    test("counts it shortly after the click when the page cannot watch the add", () => {
+      prepare({ ok: true });
+      vi.advanceTimersByTime(3000);
+      expect(added()).toBe(true);
+    });
+
+    test("ignores a request to another address and still counts the add after the wait", async () => {
+      prepare({ ok: false });
+      await window.fetch("/cart/change.js", { method: "POST" });
+      vi.advanceTimersByTime(3000);
+      expect(added()).toBe(true);
+    });
   });
 
   test("ignores elements that are not an offer or have no id, and does nothing without any offer", () => {

@@ -12,7 +12,7 @@ export type CreditFn = (shop: string, cents: number, description: string) => Pro
 
 export type OrderResult =
   | { kind: "recorded"; feeCents: number; bundleCents: number; free: boolean }
-  | { kind: "skipped"; reason: "duplicate" | "not-usd" | "no-order-id" };
+  | { kind: "skipped"; reason: "duplicate" | "not-usd" | "no-order-id" | "test-order" };
 
 /** The order's global id, the same form a refund's order is turned into, so the two always meet. */
 const orderIdOf = (order: OrderPayload) => order.admin_graphql_api_id ?? (order.id !== undefined ? `gid://shopify/Order/${order.id}` : "");
@@ -36,6 +36,8 @@ export async function recordOrder(
 ): Promise<OrderResult> {
   const orderId = orderIdOf(order);
   if (!orderId) return { kind: "skipped", reason: "no-order-id" };
+  // A test order (paid with a gateway in test mode) is not a sale: it is never counted or charged.
+  if (order.test === true) return { kind: "skipped", reason: "test-order" };
   if (!isUsd(order)) return { kind: "skipped", reason: "not-usd" };
 
   const sales = bundleSales(order, known);

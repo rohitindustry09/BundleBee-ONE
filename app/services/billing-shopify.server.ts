@@ -71,6 +71,25 @@ export async function getActiveSubscription(admin: AdminGraphql): Promise<Active
   return { id: subscription.id, name: subscription.name, lineItemId: usage?.id ?? null, periodStart: subscription.createdAt };
 }
 
+/**
+ * Cancels the subscription at the merchant's request: charges stop at once. Usage already recorded still appears
+ * on the next Shopify invoice, and a plan with no fixed price has nothing to prorate.
+ */
+export async function cancelSubscription(admin: AdminGraphql, subscriptionId: string): Promise<void> {
+  await gql<{ appSubscriptionCancel: { appSubscription: { id: string } } }>(
+    admin,
+    `#graphql
+    mutation BundleBeeCancel($id: ID!) {
+      appSubscriptionCancel(id: $id, prorate: false) {
+        appSubscription { id status }
+        userErrors { field message }
+      }
+    }`,
+    { id: subscriptionId },
+    "appSubscriptionCancel",
+  );
+}
+
 /** Records a usage charge. The key makes a repeat of the same request a no-op at Shopify. */
 export async function createUsageCharge(admin: AdminGraphql, lineItemId: string, cents: number, description: string, key: string): Promise<string> {
   const data = await gql<{ appUsageRecordCreate: { appUsageRecord: { id: string } } }>(

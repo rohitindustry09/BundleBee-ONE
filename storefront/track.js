@@ -75,18 +75,68 @@ function markUsed(event) {
   count(id, "i");
 }
 
-// Adding to the cart: an offer counts when the shopper used it, or when one of its quantity rows is selected.
+// Adding to the cart: an offer counts when the shopper used it, or when one of its quantity rows is selected. It is
+// counted only once Shopify has accepted the add: a refused add (out of stock, a cart rule) is not an add to the cart.
+// When the theme adds through fetch, its answer decides. When it submits the form itself, or uses a way the page cannot
+// watch, the add is counted shortly after the click, as before.
+var WAIT_FOR_ADD = 800;
+var pending = null;
+var pendingTimer = 0;
+
+function confirmAdded(ids) {
+  for (var i = 0; i < ids.length; i += 1) {
+    seen(ids[i]);
+    count(ids[i], "a");
+  }
+}
+
 function added() {
   var now = Date.now();
   if (now - lastAdd < 1000) return;
   lastAdd = now;
+  var ids = [];
   each(document.querySelectorAll(OFFER), function (card) {
     var id = offerIdOf(card);
     if (!id || card.offsetParent === null) return;
     if (!used[id] && !card.querySelector("[data-bundlebee-quantity]:checked")) return;
-    seen(id);
-    count(id, "a");
+    ids.push(id);
   });
+  if (!ids.length) return;
+  pending = ids;
+  window.clearTimeout(pendingTimer);
+  pendingTimer = window.setTimeout(function () {
+    var waiting = pending;
+    pending = null;
+    if (waiting) confirmAdded(waiting);
+  }, WAIT_FOR_ADD);
+}
+
+function isAddRequest(input) {
+  var url = typeof input === "string" ? input : input && input.url;
+  return typeof url === "string" && ADD_FORM.test(url);
+}
+
+if (window.fetch) {
+  var nativeFetch = window.fetch;
+  window.fetch = function (input) {
+    var call = nativeFetch.apply(this, arguments);
+    try {
+      if (pending && isAddRequest(input)) {
+        var ids = pending;
+        pending = null;
+        window.clearTimeout(pendingTimer);
+        call.then(
+          function (response) {
+            if (response && response.ok) confirmAdded(ids);
+          },
+          function () {},
+        );
+      }
+    } catch (e) {
+      /* a tracking failure is never shown to the shopper */
+    }
+    return call;
+  };
 }
 
 document.addEventListener(

@@ -5,6 +5,8 @@ export interface OrderPayload {
   id?: number | string;
   admin_graphql_api_id?: string;
   currency?: string;
+  /** True for an order placed with a payment gateway in test mode: it is not a real sale. */
+  test?: boolean;
   total_price?: string;
   total_price_set?: Money;
   line_items?: OrderLine[];

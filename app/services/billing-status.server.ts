@@ -26,6 +26,16 @@ export async function isDevelopmentStore(admin: AdminGraphql): Promise<boolean> 
   return data.shop.plan.partnerDevelopment;
 }
 
+/** The currency the store sells in, or null when Shopify cannot be asked right now. */
+export async function shopCurrency(admin: AdminGraphql): Promise<string | null> {
+  try {
+    const data = await gql<{ shop: { currencyCode: string } }>(admin, `#graphql\n    query BundleBeeShopCurrency { shop { currencyCode } }`);
+    return data.shop.currencyCode;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Reads the store's plan and subscription from Shopify and saves where its billing stands. Run
  * when the app opens and whenever Shopify reports a subscription change.
