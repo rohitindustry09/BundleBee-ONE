@@ -22,6 +22,7 @@ import { deleteAutomaticDiscount, fetchProductInfo, findStrayDiscounts, getDisco
 import { syncBilling } from "../services/billing-status.server";
 import { getDiscountsStatus } from "../services/store-status.server";
 import { listThemes } from "../services/themes.server";
+import { logAndUse } from "../lib/fallback";
 import { authenticate } from "../shopify.server";
 
 /** How often the setup status re-checks the store while the page is open and visible. */
@@ -65,7 +66,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   });
 
   // Offers with a product that is gone or out of stock quietly show less: count them for a banner.
-  const info = await fetchProductInfo(admin, storefrontProductIds(enabled)).catch(() => null);
+  const info = await fetchProductInfo(admin, storefrontProductIds(enabled)).catch(logAndUse("Could not check the offers' products", null));
   const overlaps = overlapWarnings(config.offers);
   const needAttention = enabled.filter((offer) => (info ? offerWarnings(offer, info).length > 0 : false) || (overlaps[offer.id]?.length ?? 0) > 0).length;
 
@@ -80,7 +81,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
   // What the plan has cost so far comes from our own records, so it shows even if Shopify is slow.
   // Reading the plan from Shopify first means an approval, or a new month, brings paused offers back as soon as the app opens.
-  await syncBilling(admin, session.shop).catch(() => null);
+  await syncBilling(admin, session.shop).catch(logAndUse(`Could not read the plan for ${session.shop}`, null));
   const billing = await db.billingShop.findUnique({ where: { shop: session.shop } });
   // A store without an approved plan is on the free plan: its 10 free orders are counted by calendar month.
   const onFreePlan = !billing || billing.status === "pending" || billing.status === "inactive";

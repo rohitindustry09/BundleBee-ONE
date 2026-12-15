@@ -33,6 +33,7 @@ import { formatBucket, formatChange, formatDay, formatMetric } from "../lib/anal
 import { formatUsd } from "../lib/billing-fee";
 import { TYPE_LABEL } from "../lib/offer-templates";
 import { getOffers } from "../services/offers.server";
+import { logAndUse } from "../lib/fallback";
 import { authenticate } from "../shopify.server";
 
 /** The most recent orders read for the page; far more than a store sells in a year of bundles. */
@@ -50,11 +51,11 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         orderBy: { createdAt: "desc" },
         take: ORDER_LIMIT,
       })
-      .catch(() => []),
+      .catch(logAndUse(`Could not read the orders for ${session.shop}`, [])),
     db.offerStat
       .findMany({ where: { shop: session.shop }, select: { offerId: true, day: true, views: true, interacts: true, adds: true }, orderBy: { day: "desc" }, take: TRAFFIC_LIMIT })
-      .catch(() => []),
-    getOffers(admin).catch(() => null),
+      .catch(logAndUse(`Could not read the offer counters for ${session.shop}`, [])),
+    getOffers(admin).catch(logAndUse(`Could not read the offers for ${session.shop}`, null)),
   ]);
   return {
     now: new Date().toISOString(),

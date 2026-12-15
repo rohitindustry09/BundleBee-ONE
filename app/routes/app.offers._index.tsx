@@ -12,6 +12,7 @@ import { LIMITS, tierLabel } from "../lib/offers";
 import type { Offer, OfferType } from "../lib/offers";
 import { offerWarnings, overlapWarnings } from "../lib/offer-health";
 import { fetchProductInfo, getOffers, saveOffers, storefrontProductIds } from "../services/offers.server";
+import { logAndUse } from "../lib/fallback";
 import { authenticate } from "../shopify.server";
 
 type TypeFilter = "all" | OfferType;
@@ -23,7 +24,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const type = new URL(request.url).searchParams.get("type");
   const known = type !== null && type in TYPE_LABEL;
   // Products that are gone or out of stock quietly shrink or hide an offer: say so next to it.
-  const info = await fetchProductInfo(admin, storefrontProductIds(config.offers.filter((offer) => offer.enabled))).catch(() => null);
+  const info = await fetchProductInfo(admin, storefrontProductIds(config.offers.filter((offer) => offer.enabled))).catch(logAndUse("Could not check the offers' products", null));
   const warnings: Record<string, string[]> = {};
   const overlaps = overlapWarnings(config.offers);
   for (const offer of config.offers) {
