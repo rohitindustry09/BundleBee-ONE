@@ -31,6 +31,23 @@ If a step fails the app stops with the error in its runtime log, so nothing runs
 - `NODE_ENV=production`
 - The database: `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` (Mini RenVer adds these when it creates the database), or one `DATABASE_URL`.
 - Optional: `SKIP_DB_SETUP=1` skips the two Prisma steps at start-up.
+- Optional: `FORCE_DB_SETUP=1` runs them even when this version is already set up. Use it once after restoring the database from a backup, then remove it.
+
+## Slow first load after a quiet spell
+
+Hostinger's Node.js runner stops an app that has had no request for 300 seconds (the runtime log says
+`lsnode: no request in 300 seconds, exit.`). The next request has to wait for the app to start again, and Shopify's admin shows
+a blank page meanwhile. Measured on the live app, a restart took 7.5 to 14.7 seconds.
+
+Two things keep that short:
+
+1. **Start-up skips the Prisma steps when it can.** `prisma generate` (3 to 8 s) and `prisma migrate deploy` (2.5 to 4 s) found nothing
+   to do on a restart, so `server.js` saves a fingerprint of the schema, the migrations and the Prisma version in `build/.db-ready`
+   after a successful set-up, and skips both steps while the fingerprint and the generated client are unchanged. A deploy (new `build/`),
+   a new migration, a missing client or `FORCE_DB_SETUP=1` runs them again. The log says
+   `[boot] database already set up for this version` when it skipped.
+2. **Keep the app warm.** Hostinger cannot change the 300 seconds, so ping `https://<your domain>/healthz` from a monitor every 4 minutes
+   or faster (a 5-minute interval is too slow). The app then never goes idle, and visitors, Shopify's admin and webhooks never wait for a restart.
 
 ## Keeping the schemas in step
 

@@ -8,13 +8,18 @@ import { createRequestHandler } from "@react-router/express";
 import compression from "compression";
 import express from "express";
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCHEMA_PLACES = ["prisma/mysql/schema.prisma", "build/prisma-mysql/schema.prisma"];
+/** Remembers which schema and migrations the two Prisma steps last finished for. It lives in build/, so a new deploy starts clean. */
+const MARKER_FILE = "build/.db-ready";
+/** What `prisma generate` writes; if it is gone the client has to be generated again. */
+const CLIENT_FILE = "node_modules/.prisma/client/index.js";
 
 /**
  * Hostinger gives a database as DB_HOST, DB_NAME, DB_USER and DB_PASSWORD, while Prisma wants one DATABASE_URL.
@@ -37,21 +42,75 @@ export function findSchema(root, exists = existsSync) {
 }
 
 /**
+ * A fingerprint of everything the two Prisma steps depend on: the schema, every migration and the Prisma version.
+ * It changes whenever one of them does, so a changed fingerprint always means the steps have to run again.
+ */
+export function setupFingerprint({ schema, cliPackage, read = readFileSync, list = readdirSync, exists = existsSync }) {
+  const hash = createHash("sha256");
+  hash.update(String(read(schema, "utf8")));
+  hash.update(String(JSON.parse(String(read(cliPackage, "utf8"))).version));
+  const migrations = join(dirname(schema), "migrations");
+  if (exists(migrations)) {
+    for (const name of [...list(migrations)].sort()) {
+      const file = join(migrations, name, "migration.sql");
+      hash.update(name);
+      if (exists(file)) hash.update(String(read(file, "utf8")));
+    }
+  }
+  return hash.digest("hex");
+}
+
+/**
  * Makes the database ready before the app code loads: sets DATABASE_URL, generates the Prisma client for the MySQL
  * schema and applies new migrations. Throws, so the app does not start half set up, when something fails.
- * SKIP_DB_SETUP=1 skips the two Prisma steps.
+ *
+ * Hostinger stops an idle app after 5 minutes, so the next visitor waits for a restart. The two Prisma steps took 6 to
+ * 12 of the 8 to 15 seconds that restart needed, and on a restart they find nothing to do. They are therefore skipped
+ * when this exact schema, set of migrations and Prisma version already went through them and the generated client is
+ * still there. A deploy, a new migration or FORCE_DB_SETUP=1 runs them again.
+ * SKIP_DB_SETUP=1 skips the two Prisma steps always.
  */
-export function prepareDatabase({ env = process.env, root = HERE, run = execFileSync, exists = existsSync, list = readdirSync } = {}) {
+export function prepareDatabase({
+  env = process.env,
+  root = HERE,
+  run = execFileSync,
+  exists = existsSync,
+  list = readdirSync,
+  read = readFileSync,
+  write = writeFileSync,
+  markerFile = join(root, MARKER_FILE),
+  clientFile = join(root, CLIENT_FILE),
+} = {}) {
   const url = databaseUrlFromEnv(env);
   if (!url) throw new Error("No database settings found. Set DATABASE_URL, or DB_HOST, DB_NAME, DB_USER and DB_PASSWORD.");
   env.DATABASE_URL = url;
   if (env.SKIP_DB_SETUP === "1") return;
   const schema = findSchema(root, exists);
   if (!schema) throw new Error(`The MySQL schema was not published with the app. Files next to server.js: ${list(root).join(", ")}`);
-  const cli = join(dirname(createRequire(join(root, "package.json")).resolve("prisma/package.json")), "build", "index.js");
+  const cliPackage = createRequire(join(root, "package.json")).resolve("prisma/package.json");
+  const fingerprint = setupFingerprint({ schema, cliPackage, read, list, exists });
+  if (env.FORCE_DB_SETUP !== "1" && exists(clientFile) && savedFingerprint(markerFile, read) === fingerprint) {
+    console.log("[boot] database already set up for this version: skipping prisma generate and migrate");
+    return;
+  }
+  const cli = join(dirname(cliPackage), "build", "index.js");
   for (const args of [["generate", "--schema", schema], ["migrate", "deploy", "--schema", schema]]) {
     console.log(`[boot] prisma ${args[0]}`);
     run(process.execPath, [cli, ...args], { stdio: "inherit", env });
+  }
+  try {
+    write(markerFile, fingerprint);
+  } catch (error) {
+    console.log(`[boot] could not save the set-up marker (${error instanceof Error ? error.message : error}); the next start will run the Prisma steps again`);
+  }
+}
+
+/** The fingerprint saved by the last successful set-up, or null when there is none or it cannot be read. */
+function savedFingerprint(markerFile, read) {
+  try {
+    return String(read(markerFile, "utf8")).trim();
+  } catch {
+    return null;
   }
 }
 
