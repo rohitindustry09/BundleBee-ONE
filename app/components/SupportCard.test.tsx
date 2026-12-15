@@ -8,7 +8,7 @@ describe("SupportCard", () => {
     expect(page).toContain("Still stuck?");
     expect(page).toContain('href="mailto:help@acme.test"');
     expect(page).toContain("Email support");
-    expect(page).toContain("help@acme.test</span>");
+    expect(page).toContain(">help@acme.test</s-text>");
   });
 
   test("always links the privacy policy and the terms, each in a new tab", () => {
@@ -23,5 +23,10 @@ describe("SupportCard", () => {
     expect(page).toContain("Shopify App Store");
     expect(page).not.toContain("mailto:");
     expect(page).not.toContain("Email support");
+  });
+
+  test("is laid out with Shopify's own components, not custom boxes", () => {
+    const page = renderToStaticMarkup(<SupportCard email="help@acme.test" />);
+    for (const tag of ["<s-stack", "<s-icon", "<s-button", "<s-link", "<s-divider"]) expect(page).toContain(tag);
   });
 });
