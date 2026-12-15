@@ -1,49 +1,48 @@
-import { useState } from "react";
+import { useEffect } from "react";
 import { useFetcher } from "react-router";
-import { Button, Notice } from "./ui/ui";
+
+const MODAL_ID = "bx-cancel-plan";
 
 /**
- * Lets a merchant on the Performance plan go back to the free plan without uninstalling. It asks once
- * before cancelling, since fees already recorded this period still appear on the next Shopify invoice.
+ * Lets a merchant on the Performance plan go back to the free plan without uninstalling. The button opens
+ * Shopify's own confirmation dialog, since fees already recorded this period still appear on the next
+ * Shopify invoice. The dialog stays open while the plan is being cancelled and shows why if Shopify refuses.
  */
 export function CancelPlan() {
   const fetcher = useFetcher<{ url: string | null; error: string }>();
-  const [confirming, setConfirming] = useState(false);
   const busy = fetcher.state !== "idle";
   const error = fetcher.data?.error ?? "";
 
-  const cancel = () => {
-    fetcher.submit({ intent: "cancel" }, { method: "post", action: "/app/plans" });
-    setConfirming(false);
-  };
+  useEffect(() => {
+    // A cancelled plan makes the page read the free plan again, which removes this button; closing the dialog first
+    // keeps Shopify's overlay from being left behind.
+    if (fetcher.state === "idle" && fetcher.data && !fetcher.data.error && typeof shopify !== "undefined") {
+      void shopify.modal.hide(MODAL_ID);
+    }
+  }, [fetcher.state, fetcher.data]);
+
+  const cancel = () => fetcher.submit({ intent: "cancel" }, { method: "post", action: "/app/plans" });
 
   return (
-    <div className="bx-pl-cancel">
-      {error && (
-        <Notice tone="bad" title="The plan could not be cancelled">
-          {error}
-        </Notice>
-      )}
-      {confirming ? (
-        <div className="bx-pl-cancel-ask" role="alertdialog" aria-label="Cancel the Performance plan">
-          <p>
-            <strong>Cancel the Performance plan?</strong> Charges stop at once and you go back to the free plan. Fees already
-            recorded this period still appear on your next Shopify invoice. You can approve the plan again at any time.
-          </p>
-          <div className="bx-row" style={{ gap: 8 }}>
-            <Button variant="danger" onClick={cancel}>
-              Yes, cancel the plan
-            </Button>
-            <Button variant="secondary" onClick={() => setConfirming(false)}>
-              Keep the plan
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <Button variant="ghost" loading={busy} onClick={() => setConfirming(true)}>
-          Cancel plan
-        </Button>
-      )}
-    </div>
+    <>
+      <s-button variant="secondary" command="--show" commandFor={MODAL_ID}>
+        Cancel plan
+      </s-button>
+      <s-modal id={MODAL_ID} heading="Cancel the Performance plan?">
+        <s-stack gap="base">
+          {error && <s-banner tone="critical">{error}</s-banner>}
+          <s-paragraph>
+            Charges stop at once and you go back to the free plan. Fees already recorded this period still appear on your next
+            Shopify invoice. You can approve the plan again at any time.
+          </s-paragraph>
+        </s-stack>
+        <s-button slot="primary-action" variant="primary" tone="critical" loading={busy || undefined} onClick={cancel}>
+          Yes, cancel the plan
+        </s-button>
+        <s-button slot="secondary-actions" command="--hide" commandFor={MODAL_ID} disabled={busy || undefined}>
+          Keep the plan
+        </s-button>
+      </s-modal>
+    </>
   );
 }
