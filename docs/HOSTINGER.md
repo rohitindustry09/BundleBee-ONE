@@ -32,6 +32,8 @@ If a step fails the app stops with the error in its runtime log, so nothing runs
 - The database: `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` (Mini RenVer adds these when it creates the database), or one `DATABASE_URL`.
 - Optional: `SKIP_DB_SETUP=1` skips the two Prisma steps at start-up.
 - Optional: `FORCE_DB_SETUP=1` runs them even when this version is already set up. Use it once after restoring the database from a backup, then remove it.
+- Optional: `KEEP_WARM=1` makes the app ask its own health check every 4 minutes, so Hostinger never stops it for being idle (see below). Leave it unset anywhere else.
+- Optional, only with `KEEP_WARM=1`: `KEEP_WARM_INTERVAL_SECONDS` (60 to 270, default 240) and `KEEP_WARM_URL` (default `SHOPIFY_APP_URL` plus `/healthz`).
 
 ## Slow first load after a quiet spell
 
@@ -46,8 +48,17 @@ Two things keep that short:
    after a successful set-up, and skips both steps while the fingerprint and the generated client are unchanged. A deploy (new `build/`),
    a new migration, a missing client or `FORCE_DB_SETUP=1` runs them again. The log says
    `[boot] database already set up for this version` when it skipped.
-2. **Keep the app warm.** Hostinger cannot change the 300 seconds, so ping `https://<your domain>/healthz` from a monitor every 4 minutes
-   or faster (a 5-minute interval is too slow). The app then never goes idle, and visitors, Shopify's admin and webhooks never wait for a restart.
+2. **Keep the app warm: set `KEEP_WARM=1`.** Hostinger cannot change the 300 seconds, so `server.js` has a small timer that asks
+   `<SHOPIFY_APP_URL>/healthz` every 240 seconds. It goes through the public address on purpose: Hostinger counts a request only when it
+   comes in through its web server, not from inside the process. The timer is off unless `KEEP_WARM=1`, so a VPS or the Docker deploy
+   (which keep the app running anyway and do not start `server.js`) never runs it. The log says `[keep-warm] on: asking ...` when it
+   started, `ping failed` once when a ping first fails, and `ping recovered` afterwards.
+   - **Limits.** The timer dies with the process, so the first visit after a deploy or restart still waits for a start. From then on the
+     app stays up. It also needs `SHOPIFY_APP_URL` to be the public https address (or `KEEP_WARM_URL`). If Hostinger turns out to stop
+     the app despite the timer (the runtime log would still show `no request in 300 seconds`), use an outside monitor that opens
+     `/healthz` every 4 minutes or faster (a 5-minute interval is too slow).
+   - **Check it.** After a deploy with `KEEP_WARM=1`, open the app once, wait 10 minutes without visiting, then look at the runtime log: there
+     should be no `no request in 300 seconds` line, and the next visit should load in under a second.
 
 ## Keeping the schemas in step
 

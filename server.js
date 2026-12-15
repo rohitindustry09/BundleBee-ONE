@@ -20,6 +20,12 @@ const SCHEMA_PLACES = ["prisma/mysql/schema.prisma", "build/prisma-mysql/schema.
 const MARKER_FILE = "build/.db-ready";
 /** What `prisma generate` writes; if it is gone the client has to be generated again. */
 const CLIENT_FILE = "node_modules/.prisma/client/index.js";
+/** Hostinger stops an idle app after 300 seconds, so a ping has to come more often than that. */
+const KEEP_WARM_DEFAULT_SECONDS = 240;
+const KEEP_WARM_MIN_SECONDS = 60;
+const KEEP_WARM_MAX_SECONDS = 270;
+/** A ping that has not been answered after this long counts as failed. */
+const KEEP_WARM_TIMEOUT_MS = 20_000;
 
 /**
  * Hostinger gives a database as DB_HOST, DB_NAME, DB_USER and DB_PASSWORD, while Prisma wants one DATABASE_URL.
@@ -114,6 +120,71 @@ function savedFingerprint(markerFile, read) {
   }
 }
 
+/**
+ * What the keep-warm timer should do, or null when it should do nothing. It is off unless KEEP_WARM=1, so it only
+ * runs where the host sets it: Hostinger's Node.js hosting. A VPS or the Docker deploy keeps the app running anyway,
+ * and does not start this file at all.
+ *
+ * It asks the app's own public address (KEEP_WARM_URL, or SHOPIFY_APP_URL plus /healthz), not localhost: Hostinger
+ * counts a request only when it comes in through its web server, and counts the idle time from the last one.
+ */
+export function keepWarmSettings(env) {
+  if (env.KEEP_WARM !== "1") return null;
+  let target;
+  try {
+    target = env.KEEP_WARM_URL ? new URL(env.KEEP_WARM_URL) : env.SHOPIFY_APP_URL ? new URL("/healthz", env.SHOPIFY_APP_URL) : null;
+  } catch {
+    return null;
+  }
+  if (!target || (target.protocol !== "https:" && target.protocol !== "http:")) return null;
+  const asked = Number(env.KEEP_WARM_INTERVAL_SECONDS);
+  const seconds = Number.isFinite(asked) && asked > 0 ? Math.min(KEEP_WARM_MAX_SECONDS, Math.max(KEEP_WARM_MIN_SECONDS, asked)) : KEEP_WARM_DEFAULT_SECONDS;
+  return { target: target.toString(), intervalMs: seconds * 1000 };
+}
+
+/**
+ * Starts the keep-warm timer when the settings ask for it. Every interval it asks the app's health check, which keeps
+ * Hostinger from stopping the app for being idle. It says so in the log when a ping first fails and when it recovers,
+ * and is quiet in between. Returns { stop } or null when it did not start. A stopped app stops the timer too, so
+ * the first visit after a deploy or restart still wakes the app; from then on it stays up.
+ * @param {{ env?: Record<string, string | undefined>, fetchFn?: Function, setTimer?: Function, clearTimer?: Function, log?: (line: string) => void }} [options]
+ */
+export function startKeepWarm({
+  env = process.env,
+  fetchFn = fetch,
+  setTimer = setInterval,
+  clearTimer = clearInterval,
+  log = console.log,
+} = {}) {
+  const settings = keepWarmSettings(env);
+  if (!settings) {
+    if (env.KEEP_WARM === "1") log("[keep-warm] KEEP_WARM is on but there is no usable SHOPIFY_APP_URL or KEEP_WARM_URL, so it did not start");
+    return null;
+  }
+  let failing = false;
+  const ping = async () => {
+    try {
+      const url = new URL(settings.target);
+      url.searchParams.set("warm", String(Date.now()));
+      const response = await fetchFn(url, {
+        headers: { "cache-control": "no-cache", "user-agent": "bundlebee-keep-warm" },
+        signal: AbortSignal.timeout(KEEP_WARM_TIMEOUT_MS),
+      });
+      if (!response.ok) throw new Error(`status ${response.status}`);
+      if (failing) log("[keep-warm] the ping recovered");
+      failing = false;
+    } catch (error) {
+      if (!failing) log(`[keep-warm] ping failed (${error instanceof Error ? error.message : error}); it keeps trying and will say when it recovers`);
+      failing = true;
+    }
+  };
+  const timer = setTimer(ping, settings.intervalMs);
+  // The web server keeps the process alive; the timer must not be the reason it stays.
+  if (timer && typeof timer.unref === "function") timer.unref();
+  log(`[keep-warm] on: asking ${settings.target} every ${settings.intervalMs / 1000} seconds`);
+  return { stop: () => clearTimer(timer) };
+}
+
 async function main() {
   try {
     prepareDatabase();
@@ -132,7 +203,10 @@ async function main() {
   app.use(express.static(clientDir, { maxAge: "1h" }));
   app.use(createRequestHandler({ build }));
   const port = Number(process.env.PORT) || 3000;
-  app.listen(port, () => console.log(`[boot] BundleBee is listening on port ${port}`));
+  app.listen(port, () => {
+    console.log(`[boot] BundleBee is listening on port ${port}`);
+    startKeepWarm();
+  });
 }
 
 if (!process.env.VITEST) await main();
