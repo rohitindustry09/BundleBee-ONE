@@ -90,6 +90,12 @@ export async function getDiscountIds(admin: AdminGraphql): Promise<string[]> {
   return Object.values(discountsOf(await readInstallation(admin)));
 }
 
+/** Both of the above from one read of the installation: each of them alone costs a request to Shopify. */
+export async function getOffersAndDiscountIds(admin: AdminGraphql): Promise<{ config: OffersConfig; discountIds: string[] }> {
+  const installation = await readInstallation(admin);
+  return { config: cleanOffers(installation.offers?.value ?? null), discountIds: Object.values(discountsOf(installation)) };
+}
+
 const SET_METAFIELDS = `#graphql
   mutation BundleBeeSetMetafields($metafields: [MetafieldsSetInput!]!) {
     metafieldsSet(metafields: $metafields) {

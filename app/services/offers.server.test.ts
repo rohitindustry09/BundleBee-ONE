@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { parseShards } from "../lib/offer-compact";
-import { getDiscountIds, getOffers, handleProductDeleted, presetOf, refreshProductInfo, removeStrayDiscounts, saveOffers, storefrontProductIds, deleteAutomaticDiscount, listActiveDiscounts } from "./offers.server";
+import { getDiscountIds, getOffers, getOffersAndDiscountIds, handleProductDeleted, presetOf, refreshProductInfo, removeStrayDiscounts, saveOffers, storefrontProductIds, deleteAutomaticDiscount, listActiveDiscounts } from "./offers.server";
 import type { AdminGraphql } from "./admin.server";
 import { cleanOffers } from "../lib/offers";
 
@@ -248,6 +248,15 @@ describe("getOffers, getDiscountIds, presetOf, storefrontProductIds", () => {
     expect(await getDiscountIds(store.admin)).toEqual([]);
     await saveOffers(store.admin, { v: 2, offers: [quantity, { ...bundle, combine: { discounts: false, shipping: false } }] });
     expect((await getDiscountIds(store.admin)).sort()).toEqual(Object.values(savedDiscounts()).sort());
+  });
+
+  test("reads the offers and the discount ids with one request, not one each", async () => {
+    await saveOffers(store.admin, { v: 2, offers: [quantity, { ...bundle, combine: { discounts: false, shipping: false } }] });
+    const before = store.calls.length;
+    const { config, discountIds } = await getOffersAndDiscountIds(store.admin);
+    expect(store.calls.length - before).toBe(1);
+    expect(config.offers).toHaveLength(2);
+    expect([...discountIds].sort()).toEqual(Object.values(savedDiscounts()).sort());
   });
 
   test("the preset is the two combining choices", () => {
