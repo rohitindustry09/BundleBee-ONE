@@ -19,7 +19,9 @@ module.exports = {
     commonjs: true,
     es6: true,
   },
-  ignorePatterns: ["!**/.server", "!**/.client"],
+  // The storefront sources are fragments that the build joins into the theme extension's browser scripts, and the
+  // extension's assets are that generated output: neither is linted as a module.
+  ignorePatterns: ["!**/.server", "!**/.client", "storefront/", "extensions/*/assets/"],
 
   // Base config
   extends: ["eslint:recommended"],
