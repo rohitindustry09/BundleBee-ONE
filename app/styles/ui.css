@@ -2546,22 +2546,3 @@ body { background: #f3efe7; }
     transition: none;
   }
 }
-
-.bx-pl-cancel {
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-}
-
-.bx-pl-cancel-ask {
-  display: grid;
-  gap: 12px;
-  max-width: 560px;
-}
-
-.bx-pl-cancel-ask p {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--ink-2);
-}

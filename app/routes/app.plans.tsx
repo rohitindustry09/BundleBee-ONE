@@ -169,9 +169,9 @@ export default function Plans() {
               Approve the Performance plan
             </Button>
           ) : null}
+          {status === "active" ? <CancelPlan /> : null}
         </div>
         {freeState && <FreePlanMeter plan={freeState} />}
-        {status === "active" && <CancelPlan />}
 
         <button type="button" className="bx-pl-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? "Hide pricing details" : "Show pricing details"}
