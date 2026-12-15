@@ -103,6 +103,12 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M5 12.5l4.2 4.2L19 7.2" />
     </>
   ),
+  mail: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="M3.5 7.5L12 13l8.5-5.5" />
+    </>
+  ),
   "arrow-right": (
     <>
       <path d="M5 12h14" />
