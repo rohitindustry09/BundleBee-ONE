@@ -17,6 +17,7 @@ import { cancelSubscription, createSubscription, getActiveSubscription } from ".
 import { DEV_STORES_FREE, isTestBilling, shopCurrency, syncBilling } from "../services/billing-status.server";
 import type { BillingStatus } from "../services/billing-status.server";
 import { getOffers } from "../services/offers.server";
+import { logAndUse } from "../lib/fallback";
 import { authenticate } from "../shopify.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -24,7 +25,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const shop = session.shop;
   // If Shopify cannot be asked right now, the last saved state is used.
   const status: BillingStatus =
-    (await syncBilling(admin, shop).catch(() => null)) ?? ((await db.billingShop.findUnique({ where: { shop } }))?.status as BillingStatus | undefined) ?? "pending";
+    (await syncBilling(admin, shop).catch(logAndUse(`Could not read the plan for ${shop}`, null))) ?? ((await db.billingShop.findUnique({ where: { shop } }))?.status as BillingStatus | undefined) ?? "pending";
   const billing = await db.billingShop.findUnique({ where: { shop } });
   const periodKey = periodKeyFor(billing?.periodStart ?? null, new Date());
   const [currency, usage, events, config] = await Promise.all([
