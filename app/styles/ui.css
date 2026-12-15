@@ -1996,6 +1996,8 @@ body { background: #f3efe7; }
 .bx-pl-stepper button:hover {
   background: #18181d;
   border-color: #18181d;
+  /* The resting button's white inner highlight and outer shadow would show as a light edge on the black. */
+  box-shadow: none;
   color: #fff;
 }
 .bx-pl-stepper button:active {
