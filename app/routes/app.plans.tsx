@@ -23,16 +23,19 @@ import { authenticate } from "../shopify.server";
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
   const shop = session.shop;
-  // If Shopify cannot be asked right now, the last saved state is used.
-  const status: BillingStatus =
-    (await syncBilling(admin, shop).catch(logAndUse(`Could not read the plan for ${shop}`, null))) ?? ((await db.billingShop.findUnique({ where: { shop } }))?.status as BillingStatus | undefined) ?? "pending";
-  const billing = await db.billingShop.findUnique({ where: { shop } });
-  const periodKey = periodKeyFor(billing?.periodStart ?? null, new Date());
-  const [currency, usage, events, config] = await Promise.all([
+  // The currency and the offers do not depend on the plan, so they are asked for while it is synced: one wait, not two.
+  const [synced, currency, config] = await Promise.all([
+    syncBilling(admin, shop).catch(logAndUse(`Could not read the plan for ${shop}`, null)),
     shopCurrency(admin),
+    getOffers(admin),
+  ]);
+  const billing = await db.billingShop.findUnique({ where: { shop } });
+  // If Shopify cannot be asked right now, the last saved state is used.
+  const status: BillingStatus = synced ?? (billing?.status as BillingStatus | undefined) ?? "pending";
+  const periodKey = periodKeyFor(billing?.periodStart ?? null, new Date());
+  const [usage, events] = await Promise.all([
     db.billingUsage.findUnique({ where: { shop_periodKey: { shop, periodKey } } }),
     db.billingEvent.findMany({ where: { shop, periodKey }, select: { byOffer: true, bundleCents: true, free: true }, take: 2000 }),
-    getOffers(admin),
   ]);
   const titles = Object.fromEntries(config.offers.map((offer) => [offer.id, offer.title]));
   const orders = events.length;

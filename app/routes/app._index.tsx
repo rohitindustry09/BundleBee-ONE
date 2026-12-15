@@ -18,7 +18,7 @@ import { TYPE_LABEL } from "../lib/offer-templates";
 import { setupProgress, setupSteps } from "../lib/setup-steps";
 import { embedEditorLink } from "../lib/theme-links";
 import { offerWarnings, overlapWarnings } from "../lib/offer-health";
-import { deleteAutomaticDiscount, fetchProductInfo, findStrayDiscounts, getDiscountIds, getOffers, listActiveDiscounts, removeStrayDiscounts, storefrontProductIds } from "../services/offers.server";
+import { deleteAutomaticDiscount, fetchProductInfo, findStrayDiscounts, getDiscountIds, getOffersAndDiscountIds, listActiveDiscounts, removeStrayDiscounts, storefrontProductIds } from "../services/offers.server";
 import { syncBilling } from "../services/billing-status.server";
 import { getDiscountsStatus } from "../services/store-status.server";
 import { listThemes } from "../services/themes.server";
@@ -43,13 +43,25 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
-  const config = await getOffers(admin);
-  const [discountIds, themes] = await Promise.all([getDiscountIds(admin), listThemes(admin)]);
-  const discount = await getDiscountsStatus(admin, discountIds);
-  const strays = (await findStrayDiscounts(admin, discountIds)).length;
-  const storeDiscounts = await listActiveDiscounts(admin, discountIds);
-
+  // Each call to Shopify takes a few hundred milliseconds from the server, so every call that needs nothing from another
+  // starts at once and the page waits for the slowest, not for the sum. The themes and the plan are not needed to start
+  // the discount calls, so they run alongside them. Reading the plan from Shopify first means an approval, or a new
+  // month, brings paused offers back as soon as the app opens.
+  const themesRead = listThemes(admin);
+  const planSynced = syncBilling(admin, session.shop).catch(logAndUse(`Could not read the plan for ${session.shop}`, null));
+  const { config, discountIds } = await getOffersAndDiscountIds(admin);
   const enabled = config.offers.filter((offer) => offer.enabled);
+  // These four need the discount ids and the enabled offers, and nothing from each other.
+  const [discount, strayList, storeDiscounts, info] = await Promise.all([
+    getDiscountsStatus(admin, discountIds),
+    findStrayDiscounts(admin, discountIds),
+    listActiveDiscounts(admin, discountIds),
+    // Offers with a product that is gone or out of stock quietly show less: count them for a banner.
+    fetchProductInfo(admin, storefrontProductIds(enabled)).catch(logAndUse("Could not check the offers' products", null)),
+  ]);
+  const [themes] = await Promise.all([themesRead, planSynced]);
+  const strays = strayList.length;
+
   const live = themes?.find((theme) => theme.live) ?? null;
   // eslint-disable-next-line no-undef
   const apiKey = process.env.SHOPIFY_API_KEY || "";
@@ -65,8 +77,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     embedLink,
   });
 
-  // Offers with a product that is gone or out of stock quietly show less: count them for a banner.
-  const info = await fetchProductInfo(admin, storefrontProductIds(enabled)).catch(logAndUse("Could not check the offers' products", null));
   const overlaps = overlapWarnings(config.offers);
   const needAttention = enabled.filter((offer) => (info ? offerWarnings(offer, info).length > 0 : false) || (overlaps[offer.id]?.length ?? 0) > 0).length;
 
@@ -80,8 +90,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   }));
 
   // What the plan has cost so far comes from our own records, so it shows even if Shopify is slow.
-  // Reading the plan from Shopify first means an approval, or a new month, brings paused offers back as soon as the app opens.
-  await syncBilling(admin, session.shop).catch(logAndUse(`Could not read the plan for ${session.shop}`, null));
   const billing = await db.billingShop.findUnique({ where: { shop: session.shop } });
   // A store without an approved plan is on the free plan: its 10 free orders are counted by calendar month.
   const onFreePlan = !billing || billing.status === "pending" || billing.status === "inactive";
