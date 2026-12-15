@@ -51,7 +51,8 @@ describe("the free gift card on a product page", () => {
   });
 
   test("an older gift with no 'show on' shows on every product", async () => {
-    const { showOn: _ignored, ...older } = gift();
+    const older = { ...gift() } as Record<string, unknown>;
+    delete older.showOn;
     expect(await render(older)).toContain("Gift Card");
   });
 

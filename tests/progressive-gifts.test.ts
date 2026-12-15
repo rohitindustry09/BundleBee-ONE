@@ -52,7 +52,8 @@ describe("progressive gifts", () => {
   });
 
   test("an older gift offer has no extra gifts", () => {
-    const { tiers: _ignored, ...older } = progressive();
+    const older = { ...progressive() } as Record<string, unknown>;
+    delete older.tiers;
     expect((cleanOffers({ offers: [older] }).offers[0] as GiftOffer).tiers).toEqual([]);
   });
 

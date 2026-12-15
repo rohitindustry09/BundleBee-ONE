@@ -87,7 +87,8 @@ describe("saving the options", () => {
   });
 
   test("an older offer has no extra options", () => {
-    const { deals: _ignored, ...older } = bogo();
+    const older = { ...bogo() } as Record<string, unknown>;
+    delete older.deals;
     const [offer] = cleanOffers({ offers: [older] }).offers;
     expect((offer as BogoOffer).deals).toEqual([]);
   });
