@@ -1,3 +1,4 @@
+import { SupportCard } from "../components/SupportCard";
 import { useState } from "react";
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useLoaderData, useRouteError } from "react-router";
@@ -132,27 +133,7 @@ export default function Help() {
         </div>
       </Card>
 
-      <Card index={3}>
-        <h2>Still stuck?</h2>
-        {supportEmail ? (
-          <p className="bx-muted" style={{ margin: "4px 0 0" }}>
-            Email us at <a href={`mailto:${supportEmail}`}>{supportEmail}</a> with your store address and what you expected to see.
-          </p>
-        ) : (
-          <p className="bx-muted" style={{ margin: "4px 0 0" }}>
-            Contact the app&apos;s support from its page in the Shopify App Store.
-          </p>
-        )}
-        <p className="bx-muted" style={{ margin: "8px 0 0" }}>
-          <a href="/privacy" target="_blank" rel="noreferrer">
-            Privacy policy
-          </a>
-          {" · "}
-          <a href="/terms" target="_blank" rel="noreferrer">
-            Terms of use
-          </a>
-        </p>
-      </Card>
+      <SupportCard email={supportEmail} />
     </Page>
   );
 }
