@@ -1,14 +1,10 @@
   var DRAWER = "cart-drawer, #CartDrawer, #cart-drawer, .cart-drawer, [data-cart-drawer]";
-  /** Makes the theme redraw its cart after BundleBee changed it: through its own cart-update message, or by redrawing its drawer. */
-  function refreshTheme(cart) {
-    try {
-      if (typeof publish === "function" && typeof PUB_SUB_EVENTS !== "undefined") {
-        publish(PUB_SUB_EVENTS.cartUpdate, { source: "bundlebee", cartData: cart });
-        return;
-      }
-    } catch (error) {
-      /* go on to the drawer */
-    }
+  /**
+   * Makes the theme's cart drawer show the cart as it is now, drawn from the drawer's own section the way the theme draws it.
+   * The theme's own cart-update message is not used: in Dawn it pastes the cart PAGE's items into the drawer, which drops the
+   * drawer's form and leaves the Check out button with nothing to submit.
+   */
+  function refreshTheme() {
     var drawer = document.querySelector(DRAWER);
     var section = drawer && drawer.closest(".shopify-section");
     if (!section || !section.id || !nativeFetch) return;
@@ -20,7 +16,16 @@
       .then(function (data) {
         if (!data || !data[id]) return;
         var fresh = new DOMParser().parseFromString(data[id], "text/html").querySelector(DRAWER);
-        if (fresh) drawer.innerHTML = fresh.innerHTML;
+        if (!fresh) return;
+        var inner = drawer.querySelector(".drawer__inner");
+        var freshInner = fresh.querySelector(".drawer__inner");
+        if (inner && freshInner) {
+          // A Dawn drawer keeps its overlay, its open state and their listeners: only the panel inside is replaced.
+          inner.innerHTML = freshInner.innerHTML;
+          drawer.classList.toggle("is-empty", fresh.classList.contains("is-empty"));
+        } else {
+          drawer.innerHTML = fresh.innerHTML;
+        }
       })
       .catch(function () {
         /* the drawer stays as the theme drew it */

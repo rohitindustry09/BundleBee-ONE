@@ -131,12 +131,6 @@ if (select.value) ids.push(select.value);
 });
 return ids;
 }
-function applyDefaultQuantities() {
-each(document.querySelectorAll(QO), function (card) {
-var quantity = checkedQuantity(card);
-if (quantity) setThemeQuantity(quantity);
-});
-}
 function quantityExtras(card) {
 var variants = unitVariants(checkedRow(card));
 if (variants.length === 0) {
@@ -166,6 +160,12 @@ if (Array.isArray(items)) extras = extras.concat(items);
 }
 });
 return extras;
+}
+function applyDefaultQuantities() {
+each(document.querySelectorAll(QO), function (card) {
+var quantity = checkedQuantity(card);
+if (quantity) setThemeQuantity(quantity);
+});
 }
 function startTimers() {
 each(document.querySelectorAll("[data-bundlebee-timer]"), function (node) {

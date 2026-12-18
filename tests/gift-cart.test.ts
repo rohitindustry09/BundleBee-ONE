@@ -97,14 +97,29 @@ describe("telling the theme's cart that BundleBee changed it", () => {
   const cart = { item_count: 2, items: [] };
   const announce = () => document.dispatchEvent(new CustomEvent("bundlebee:cart-updated", { detail: { cart } }));
 
-  test("a Dawn-style theme is told through its own cart-update message", async () => {
+  test("a Dawn drawer is redrawn inside, keeping its overlay and open state, and the theme's own cart-update message is left alone", async () => {
+    // That message makes Dawn paste the cart PAGE's items into the drawer, which drops the drawer's form and breaks Check out.
+    document.body.innerHTML =
+      '<div id="shopify-section-cart-drawer" class="shopify-section"><cart-drawer class="drawer is-empty active"><div id="CartDrawer"><div id="CartDrawer-Overlay"></div><div class="drawer__inner"><p>old</p></div></div></cart-drawer></div>';
+    const overlay = document.getElementById("CartDrawer-Overlay");
+    const fresh =
+      '<div id="shopify-section-cart-drawer" class="shopify-section"><cart-drawer class="drawer"><div id="CartDrawer"><div id="CartDrawer-Overlay"></div><div class="drawer__inner"><form id="CartDrawer-Form"></form><p>new: free gift</p><button form="CartDrawer-Form" name="checkout">Check out</button></div></div></cart-drawer></div>';
     const publish = vi.fn();
     (window as unknown as Record<string, unknown>).publish = publish;
     (window as unknown as Record<string, unknown>).PUB_SUB_EVENTS = { cartUpdate: "cart-update" };
+    window.fetch = vi.fn(async () => json({ "cart-drawer": fresh })) as typeof window.fetch;
     load("bundlebee-theme.js");
     announce();
     await vi.runAllTimersAsync();
-    expect(publish).toHaveBeenCalledWith("cart-update", { source: "bundlebee", cartData: cart });
+    const drawer = document.querySelector("cart-drawer")!;
+    expect(drawer.querySelector(".drawer__inner")!.innerHTML).toContain("new: free gift");
+    // the checkout button's form is back, so Check out has something to submit
+    const checkout = drawer.querySelector("button[name=checkout]")!;
+    expect(document.getElementById(checkout.getAttribute("form")!)).not.toBeNull();
+    expect(document.getElementById("CartDrawer-Overlay")).toBe(overlay);
+    expect(drawer.classList.contains("active")).toBe(true);
+    expect(drawer.classList.contains("is-empty")).toBe(false);
+    expect(publish).not.toHaveBeenCalled();
   });
 
   test("a theme with a cart drawer and no such message has the drawer redrawn from its own section", async () => {
@@ -126,11 +141,12 @@ describe("telling the theme's cart that BundleBee changed it", () => {
 
   test("a theme with no cart drawer is left alone", async () => {
     document.body.innerHTML = "<main><p>page</p></main>";
-    window.fetch = vi.fn(async () => json({})) as typeof window.fetch;
+    const fetchMock = vi.fn(async () => json({}));
+    window.fetch = fetchMock as typeof window.fetch;
     load("bundlebee-theme.js");
     announce();
     await vi.runAllTimersAsync();
-    expect(window.fetch).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(document.body.innerHTML).toBe("<main><p>page</p></main>");
   });
 

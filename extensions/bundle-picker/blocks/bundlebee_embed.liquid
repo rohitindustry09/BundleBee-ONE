@@ -64,6 +64,8 @@
     }
   </style>
   <script src="{{ 'bundlebee-theme.js' | asset_url }}" defer></script>
+  {%- comment -%} "Buy it now" skips the cart: this puts a pack's sizes and the free gift in it first. It loads before the others so it can step in first. {%- endcomment -%}
+  <script src="{{ 'bundlebee-buy.js' | asset_url }}" defer></script>
 {%- endif -%}
 
 {%- if has_offers -%}
