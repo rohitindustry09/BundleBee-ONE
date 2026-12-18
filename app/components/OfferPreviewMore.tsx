@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ACCENT, ACCENT_SOFT, Frame, money, OptionRow, PriceField } from "./OfferPreview";
+import { ACCENT, ACCENT_SOFT, CheckMark, Frame, money, OptionRow, PriceField } from "./OfferPreview";
 import type { PreviewDevice } from "./OfferPreview";
 import { asList, asRecord, asText } from "../lib/offer-form";
 import type { OfferInput, PickedProduct } from "../lib/offer-form";
@@ -309,7 +309,7 @@ export function UpsellPreview({ input, lookup, device }: PreviewProps) {
         data-selected="true"
         style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", border: `1px dashed ${ACCENT}`, borderRadius: "var(--bb-radius, 12px)", background: ACCENT_SOFT }}
       >
-        <input type="checkbox" readOnly aria-label="Add this product" style={{ width: 20, height: 20 }} />
+        <CheckMark />
         {lookup(product)?.image && <img src={lookup(product)!.image} alt="" width={48} height={48} style={{ borderRadius: 10, objectFit: "cover" }} />}
         <span style={{ flex: 1 }}>
           <strong style={{ display: "block" }}>{asText(input.label) || "Add this to your order"}</strong>

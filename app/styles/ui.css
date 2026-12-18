@@ -996,6 +996,25 @@ body {
 .bx-select-opt{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:13px;font-weight:600;color:var(--ct-ink);text-align:left;white-space:nowrap;cursor:pointer}
 .bx-select-opt:hover{background:#f5f0e1}
 .bx-select-opt[data-selected="true"]{background:var(--accent-soft);font-weight:800}
+.bx-select-box{position:relative}
+/* As a form field: the title above, the details below, as wide as its column, looking like the fields around it. */
+.bx-select--field{display:flex;flex-direction:column;gap:6px;width:100%}
+.bx-select-title{color:#303030;font-size:13px;font-weight:550;line-height:1.3}
+.bx-select-details{color:#616161;font-size:12px;line-height:1.4}
+.bx-select--field .bx-select-btn{width:100%;min-width:0;height:36px;padding:0 12px;border:1px solid #8a8a8a;border-radius:8px;background:#fff;box-shadow:none;color:#303030;font-weight:450;text-align:left;transition:border-color .15s ease,background-color .15s ease}
+.bx-select--field .bx-select-btn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bx-select--field .bx-select-btn svg{flex:none;color:#616161;transition:transform .2s ease}
+.bx-select--field .bx-select-btn[aria-expanded="true"] svg{transform:rotate(180deg)}
+.bx-select--field .bx-select-btn:hover{border-color:#616161;background:#fafafa}
+.bx-select--field .bx-select-btn:focus-visible,.bx-select--field .bx-select-btn[aria-expanded="true"]{border-color:#303030;outline:2px solid #005bd3;outline-offset:1px}
+.bx-select--field .bx-select-list{top:calc(100% + 6px);max-height:264px;padding:6px;overflow:auto;border:1px solid #d4d4d4;border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.14);animation:bx-select-in .14s ease both}
+.bx-select--field .bx-select-opt{gap:12px;padding:9px 10px;color:#303030;font-weight:450;white-space:normal;transition:background-color .12s ease}
+.bx-select--field .bx-select-opt:hover{background:#f1f1f1}
+.bx-select--field .bx-select-opt:focus-visible{background:#f1f1f1;outline:2px solid #005bd3;outline-offset:-2px}
+.bx-select--field .bx-select-opt[data-selected="true"]{background:#f1f1f1;font-weight:650}
+.bx-select--field .bx-select-opt svg{flex:none}
+@keyframes bx-select-in{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.bx-select--field .bx-select-list{animation:none}.bx-select--field .bx-select-btn svg{transition:none}}
 
 /* ---- motion: smooth moves and colour changes only ---- */
 .bx-switch{transition:background-color .25s ease}

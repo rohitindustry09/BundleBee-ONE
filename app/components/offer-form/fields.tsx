@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { useAppBridge } from "@shopify/app-bridge-react";
-import { SCheckbox } from "../ui/controls";
+import { SCheckbox, SSelect } from "../ui/controls";
 import { ProductCard } from "../wizard/ProductCard";
 import { asText, pickedFromPicker } from "../../lib/offer-form";
 import type {
@@ -251,17 +251,14 @@ export function DiscountFields({
   const hasValue = kind !== "none" && kind !== "free";
   return (
     <s-grid gridTemplateColumns={hasValue ? "1fr 1fr" : "1fr"} gap="base">
-      <s-select
+      <SSelect
+        block
+        title="Discount type"
         label="Discount type"
         value={kind}
-        onChange={(event) => onKind(event.currentTarget.value)}
-      >
-        {kinds.map((item) => (
-          <s-option key={item} value={item}>
-            {label(item)}
-          </s-option>
-        ))}
-      </s-select>
+        onChange={onKind}
+        options={kinds.map((item) => ({ value: item, label: label(item) }))}
+      />
       {hasValue && (
         <s-number-field
           label={valueLabel}

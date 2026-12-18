@@ -130,6 +130,33 @@ interface OptionRowProps {
   selected?: boolean;
 }
 
+/** The storefront's checkbox, drawn the same way: a rounded square, filled with the accent and a white tick when on. */
+export function CheckMark({ checked = true }: { checked?: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-bx-check=""
+      data-checked={checked ? "true" : "false"}
+      style={{
+        flex: "none",
+        width: 20,
+        height: 20,
+        borderRadius: 6,
+        border: `1.5px solid ${checked ? ACCENT : "#C4CAD3"}`,
+        background: checked ? ACCENT : "#fff",
+        display: "grid",
+        placeItems: "center",
+      }}
+    >
+      {checked && (
+        <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+          <path d="M2.5 6.2l2.4 2.4 4.6-5" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
 export function OptionRow({ title, sub, save, image, badge, chips, priceCents, wasCents, selected }: OptionRowProps) {
   return (
     <div
