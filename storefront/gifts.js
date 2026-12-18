@@ -5,6 +5,7 @@ var giftBar = null;
 var syncing = false;
 var syncAgain = false;
 var syncTimer = 0;
+var waiting = [];
 
 function readGifts() {
   var node = document.querySelector("script[data-bundlebee-gifts]");
@@ -150,8 +151,15 @@ function syncGifts(depth) {
       if ((changed || syncAgain) && (depth || 0) < 3) {
         syncAgain = false;
         syncGifts((depth || 0) + 1);
+        return;
       }
       syncAgain = false;
+      // Whoever asked to be told when the gifts are settled (Buy it now, on its way to the checkout) hears it now.
+      var answer = waiting;
+      waiting = [];
+      answer.forEach(function (done) {
+        done();
+      });
     });
 }
 
@@ -187,6 +195,12 @@ function initGifts() {
   watchCartTraffic();
   syncGifts(0);
   window.addEventListener("pageshow", scheduleSync);
+  // Buy it now asks for the gifts to be settled before it leaves for the checkout.
+  document.addEventListener("bundlebee:sync-gifts", function (event) {
+    var done = event.detail && event.detail.done;
+    if (typeof done === "function") waiting.push(done);
+    syncGifts(0);
+  });
 }
 
 

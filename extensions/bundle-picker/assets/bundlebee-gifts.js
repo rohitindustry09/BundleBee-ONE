@@ -79,6 +79,7 @@ var giftBar = null;
 var syncing = false;
 var syncAgain = false;
 var syncTimer = 0;
+var waiting = [];
 function readGifts() {
 var node = document.querySelector("script[data-bundlebee-gifts]");
 if (!node) return null;
@@ -212,8 +213,14 @@ syncing = false;
 if ((changed || syncAgain) && (depth || 0) < 3) {
 syncAgain = false;
 syncGifts((depth || 0) + 1);
+return;
 }
 syncAgain = false;
+var answer = waiting;
+waiting = [];
+answer.forEach(function (done) {
+done();
+});
 });
 }
 function scheduleSync() {
@@ -246,6 +253,11 @@ giftBar = ensureBar(gifts.node);
 watchCartTraffic();
 syncGifts(0);
 window.addEventListener("pageshow", scheduleSync);
+document.addEventListener("bundlebee:sync-gifts", function (event) {
+var done = event.detail && event.detail.done;
+if (typeof done === "function") waiting.push(done);
+syncGifts(0);
+});
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initGifts);
 else initGifts();

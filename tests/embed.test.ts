@@ -114,6 +114,15 @@ describe("the BundleBee app embed", () => {
     expect(await embed([], { page: "index" })).not.toContain("bundlebee-theme.js");
   });
 
+  test("the script that carries Buy it now through the cart loads with the offers and the gifts, ahead of the others", async () => {
+    const both = await embed([quantity, gift]);
+    expect(both.split("bundlebee-buy.js")).toHaveLength(2);
+    // it has to be first, so it can step in before the other scripts react to the same press
+    expect(both.indexOf("bundlebee-buy.js")).toBeLessThan(both.indexOf("bundlebee-core.js"));
+    expect(await embed([gift], { page: "index" })).toContain("bundlebee-buy.js");
+    expect(await embed([], { page: "index" })).not.toContain("bundlebee-buy.js");
+  });
+
   test("a gift whose product is sold out is left out of the list", async () => {
     const html = await embed([gift], { page: "index", products: { [P(9)]: info(9, false) } });
     expect(html).not.toContain("data-bundlebee-gifts");

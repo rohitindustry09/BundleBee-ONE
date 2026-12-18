@@ -15,8 +15,13 @@ const root = resolve(here, "..");
 
 const BUNDLES = {
   "bundlebee-core.js": {
-    helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeQuantity", "setThemeVariant", "group", "post", "getCart", "announceCartChange", "addToCart"],
+    helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeQuantity", "setThemeVariant", "group", "post", "getCart", "announceCartChange", "addToCart", "packExtras"],
     source: "core",
+  },
+  // "Buy it now" skips the cart: this puts the pack's sizes and the free gift in it first. Loaded ahead of core.
+  "bundlebee-buy.js": {
+    helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeQuantity", "setThemeVariant", "group", "post", "packExtras"],
+    source: "buy",
   },
   "bundlebee-fbt.js": {
     helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeVariant", "formatMoney", "currencyRate", "post", "addToCart", "group"],
