@@ -38,6 +38,14 @@ function reached(gift, subtotal, quantity) {
   return subtotal >= Math.round(gift.value * 100 * currencyRate());
 }
 
+/** A gift limited to chosen products needs one of them in the cart; with no list it is for everything. */
+function hasProduct(cart, gift) {
+  if (!gift.products || !gift.products.length) return true;
+  return cart.items.some(function (item) {
+    return !(item.properties && item.properties[REF]) && gift.products.indexOf(Number(item.product_id)) !== -1;
+  });
+}
+
 /** One pass: add or remove gift lines to match the cart. Returns true when the cart was changed. */
 function syncOnce(cart) {
   var paidSubtotal = 0;
@@ -54,7 +62,7 @@ function syncOnce(cart) {
     var lines = cart.items.filter(function (item) {
       return item.properties && item.properties[REF] === gift.id && String(item.variant_id) === String(gift.variant);
     });
-    var qualifies = paidQuantity > 0 && reached(gift, paidSubtotal, paidQuantity);
+    var qualifies = paidQuantity > 0 && hasProduct(cart, gift) && reached(gift, paidSubtotal, paidQuantity);
     if (qualifies && lines.length === 0) {
       var properties = {};
       properties[REF] = gift.id;
@@ -79,7 +87,14 @@ function drawBar(cart, subtotal, quantity) {
   var done = gifts.node.getAttribute("data-done") || "";
   var next = null;
   var nearest = Infinity;
-  gifts.list.forEach(function (gift) {
+  var shown = gifts.list.filter(function (gift) {
+    return quantity === 0 || hasProduct(cart, gift);
+  });
+  if (!shown.length) {
+    giftBar.hidden = true;
+    return;
+  }
+  shown.forEach(function (gift) {
     if (quantity !== 0 && reached(gift, subtotal, quantity)) return;
     var need = gift.kind === "quantity" ? gift.value - quantity : Math.round(gift.value * 100 * currencyRate()) - subtotal;
     if (need < nearest) {
@@ -90,7 +105,7 @@ function drawBar(cart, subtotal, quantity) {
   var text = giftBar.querySelector(".bundlebee-gift-bar__text");
   var fill = giftBar.querySelector(".bundlebee-gift-bar__fill");
   if (!next) {
-    text.textContent = done.replace("[gift]", gifts.list[0].name);
+    text.textContent = done.replace("[gift]", shown[0].name);
     fill.style.width = "100%";
     giftBar.classList.add("is-done");
     giftBar.hidden = false;
@@ -106,7 +121,6 @@ function drawBar(cart, subtotal, quantity) {
   var have = next.kind === "quantity" ? quantity : subtotal;
   fill.style.width = Math.max(0, Math.min(100, Math.round((have / target) * 100))) + "%";
   giftBar.hidden = false;
-  void cart;
 }
 
 function syncGifts(depth) {

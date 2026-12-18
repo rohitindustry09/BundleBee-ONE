@@ -108,6 +108,12 @@ function reached(gift, subtotal, quantity) {
 if (gift.kind === "quantity") return quantity >= gift.value;
 return subtotal >= Math.round(gift.value * 100 * currencyRate());
 }
+function hasProduct(cart, gift) {
+if (!gift.products || !gift.products.length) return true;
+return cart.items.some(function (item) {
+return !(item.properties && item.properties[REF]) && gift.products.indexOf(Number(item.product_id)) !== -1;
+});
+}
 function syncOnce(cart) {
 var paidSubtotal = 0;
 var paidQuantity = 0;
@@ -122,7 +128,7 @@ gifts.list.forEach(function (gift) {
 var lines = cart.items.filter(function (item) {
 return item.properties && item.properties[REF] === gift.id && String(item.variant_id) === String(gift.variant);
 });
-var qualifies = paidQuantity > 0 && reached(gift, paidSubtotal, paidQuantity);
+var qualifies = paidQuantity > 0 && hasProduct(cart, gift) && reached(gift, paidSubtotal, paidQuantity);
 if (qualifies && lines.length === 0) {
 var properties = {};
 properties[REF] = gift.id;
@@ -145,7 +151,14 @@ var more = gifts.node.getAttribute("data-more") || "";
 var done = gifts.node.getAttribute("data-done") || "";
 var next = null;
 var nearest = Infinity;
-gifts.list.forEach(function (gift) {
+var shown = gifts.list.filter(function (gift) {
+return quantity === 0 || hasProduct(cart, gift);
+});
+if (!shown.length) {
+giftBar.hidden = true;
+return;
+}
+shown.forEach(function (gift) {
 if (quantity !== 0 && reached(gift, subtotal, quantity)) return;
 var need = gift.kind === "quantity" ? gift.value - quantity : Math.round(gift.value * 100 * currencyRate()) - subtotal;
 if (need < nearest) {
@@ -156,7 +169,7 @@ next = gift;
 var text = giftBar.querySelector(".bundlebee-gift-bar__text");
 var fill = giftBar.querySelector(".bundlebee-gift-bar__fill");
 if (!next) {
-text.textContent = done.replace("[gift]", gifts.list[0].name);
+text.textContent = done.replace("[gift]", shown[0].name);
 fill.style.width = "100%";
 giftBar.classList.add("is-done");
 giftBar.hidden = false;
@@ -172,7 +185,6 @@ var target = next.kind === "quantity" ? next.value : Math.round(next.value * 100
 var have = next.kind === "quantity" ? quantity : subtotal;
 fill.style.width = Math.max(0, Math.min(100, Math.round((have / target) * 100))) + "%";
 giftBar.hidden = false;
-void cart;
 }
 function syncGifts(depth) {
 if (!gifts) return;

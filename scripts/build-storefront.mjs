@@ -34,6 +34,10 @@ const BUNDLES = {
     helpers: ["constants", "each", "post", "getCart", "announceCartChange"],
     source: "cart",
   },
+  "bundlebee-theme.js": {
+    helpers: ["constants", "refreshTheme"],
+    source: "theme",
+  },
   "bundlebee-track.js": {
     helpers: ["each"],
     source: "track",
