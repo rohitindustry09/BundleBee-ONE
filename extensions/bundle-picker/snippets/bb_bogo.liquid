@@ -71,7 +71,9 @@
   -%}
   {%- render 'bb_look', offer: offer -%}
   <div class="bundlebee-offer bundlebee-design--{{ offer.appearance.design | default: 'cards' | handleize }} bundlebee-layout--{{ offer.appearance.arrangement | default: 'list' | handleize }} bundlebee-badge--{{ offer.appearance.badge | default: 'inline' | handleize }} bundlebee-tag--{{ offer.appearance.tag | default: 'solid' | handleize }} bundlebee-look-{{ offer.id | handleize }}" data-bundlebee-quantity-offer>
-    <p class="bundlebee-offer__divider"><span>{{ offer.title | escape }}</span></p>
+    {%- unless offer.hideTitle -%}
+      <p class="bundlebee-offer__divider"><span>{{ offer.title | escape }}</span></p>
+    {%- endunless -%}
     {%- if same_product -%}
       {%- liquid
         assign buy_total = unit_cents | times: offer.buyQuantity

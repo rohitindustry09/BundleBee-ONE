@@ -43,10 +43,19 @@
     if product.variants.size > 1
       assign has_variants = true
     endif
+    assign badge_quantity = offer.badgeQuantity | default: 0
+    assign badge_found = false
+    for each_tier in offer.tiers
+      if each_tier.quantity == badge_quantity
+        assign badge_found = true
+      endif
+    endfor
   -%}
   {%- render 'bb_look', offer: offer -%}
   <div class="bundlebee-offer bundlebee-design--{{ offer.appearance.design | default: 'cards' | handleize }} bundlebee-layout--{{ offer.appearance.arrangement | default: 'list' | handleize }} bundlebee-badge--{{ offer.appearance.badge | default: 'inline' | handleize }} bundlebee-tag--{{ offer.appearance.tag | default: 'solid' | handleize }} bundlebee-look-{{ offer.id | handleize }}" data-bundlebee-quantity-offer>
-    <p class="bundlebee-offer__divider"><span>{{ offer.title | escape }}</span></p>
+    {%- unless offer.hideTitle -%}
+      <p class="bundlebee-offer__divider"><span>{{ offer.title | escape }}</span></p>
+    {%- endunless -%}
     {%- if offer.timerMinutes > 0 -%}
       <p
         class="bundlebee-offer__timer"
@@ -71,6 +80,12 @@
       </label>
       {%- for tier in offer.tiers -%}
         {%- liquid
+          assign badged = false
+          if badge_found and tier.quantity == badge_quantity
+            assign badged = true
+          elsif badge_found == false and forloop.last
+            assign badged = true
+          endif
           assign gross_cents = unit_cents | times: tier.quantity
           assign off_cents = 0
           if tier.kind == 'percent'
@@ -90,16 +105,13 @@
           endif
           assign total_cents = gross_cents | minus: off_cents
         -%}
-        <label class="bundlebee-offer__option{% if forloop.last %} bundlebee-offer__option--highlight is-selected{% endif %}">
-          {%- if forloop.last and offer.badge != blank -%}
-            <span class="bundlebee-offer__ribbon">{{ offer.badge | escape }}</span>
-          {%- endif -%}
+        <label class="bundlebee-offer__option{% if badged %} bundlebee-offer__option--highlight is-selected{% endif %}">
           <input
             type="radio"
             class="bundlebee-offer__radio"
             name="bundlebee-qty-{{ uid }}"
             data-bundlebee-quantity="{{ tier.quantity }}"
-            {% if forloop.last %}checked{% endif %}
+            {% if badged %}checked{% endif %}
           >
           <span class="bundlebee-offer__option-main">
             <span class="bundlebee-offer__option-title">
@@ -139,6 +151,9 @@
                   </span>
                 {%- endfor -%}
               </span>
+            {%- endif -%}
+            {%- if badged and offer.badge != blank -%}
+              <span class="bundlebee-offer__badge-line"><span class="bundlebee-offer__ribbon">{{ offer.badge | escape }}</span></span>
             {%- endif -%}
           </span>
           <span class="bundlebee-offer__option-price">

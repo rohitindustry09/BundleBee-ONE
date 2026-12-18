@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   LIMITS,
+  badgedTier,
   bestTier,
   cleanOffer,
   cleanOffers,
@@ -98,6 +99,51 @@ describe("cleanOffer", () => {
 
   test("an id that could break a page is refused", () => {
     expect(cleanOffer(quantity({ id: '"><script>' }))).toBeNull();
+  });
+});
+
+describe("the pack that carries the badge", () => {
+  const tiers = [
+    { quantity: 2, kind: "percent", value: 10 },
+    { quantity: 4, kind: "percent", value: 20 },
+    { quantity: 6, kind: "percent", value: 30 },
+  ];
+
+  test("is kept when it is one of the packs", () => {
+    expect(cleanOffer(quantity({ tiers, badgeQuantity: 4 }))).toMatchObject({ badgeQuantity: 4 });
+  });
+
+  test("goes back to the best pack (0) when no pack has that quantity, or the value is unreadable", () => {
+    expect(cleanOffer(quantity({ tiers, badgeQuantity: 5 }))).toMatchObject({ badgeQuantity: 0 });
+    expect(cleanOffer(quantity({ tiers, badgeQuantity: "soon" }))).toMatchObject({ badgeQuantity: 0 });
+    expect(cleanOffer(quantity({ tiers }))).toMatchObject({ badgeQuantity: 0 });
+  });
+
+  test("a number typed as text still counts", () => {
+    expect(cleanOffer(quantity({ tiers, badgeQuantity: "2" }))).toMatchObject({ badgeQuantity: 2 });
+  });
+
+  test("badgedTier finds the pack, and falls back to the last one for an older offer or a pack that was removed", () => {
+    const clean = cleanTiers(tiers);
+    expect(badgedTier(clean, 4)).toBe(1);
+    expect(badgedTier(clean, 2)).toBe(0);
+    expect(badgedTier(clean, 0)).toBe(2);
+    expect(badgedTier(clean, undefined)).toBe(2);
+    expect(badgedTier(clean, 9)).toBe(2);
+    expect(badgedTier([], 4)).toBe(-1);
+  });
+});
+
+describe("hiding the offer name", () => {
+  test("is kept only when it is turned on, so older offers are unchanged", () => {
+    expect(cleanOffer(quantity({ hideTitle: true }))).toMatchObject({ hideTitle: true });
+    expect(cleanOffer(quantity())).not.toHaveProperty("hideTitle");
+    expect(cleanOffer(quantity({ hideTitle: false }))).not.toHaveProperty("hideTitle");
+    expect(cleanOffer(quantity({ hideTitle: "yes" }))).not.toHaveProperty("hideTitle");
+  });
+
+  test("works for every kind of offer", () => {
+    expect(cleanOffer(bundle({ hideTitle: true }))).toMatchObject({ hideTitle: true });
   });
 });
 

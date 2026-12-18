@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { DiscountKind } from "../lib/offers";
-import { cleanTiers } from "../lib/offers";
+import { badgedTier, cleanTiers } from "../lib/offers";
 
 /** A tier as the form holds it: numbers may still be text. */
 export interface TierInput {
@@ -41,6 +41,7 @@ export function Frame({ device, title, children }: { device: PreviewDevice; titl
     <div
       className="bxp-frame"
       style={{
+        containerType: "inline-size",
         width: "100%",
         maxWidth: device === "mobile" ? 340 : "100%",
         margin: "0 auto",
@@ -161,14 +162,7 @@ export function OptionRow({ title, sub, save, image, badge, chips, priceCents, w
       </span>
       <Avatar src={image} size={36} />
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ fontWeight: 600, display: "block" }}>
-          {title}
-          {badge && (
-            <span style={{ marginLeft: 8, padding: "1px 8px", borderRadius: 6, background: INK, color: "#fff", fontSize: 11 }}>
-              {badge}
-            </span>
-          )}
-        </span>
+        <span style={{ fontWeight: 600, display: "block" }}>{title}</span>
         {sub && <span style={{ display: "block", fontSize: 12, color: "#6d7175" }}>{sub}</span>}
         {save && (
           <span
@@ -209,6 +203,11 @@ export function OptionRow({ title, sub, save, image, badge, chips, priceCents, w
             ))}
           </span>
         )}
+        {badge && (
+          <span className="bxp-badge" style={{ display: "block", marginTop: 6 }}>
+            <span style={{ display: "inline-block", padding: "1px 8px", borderRadius: 6, background: INK, color: "#fff", fontSize: 11 }}>{badge}</span>
+          </span>
+        )}
       </span>
       <span style={{ flex: "none", textAlign: "right", fontWeight: 600 }}>
         {money(priceCents)}
@@ -235,12 +234,15 @@ export function QuantityOfferPreview({
   tiers,
   compact = false,
   badge = "",
+  badgeQuantity,
   title = "",
   device,
 }: {
   tiers: TierInput[];
   compact?: boolean;
   badge?: string;
+  /** The pack (its quantity) that carries the badge; the best, last pack when unset or not one of the packs. */
+  badgeQuantity?: number;
   /** The offer's name, shown as the heading when the preview is framed as a storefront card. */
   title?: string;
   /** Set to show the preview inside a storefront-style card, at desktop or mobile width. */
@@ -248,6 +250,7 @@ export function QuantityOfferPreview({
 }) {
   const [unitCents, setUnitCents] = useState(2000);
   const clean = cleanTiers(tiers.map((tier) => ({ quantity: tier.quantity, kind: tier.kind, value: tier.value })));
+  const badged = badgedTier(clean, badgeQuantity);
 
   const body = (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -271,8 +274,8 @@ export function QuantityOfferPreview({
                 save={save}
                 priceCents={total}
                 wasCents={wasCents}
-                selected={index === clean.length - 1}
-                badge={index === clean.length - 1 ? badge : undefined}
+                selected={index === badged}
+                badge={index === badged ? badge : undefined}
               />
             );
           })}

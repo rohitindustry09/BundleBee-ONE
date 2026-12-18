@@ -68,7 +68,9 @@
     data-money-format="{{ shop.money_format | escape }}"
    
   >
-    <p class="bundlebee-offer__divider"><span>{{ heading | escape }}</span></p>
+    {%- unless offer.hideTitle -%}
+      <p class="bundlebee-offer__divider"><span>{{ heading | escape }}</span></p>
+    {%- endunless -%}
     <ul class="bundlebee-fbt__items">
       <li class="bundlebee-fbt__item is-main" data-bundlebee-fbt-item data-main>
         <label class="bundlebee-fbt__check">

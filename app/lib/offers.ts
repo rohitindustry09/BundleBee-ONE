@@ -69,6 +69,8 @@ interface OfferBase {
   combine: Combine;
   /** How this offer looks in the store: its design and, optionally, its own colours and corners. */
   appearance?: Appearance;
+  /** Set when the merchant hides the offer's name on the product page. Left out when the name shows. */
+  hideTitle?: true;
 }
 
 export const DESIGNS = ["cards", "soft", "minimal"] as const;
@@ -123,8 +125,10 @@ export interface QuantityOffer extends OfferBase {
   /** Collections (gid://shopify/Collection/...): every product in them is covered too, today and as the collection changes. */
   collectionIds: string[];
   tiers: Tier[];
-  /** A short label on the best tier on the product page, such as "Most popular". Empty for none. */
+  /** A short label on one pack on the product page, such as "Most popular". Empty for none. */
   badge: string;
+  /** The pack (its quantity) that carries the badge. 0 means the best, last pack. */
+  badgeQuantity: number;
   /** Minutes on the product page's "offer expires" countdown. 0 for none. Display only. */
   timerMinutes: number;
 }
@@ -414,6 +418,13 @@ export function cleanTiers(value: unknown): Tier[] {
   return [...byQuantity.values()].sort((a, b) => a.quantity - b.quantity).slice(0, LIMITS.tiers);
 }
 
+/** The index of the pack that carries the badge: the one the merchant chose, else the last (best) one. -1 with no packs. */
+export function badgedTier(tiers: readonly { quantity: number }[], badgeQuantity: number | undefined): number {
+  if (tiers.length === 0) return -1;
+  const chosen = tiers.findIndex((tier) => tier.quantity === badgeQuantity);
+  return chosen >= 0 ? chosen : tiers.length - 1;
+}
+
 function cleanItems(value: unknown): BundleItem[] {
   if (!Array.isArray(value)) return [];
   const byProduct = new Map<string, number>();
@@ -495,6 +506,7 @@ export function cleanOffer(input: unknown): Offer | null {
     combine: cleanCombine(input.combine),
     appearance: cleanAppearance(input.appearance),
     icon: cleanIcon(input.icon),
+    ...(input.hideTitle === true ? { hideTitle: true as const } : {}),
   };
 
   switch (type) {
@@ -510,6 +522,7 @@ export function cleanOffer(input: unknown): Offer | null {
         collectionIds,
         tiers,
         badge: text(input.badge, LIMITS.badge),
+        badgeQuantity: tiers.some((tier) => tier.quantity === whole(input.badgeQuantity, 2, LIMITS.maxQuantity)) ? (whole(input.badgeQuantity, 2, LIMITS.maxQuantity) as number) : 0,
         timerMinutes: whole(input.timerMinutes, 0, LIMITS.timerMinutes) ?? 0,
       };
     }
