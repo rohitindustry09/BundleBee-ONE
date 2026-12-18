@@ -125,6 +125,8 @@ function addExtras() {
   tagThemeForm(gid);
   // The theme's own add starts just after the press. Shopify's cart can lose an item when two adds reach it at the same
   // moment, so if the theme is adding, wait for that to finish (for eight seconds at most) before sending the rest.
+  // Until they are in, the cart script is told the pack is still being added, so it does not take it apart.
+  window.__bbPending = (window.__bbPending || 0) + 1;
   window.setTimeout(function () {
     sendExtras(extras, 0);
   }, 50);
@@ -149,6 +151,9 @@ function sendExtras(items, waited) {
     .then(announceCartChange)
     .catch(function () {
       /* The theme's own add already happened; there is no button here to show an error on. */
+    })
+    .then(function () {
+      window.__bbPending = Math.max(0, (window.__bbPending || 1) - 1);
     });
 }
 

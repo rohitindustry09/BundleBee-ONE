@@ -101,6 +101,34 @@ describe("the other sizes of a pack are added after the theme's own add", () => 
     expect(log).toEqual(["theme-sent", "theme-done", "extras-sent"]);
   });
 
+  test("the cart script is told a pack is still being added, from the press until its other sizes are in", async () => {
+    page();
+    const { finishTheme } = load();
+    const pending = () => (window as unknown as Record<string, number>).__bbPending ?? 0;
+    form().addEventListener("submit", (event) => {
+      event.preventDefault();
+      void window.fetch("/cart/add", { method: "POST" });
+    });
+    expect(pending()).toBe(0);
+    button().click();
+    expect(pending()).toBe(1);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(pending()).toBe(1);
+    finishTheme();
+    await vi.advanceTimersByTimeAsync(400);
+    expect(pending()).toBe(0);
+  });
+
+  test("a press with nothing to add besides the theme's own item marks nothing as pending", async () => {
+    document.body.innerHTML =
+      '<form action="/cart/add" method="post"><input name="id" value="11"><input name="quantity" value="1"><button type="submit">Add to cart</button></form>';
+    load();
+    form().addEventListener("submit", (event) => event.preventDefault());
+    button().click();
+    await vi.advanceTimersByTimeAsync(500);
+    expect((window as unknown as Record<string, number>).__bbPending ?? 0).toBe(0);
+  });
+
   test("a theme whose add never finishes does not hold the other sizes back for ever", async () => {
     page();
     const { log } = load(true);

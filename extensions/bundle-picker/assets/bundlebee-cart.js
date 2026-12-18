@@ -232,8 +232,15 @@ decorate(fresh);
 }
 });
 }
+var waits = 0;
 function refresh() {
 if (busy) return;
+if ((window.__bbPending > 0 || window.__bbBusy > 0) && waits < 40) {
+waits += 1;
+later();
+return;
+}
+waits = 0;
 busy = true;
 getCart()
 .then(function (cart) {

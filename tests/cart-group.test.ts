@@ -119,6 +119,58 @@ describe("cart lines added together", () => {
   });
 });
 
+describe("a pack that is still being added", () => {
+  const pending = (count: number) => ((window as unknown as Record<string, unknown>).__bbPending = count);
+  const busyAdds = (count: number) => ((window as unknown as Record<string, unknown>).__bbBusy = count);
+
+  afterEach(() => {
+    pending(0);
+    busyAdds(0);
+  });
+
+  test("is not taken apart while its other sizes are still on their way", async () => {
+    pending(1);
+    cart = { items: [line("a", "ring", "x1-2"), line("c", "chain")], item_count: 2 };
+    run();
+    await flush();
+    expect(updates).toEqual([]);
+    cart = { items: [line("a", "ring", "x1-2"), line("b", "pendant", "x1-2"), line("c", "chain")], item_count: 3 };
+    pending(0);
+    await window.fetch("/cart/add.js", { method: "POST", body: "{}" });
+    await flush();
+    expect(updates).toEqual([]);
+    expect(cart.items.map((item) => item.key)).toEqual(["a", "b", "c"]);
+  });
+
+  test("is not taken apart while the theme's own add is still on its way", async () => {
+    busyAdds(1);
+    cart = { items: [line("a", "ring", "x1-2")], item_count: 1 };
+    run();
+    await flush();
+    expect(updates).toEqual([]);
+  });
+
+  test("a pack whose other sizes never arrived is removed once nothing more is on its way", async () => {
+    pending(1);
+    cart = { items: [line("a", "ring", "x1-2"), line("c", "chain")], item_count: 2 };
+    run();
+    await flush();
+    expect(updates).toEqual([]);
+    pending(0);
+    await window.fetch("/cart/add.js", { method: "POST", body: "{}" });
+    await flush();
+    expect(updates).toEqual([{ a: 0 }]);
+  });
+
+  test("is not held for ever when an add never reports back", async () => {
+    pending(1);
+    cart = { items: [line("a", "ring", "x1-2")], item_count: 1 };
+    run();
+    await vi.advanceTimersByTimeAsync(15000);
+    expect(updates).toEqual([{ a: 0 }]);
+  });
+});
+
 describe("cart lines in other themes' markup", () => {
   const row = (handle: string, line: number) =>
     `<div class="cart-row" data-test-row="${handle}"><a class="media" href="/products/${handle}?variant=${line}0"><img alt=""></a>` +
