@@ -9,44 +9,6 @@ function applyDefaultQuantities() {
   });
 }
 
-// "Offer expires in 14:59". Display only; it hides itself at zero.
-function startTimers() {
-  each(document.querySelectorAll("[data-bundlebee-timer]"), function (node) {
-    var minutes = Number(node.getAttribute("data-bundlebee-timer")) || 0;
-    if (minutes <= 0) return;
-    var key = "bundlebee-timer-end";
-    var end = 0;
-    try {
-      end = Number(window.sessionStorage.getItem(key)) || 0;
-      if (!end) {
-        end = Date.now() + minutes * 60000;
-        window.sessionStorage.setItem(key, String(end));
-      }
-    } catch (error) {
-      end = Date.now() + minutes * 60000;
-    }
-    var label = node.getAttribute("data-label") || "";
-    var pad = function (n) {
-      return (n < 10 ? "0" : "") + n;
-    };
-    var timer = 0;
-    var tick = function () {
-      var left = Math.max(0, Math.round((end - Date.now()) / 1000));
-      if (left === 0) {
-        node.hidden = true;
-        window.clearInterval(timer);
-        return;
-      }
-      var hours = Math.floor(left / 3600);
-      var mins = Math.floor((left % 3600) / 60);
-      node.textContent = label + " " + (hours ? hours + ":" + pad(mins) : pad(mins)) + ":" + pad(left % 60);
-      node.hidden = false;
-    };
-    timer = window.setInterval(tick, 1000);
-    tick();
-  });
-}
-
 // Keep the highlighted border on the checked row, send its quantity to the theme, and keep an
 // extras checkbox's highlight in step.
 document.addEventListener("change", function (event) {
@@ -161,19 +123,33 @@ function addExtras() {
     withGroup(item, gid);
   });
   tagThemeForm(gid);
+  // The theme's own add starts just after the press. Shopify's cart can lose an item when two adds reach it at the same
+  // moment, so if the theme is adding, wait for that to finish (for eight seconds at most) before sending the rest.
+  window.setTimeout(function () {
+    sendExtras(extras, 0);
+  }, 50);
+  return true;
+}
+
+function sendExtras(items, waited) {
+  if (window.__bbBusy > 0 && waited < 8000) {
+    window.setTimeout(function () {
+      sendExtras(items, waited + 100);
+    }, 100);
+    return;
+  }
   // keepalive lets this finish even if the theme's own submit navigates away.
   var send = nativeFetch || window.fetch;
   send("/cart/add.js", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ items: extras }),
+    body: JSON.stringify({ items: items }),
     keepalive: true,
   })
     .then(announceCartChange)
     .catch(function () {
       /* The theme's own add already happened; there is no button here to show an error on. */
     });
-  return true;
 }
 
 // Whenever the theme's own add-to-cart form is submitted, finish what the cards need. Nothing is
@@ -194,7 +170,6 @@ document.addEventListener(
 
 function start() {
   applyDefaultQuantities();
-  startTimers();
   // A theme that redraws the product section when a variant changes brings fresh rows: set their quantity too.
   if (window.MutationObserver) {
     new MutationObserver(function () {

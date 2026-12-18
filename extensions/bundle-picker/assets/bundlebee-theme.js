@@ -52,11 +52,14 @@ since = 0;
 refreshTheme();
 }, 350);
 }
+window.__bbBusy = 0;
 function cartRequestStarted() {
 busy += 1;
+window.__bbBusy = busy;
 }
 function cartRequestEnded() {
 busy = Math.max(0, busy - 1);
+window.__bbBusy = busy;
 settle();
 }
 if (window.fetch) {

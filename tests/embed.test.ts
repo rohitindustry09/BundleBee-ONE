@@ -123,6 +123,12 @@ describe("the BundleBee app embed", () => {
     expect(await embed([], { page: "index" })).not.toContain("bundlebee-buy.js");
   });
 
+  test("the countdown script loads once with the offers, and not on a page with none", async () => {
+    const both = await embed([quantity, gift]);
+    expect(both.split("bundlebee-timers.js")).toHaveLength(2);
+    expect(await embed([], { page: "index" })).not.toContain("bundlebee-timers.js");
+  });
+
   test("a gift whose product is sold out is left out of the list", async () => {
     const html = await embed([gift], { page: "index", products: { [P(9)]: info(9, false) } });
     expect(html).not.toContain("data-bundlebee-gifts");
