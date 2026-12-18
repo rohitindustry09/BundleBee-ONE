@@ -26,11 +26,11 @@ const BUNDLES = {
     source: "buy",
   },
   "bundlebee-fbt.js": {
-    helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeVariant", "formatMoney", "currencyRate", "post", "addToCart", "group"],
+    helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeVariant", "formatMoney", "currencyRate", "post", "addToCart", "group", "holdPending"],
     source: "fbt",
   },
   "bundlebee-mix.js": {
-    helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeQuantity", "setThemeVariant", "post", "getCart", "announceCartChange", "addToCart", "group"],
+    helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeQuantity", "setThemeVariant", "post", "getCart", "announceCartChange", "addToCart", "group", "holdPending"],
     source: "mix",
   },
   "bundlebee-dropdown.js": {

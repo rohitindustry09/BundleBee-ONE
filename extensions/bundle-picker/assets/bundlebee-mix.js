@@ -112,6 +112,15 @@ input.value = gid;
 field.form.appendChild(input);
 window.setTimeout(function () { input.remove(); }, 1500);
 }
+function holdPending() {
+window.__bbPending = (window.__bbPending || 0) + 1;
+var done = false;
+return function () {
+if (done) return;
+done = true;
+window.__bbPending = Math.max(0, (window.__bbPending || 1) - 1);
+};
+}
 var MAX_EACH = 20;
 function countOf(row) {
 return Number(row.getAttribute("data-count")) || 0;
@@ -225,6 +234,7 @@ withGroup(item, gid);
 });
 if (mine) tagThemeForm(gid);
 mixStatus(root, "", false);
+var release = holdPending();
 addToCart(others)
 .then(function () {
 if (mine) {
@@ -238,15 +248,19 @@ clearMix(root);
 window.setTimeout(function () {
 readCart(root);
 }, 900);
+window.setTimeout(release, 1500);
 return null;
 }
-return announceCartChange().then(function () {
+return announceCartChange()
+.then(function () {
 mixStatus(root, root.getAttribute("data-added") || "", false);
 clearMix(root);
 return readCart(root);
-});
+})
+.then(release);
 })
 .catch(function () {
+release();
 mixStatus(root, root.getAttribute("data-failed") || "", true);
 });
 }

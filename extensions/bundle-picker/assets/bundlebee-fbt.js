@@ -92,6 +92,15 @@ input.value = gid;
 field.form.appendChild(input);
 window.setTimeout(function () { input.remove(); }, 1500);
 }
+function holdPending() {
+window.__bbPending = (window.__bbPending || 0) + 1;
+var done = false;
+return function () {
+if (done) return;
+done = true;
+window.__bbPending = Math.max(0, (window.__bbPending || 1) - 1);
+};
+}
 function priceOf(control) {
 if (!control) return 0;
 if (control.tagName === "SELECT") {
@@ -199,6 +208,7 @@ withGroup(item, gid);
 });
 tagThemeForm(gid);
 fbtStatus(root, "", false);
+var release = holdPending();
 addToCart(others)
 .then(function () {
 passing = true;
@@ -207,8 +217,10 @@ resume();
 } finally {
 passing = false;
 }
+window.setTimeout(release, 1500);
 })
 .catch(function () {
+release();
 fbtStatus(root, root.getAttribute("data-failed") || "", true);
 });
 }
