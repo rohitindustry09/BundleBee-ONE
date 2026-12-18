@@ -141,9 +141,19 @@ function quantitySteps(api: FormApi): WizardStep[] {
             <s-text color="subdued">Optional. The defaults work well.</s-text>
           </s-stack>
           <s-grid gridTemplateColumns="1fr 1fr" gap="base">
-            <s-text-field label="Badge on the best tier" details="For example: Most popular. Leave empty for none." value={asText(api.input.badge)} maxLength={LIMITS.badge} onInput={(event) => api.set({ badge: event.currentTarget.value })} />
+            <s-text-field label="Badge text" details="For example: Most popular. Leave empty for none." value={asText(api.input.badge)} maxLength={LIMITS.badge} onInput={(event) => api.set({ badge: event.currentTarget.value })} />
             <s-number-field label="Countdown (minutes)" details="0 for none. Display only: the discount does not actually end." min={0} max={LIMITS.timerMinutes} step={1} value={asText(api.input.timerMinutes)} onInput={(event) => api.set({ timerMinutes: event.currentTarget.value })} />
           </s-grid>
+          {asText(api.input.badge) !== "" && (
+            <s-select label="Pack with the badge" details="The badge sits under that pack's name, and that pack is the one chosen when the page opens." value={String(Number(api.input.badgeQuantity) || 0)} onChange={(event) => api.set({ badgeQuantity: Number(event.currentTarget.value) })}>
+              <s-option value="0">The best pack (the last one)</s-option>
+              {tiers.map((tier, index) => (
+                <s-option key={index} value={String(Number(tier.quantity) || 0)}>
+                  {asText(tier.label) || `${Number(tier.quantity) || 0} pack`}
+                </s-option>
+              ))}
+            </s-select>
+          )}
           <OnSwitch api={api} block="Shown on the product page automatically once BundleBee is turned on in your theme (see Help)." />
           <s-divider />
           <ConditionsStep api={api} />

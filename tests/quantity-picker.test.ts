@@ -78,6 +78,58 @@ describe("the quantity offer block", () => {
     expect(html).toContain("Most popular");
   });
 
+  describe("the badge pack", () => {
+    const threeTiers = [
+      { quantity: 2, kind: "percent", value: 10 },
+      { quantity: 3, kind: "percent", value: 20 },
+      { quantity: 4, kind: "percent", value: 30 },
+    ];
+    const rowOf = (html: string, quantity: number) => html.split('<label class="bundlebee-offer__option').find((part) => part.includes(`data-bundlebee-quantity="${quantity}"`)) ?? "";
+
+    test("goes on the pack the merchant chose, and that pack is the one chosen when the page opens", async () => {
+      const html = await render(singleVariantProduct, { offers: [quantityOffer({ tiers: threeTiers, badgeQuantity: 3 })] });
+      expect(rowOf(html, 3)).toContain("bundlebee-offer__ribbon");
+      expect(rowOf(html, 3)).toMatch(/data-bundlebee-quantity="3"\s+checked/);
+      expect(rowOf(html, 3)).toContain("bundlebee-offer__option--highlight");
+      for (const other of [1, 2, 4]) {
+        expect(rowOf(html, other)).not.toContain("bundlebee-offer__ribbon");
+        expect(rowOf(html, other)).not.toContain("checked");
+      }
+      expect(html.match(/bundlebee-offer__ribbon"/g)).toHaveLength(1);
+    });
+
+    test("stays on the last pack for an offer saved before the choice existed", async () => {
+      const html = await render(singleVariantProduct, { offers: [quantityOffer({ tiers: threeTiers })] });
+      expect(rowOf(html, 4)).toContain("bundlebee-offer__ribbon");
+      expect(rowOf(html, 4)).toMatch(/data-bundlebee-quantity="4"\s+checked/);
+    });
+
+    test("falls back to the last pack when the chosen pack no longer exists", async () => {
+      const html = await render(singleVariantProduct, { offers: [quantityOffer({ tiers: threeTiers, badgeQuantity: 9 })] });
+      expect(rowOf(html, 4)).toContain("bundlebee-offer__ribbon");
+    });
+
+    test("sits on a line of its own at the bottom of the pack's text, after the title, the save tag and the size pickers", async () => {
+      const html = await render(multiVariantProduct, { offers: [quantityOffer({ tiers: threeTiers, badgeQuantity: 2 })] });
+      const row = rowOf(html, 2);
+      const at = (needle: string) => row.indexOf(needle);
+      expect(at("bundlebee-offer__badge-line")).toBeGreaterThan(at("bundlebee-offer__option-title"));
+      expect(at("bundlebee-offer__badge-line")).toBeGreaterThan(at("bundlebee-offer__pill"));
+      expect(at("bundlebee-offer__badge-line")).toBeGreaterThan(at("data-bundlebee-units"));
+      // inside the pack's text, so it is never laid out beside the title and never floats over the border
+      expect(at("bundlebee-offer__badge-line")).toBeLessThan(at("bundlebee-offer__option-price"));
+      expect(row.slice(0, at("bundlebee-offer__option-main"))).not.toContain("bundlebee-offer__ribbon");
+    });
+  });
+
+  test("the offer name can be hidden from the product page, and stays for screen readers", async () => {
+    const shown = await render(singleVariantProduct, { offers: [quantityOffer()] });
+    expect(shown).toContain("bundlebee-offer__divider");
+    const hidden = await render(singleVariantProduct, { offers: [quantityOffer({ hideTitle: true })] });
+    expect(hidden).not.toContain("bundlebee-offer__divider");
+    expect(hidden).toContain('aria-label="Buy more, save more"');
+  });
+
   test("no badge element when the merchant left it empty", async () => {
     const html = await render(singleVariantProduct, { offers: [quantityOffer({ badge: "" })] });
     expect(html).not.toContain("bundlebee-offer__ribbon");

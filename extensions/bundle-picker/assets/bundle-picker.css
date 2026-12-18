@@ -252,11 +252,15 @@
   text-decoration: line-through;
 }
 
-/* The floating tag on the best row, like "Most popular". */
+/* The tag on the chosen pack, like "Most popular": always on a line of its own at the bottom of the pack's text,
+   never beside the title, so it needs no room of its own and wraps nowhere. */
+.bundlebee-offer__badge-line {
+  flex-basis: 100%;
+  margin-top: 4px;
+}
+
 .bundlebee-offer__ribbon {
-  position: absolute;
-  top: -11px;
-  right: 16px;
+  display: inline-block;
   padding: 3px 10px;
   border-radius: 999px;
   background: var(--bb-ink);
@@ -1479,3 +1483,31 @@ a.bundlebee-fbt__title:hover {
 .bundlebee-swatch:focus-visible{outline:2px solid var(--bb-primary);outline-offset:2px}
 .bundlebee-swatch.is-dot{width:28px;min-width:28px;height:28px;min-height:28px;padding:0;border-radius:50%;font-size:0;border-color:rgba(0,0,0,.25)}
 .bundlebee-swatch.is-dot[aria-pressed="true"]{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--bb-primary)}
+
+/* ---- every arrangement adapts to the room it is given, with no setting to change ---- */
+.bundlebee-offer {
+  container-type: inline-size;
+}
+
+.bundlebee-layout--grid .bundlebee-offer__choices {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+}
+
+/* Side by side only while each option has room: in a narrow column the options stack, one under another. */
+@container (max-width: 339px) {
+  .bundlebee-layout--grid .bundlebee-offer__choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bundlebee-layout--grid .bundlebee-offer__option {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+  }
+
+  .bundlebee-layout--grid .bundlebee-offer__option-price {
+    margin-top: 0;
+    text-align: right;
+  }
+}

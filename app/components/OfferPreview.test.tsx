@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { BundleOfferPreview, QuantityOfferPreview } from "./OfferPreview";
 
@@ -67,5 +68,52 @@ describe("BundleOfferPreview", () => {
   test("asks to finish setting up the bundle before showing a preview", () => {
     render(<BundleOfferPreview title="" main={null} partners={[]} kind="percent" value="10" />);
     expect(screen.getByText(/Choose the main product/)).toBeInTheDocument();
+  });
+});
+
+describe("the preview's badge", () => {
+  const tiers = [
+    { quantity: 2, kind: "percent", value: 10 },
+    { quantity: 3, kind: "percent", value: 20 },
+    { quantity: 4, kind: "percent", value: 30 },
+  ] as never;
+
+  /** The preview's rows, one string each, the "1 pack" row first. */
+  function rows(props: { badge?: string; badgeQuantity?: number }): string[] {
+    const html = renderToStaticMarkup(<QuantityOfferPreview tiers={tiers} compact badge={props.badge ?? "Most popular"} badgeQuantity={props.badgeQuantity} />);
+    return html.split('class="bxp-row"').slice(1);
+  }
+  const row = (all: string[], quantity: number) => all.find((html) => html.includes(`${quantity} pack`))!;
+
+  test("goes on the pack the merchant chose, and that pack is the highlighted one", () => {
+    const all = rows({ badgeQuantity: 3 });
+    expect(row(all, 3)).toContain("Most popular");
+    expect(row(all, 3)).toContain('data-selected="true"');
+    for (const other of [1, 2, 4]) {
+      expect(row(all, other)).not.toContain("Most popular");
+      expect(row(all, other)).toContain('data-selected="false"');
+    }
+  });
+
+  test("stays on the last pack when none is chosen, or the chosen one is not a pack", () => {
+    for (const badgeQuantity of [undefined, 0, 9]) {
+      const all = rows({ badgeQuantity });
+      expect(row(all, 4), String(badgeQuantity)).toContain("Most popular");
+      expect(row(all, 3), String(badgeQuantity)).not.toContain("Most popular");
+    }
+  });
+
+  test("sits on a line of its own under the pack's name, never beside it", () => {
+    const html = row(rows({ badgeQuantity: 2 }), 2);
+    const title = html.indexOf("2 pack");
+    const badgeLine = html.indexOf('class="bxp-badge"');
+    expect(badgeLine).toBeGreaterThan(title);
+    // the name's own element closes before the badge starts, and the badge's line is a block
+    expect(html.slice(title, badgeLine)).toContain("</span>");
+    expect(html.slice(badgeLine, badgeLine + 80)).toContain("display:block");
+  });
+
+  test("is left out when there is no badge text", () => {
+    expect(rows({ badge: "" }).join("")).not.toContain("bxp-badge");
   });
 });

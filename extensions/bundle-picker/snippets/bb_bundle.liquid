@@ -81,7 +81,9 @@
   -%}
   {%- render 'bb_look', offer: bundle -%}
   <div class="bundlebee-offer bundlebee-design--{{ bundle.appearance.design | default: 'cards' | handleize }} bundlebee-layout--{{ bundle.appearance.arrangement | default: 'list' | handleize }} bundlebee-badge--{{ bundle.appearance.badge | default: 'inline' | handleize }} bundlebee-tag--{{ bundle.appearance.tag | default: 'solid' | handleize }} bundlebee-look-{{ bundle.id | handleize }}">
-    <p class="bundlebee-offer__title">{{ offer_title | escape }}</p>
+    {%- unless bundle.hideTitle -%}
+      <p class="bundlebee-offer__title">{{ offer_title | escape }}</p>
+    {%- endunless -%}
     <div class="bundlebee-offer__choices" role="radiogroup" aria-label="{{ offer_title | escape }}">
       <label class="bundlebee-offer__option">
         <input type="radio" class="bundlebee-offer__radio" name="bundlebee-choice-{{ uid }}">

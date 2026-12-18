@@ -41,7 +41,9 @@
     data-failed="{{ 'bundlebee.add_failed' | t | escape }}"
    
   >
-    <p class="bundlebee-offer__divider"><span>{{ offer.title | escape }}</span></p>
+    {%- unless offer.hideTitle -%}
+      <p class="bundlebee-offer__divider"><span>{{ offer.title | escape }}</span></p>
+    {%- endunless -%}
     <div class="bundlebee-mix__card" data-bundlebee-mix-card>
       <div class="bundlebee-mix__card-top">
         <span class="bundlebee-mix__card-text">

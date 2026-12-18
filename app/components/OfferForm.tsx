@@ -49,7 +49,7 @@ export function renderPreview(
   device: PreviewDevice,
 ) {
   return (
-    <PreviewScope look={cleanAppearance(api.input.appearance)}>
+    <PreviewScope look={cleanAppearance(api.input.appearance)} hideTitle={api.input.hideTitle === true}>
       {renderPreviewBody(type, api, device)}
     </PreviewScope>
   );
@@ -57,9 +57,12 @@ export function renderPreview(
 
 function PreviewScope({
   look,
+  hideTitle = false,
   children,
 }: {
   look: ReturnType<typeof cleanAppearance>;
+  /** The merchant hides the offer's name on the product page, so the preview does not show it either. */
+  hideTitle?: boolean;
   children: React.ReactNode;
 }) {
   const style: Record<string, string> = {};
@@ -73,6 +76,7 @@ function PreviewScope({
       data-layout={look.arrangement}
       data-badge={look.badge}
       data-tag={look.tag}
+      data-hide-title={hideTitle ? "true" : "false"}
       style={style}
     >
       {children}
@@ -95,6 +99,7 @@ function renderPreviewBody(
         <QuantityOfferPreview
           tiers={(Array.isArray(input.tiers) ? input.tiers : []) as never}
           badge={asText(input.badge)}
+          badgeQuantity={Number(input.badgeQuantity) || 0}
           title={asText(input.title)}
           device={device}
         />

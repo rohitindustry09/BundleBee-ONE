@@ -298,6 +298,10 @@ export function OnSwitch({ api, block }: { api: FormApi; block: string }) {
         Offer is on
       </SCheckbox>
       <s-text color="subdued">{block}</s-text>
+      <SCheckbox checked={api.input.hideTitle !== true} onChange={(next) => api.set({ hideTitle: !next })}>
+        Show the offer name on the product page
+      </SCheckbox>
+      <s-text color="subdued">Untick to hide the name, such as &quot;Buy more, save more&quot;, above the options. It stays in your list here.</s-text>
     </s-stack>
   );
 }

@@ -918,12 +918,29 @@ body {
 
 [data-layout="grid"] .bxp-list {
   display: grid !important;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
 }
 
 [data-layout="grid"] .bxp-list .bxp-row {
   flex-direction: column !important;
   align-items: flex-start !important;
+}
+
+/* The preview, like the storefront, adapts to the room it has: in a narrow card the options stack, one under another. */
+@container (max-width: 339px) {
+  [data-layout="grid"] .bxp-list {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  [data-layout="grid"] .bxp-list .bxp-row {
+    flex-direction: row !important;
+    align-items: center !important;
+  }
+}
+
+/* A hidden offer name is hidden in the preview too. */
+[data-hide-title="true"] .bxp-title {
+  display: none;
 }
 
 [data-badge="corner"] .bxp-save { position: absolute; top: 8px; right: 10px; margin: 0 !important; }
