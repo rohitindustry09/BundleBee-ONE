@@ -5,15 +5,17 @@
 <span class="bundlebee-offer__units" data-bundlebee-units>
   {%- for unit in (1..count) -%}
     <span class="bundlebee-offer__unit" data-swatch-unit>
-      <span class="bundlebee-offer__unit-number">#{{ unit }}</span>
+      <span class="bundlebee-offer__unit-number" aria-hidden="true">{{ unit }}</span>
       <span class="bundlebee-swatches">
         {%- for option in product.options_with_values -%}
           {%- assign option_name = option.name | downcase -%}
           <span class="bundlebee-swatch-group{% if option_name contains 'colo' %} is-colour{% endif %}" data-bb-group role="group" aria-label="{{ option.name | escape }}">
             <span class="bundlebee-swatch-label">{{ option.name | escape }}</span>
-            {%- for value in option.values -%}
-              <button type="button" class="bundlebee-swatch" data-bb-value="{{ value | escape }}" aria-pressed="false">{{ value | escape }}</button>
-            {%- endfor -%}
+            <span class="bundlebee-swatch-values">
+              {%- for value in option.values -%}
+                <button type="button" class="bundlebee-swatch" data-bb-value="{{ value | escape }}" aria-pressed="false">{{ value | escape }}</button>
+              {%- endfor -%}
+            </span>
           </span>
         {%- endfor -%}
       </span>
