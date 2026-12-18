@@ -63,6 +63,7 @@
       --bb-radius: {{ block.settings.radius }}px;
     }
   </style>
+  <script src="{{ 'bundlebee-theme.js' | asset_url }}" defer></script>
 {%- endif -%}
 
 {%- if has_offers -%}
@@ -104,6 +105,10 @@
         {%- if candidate.type == 'gift' and candidate.enabled != false -%}
           {%- assign info = products[candidate.giftProductId] -%}
           {%- assign live = all_products[info.handle] -%}
+          {%- assign gift_products = '' -%}
+          {%- if candidate.showOn.kind == 'products' and candidate.showOn.productIds.size > 0 -%}
+            {%- capture gift_products -%}, "products": [{%- for product_gid in candidate.showOn.productIds -%}{{ product_gid | split: '/' | last }}{%- unless forloop.last -%},{%- endunless -%}{%- endfor -%}]{%- endcapture -%}
+          {%- endif -%}
           {%- if info.variantId != blank and live.available or info.variantId != blank and info.available -%}
             {%- unless first_gift -%},{%- endunless -%}
             {%- assign first_gift = false -%}
@@ -114,7 +119,7 @@
               "quantity": {{ candidate.quantity }},
               "kind": {{ candidate.trigger.kind | json }},
               "value": {{ candidate.trigger.value }},
-              "name": {{ info.title | json }}
+              "name": {{ info.title | json }}{{ gift_products }}
             }
             {%- for tier in candidate.tiers -%}
               {%- assign tier_info = products[tier.giftProductId] -%}
@@ -127,7 +132,7 @@
                   "quantity": {{ tier.quantity }},
                   "kind": {{ tier.trigger.kind | json }},
                   "value": {{ tier.trigger.value }},
-                  "name": {{ tier_info.title | json }}
+                  "name": {{ tier_info.title | json }}{{ gift_products }}
                 }
               {%- endif -%}
             {%- endfor -%}

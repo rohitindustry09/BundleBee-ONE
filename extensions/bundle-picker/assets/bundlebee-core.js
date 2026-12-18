@@ -112,6 +112,7 @@ return null;
 function addToCart(items) {
 return post("/cart/add.js", { items: items });
 }
+var QO = "[data-bundlebee-quantity-offer]";
 function checkedRow(card) {
 var radio = card.querySelector("[data-bundlebee-quantity]:checked");
 return radio ? radio.closest(".bundlebee-offer__option") : null;
@@ -131,7 +132,7 @@ if (select.value) ids.push(select.value);
 return ids;
 }
 function applyDefaultQuantities() {
-each(document.querySelectorAll("[data-bundlebee-quantity-offer]"), function (card) {
+each(document.querySelectorAll(QO), function (card) {
 var quantity = checkedQuantity(card);
 if (quantity) setThemeQuantity(quantity);
 });
@@ -146,11 +147,8 @@ return [];
 var counts = {};
 var order = [];
 variants.forEach(function (id) {
-if (!counts[id]) {
-counts[id] = 0;
-order.push(id);
-}
-counts[id] += 1;
+if (!counts[id]) order.push(id);
+counts[id] = (counts[id] || 0) + 1;
 });
 setThemeVariant(order[0]);
 setThemeQuantity(counts[order[0]]);
@@ -230,7 +228,7 @@ var button = event.target.closest && event.target.closest('button, input[type="s
 if (!button || !button.form || !isCartForm(button.form) || button.disabled) return;
 if (button.type && button.type !== "submit") return;
 var wanted = 0;
-each(document.querySelectorAll("[data-bundlebee-quantity-offer]"), function (card) {
+each(document.querySelectorAll(QO), function (card) {
 var quantity = checkedQuantity(card);
 if (quantity && unitVariants(checkedRow(card)).length === 0) {
 setThemeQuantity(quantity);
@@ -238,6 +236,13 @@ if (!wanted) wanted = quantity;
 }
 });
 if (wanted > 1) makeSureOfQuantity(button.form, wanted);
+if (!button.form.checkValidity()) return;
+if (addExtras()) {
+addedOnClick = true;
+window.setTimeout(function () {
+addedOnClick = false;
+}, 0);
+}
 },
 true,
 );
@@ -276,16 +281,14 @@ check(1);
 .catch(function () {
 });
 }
-document.addEventListener(
-"submit",
-function (event) {
-if (!isCartForm(event.target)) return;
+var addedOnClick = false;
+function addExtras() {
 var extras = [];
 each(document.querySelectorAll(".bundlebee-offer"), function (card) {
 if (card.hasAttribute("data-bundlebee-quantity-offer")) extras = extras.concat(quantityExtras(card));
 extras = extras.concat(addItemsExtras(card));
 });
-if (!extras.length) return;
+if (!extras.length) return false;
 var gid = newGroup(extras.length + 1);
 extras.forEach(function (item) {
 withGroup(item, gid);
@@ -297,8 +300,21 @@ method: "POST",
 headers: { "Content-Type": "application/json" },
 body: JSON.stringify({ items: extras }),
 keepalive: true,
-}).catch(function () {
+})
+.then(announceCartChange)
+.catch(function () {
 });
+return true;
+}
+document.addEventListener(
+"submit",
+function (event) {
+if (!isCartForm(event.target)) return;
+if (addedOnClick) {
+addedOnClick = false;
+return;
+}
+addExtras();
 },
 true,
 );
@@ -315,7 +331,7 @@ card.setAttribute("data-bb-init", "1");
 applyDefaultQuantities();
 }).observe(document.body, { childList: true, subtree: true });
 }
-each(document.querySelectorAll("[data-bundlebee-quantity-offer]"), function (card) {
+each(document.querySelectorAll(QO), function (card) {
 card.setAttribute("data-bb-init", "1");
 });
 }

@@ -92,6 +92,28 @@ describe("the BundleBee app embed", () => {
     expect(html).not.toContain("data-bundlebee-auto");
   });
 
+  test("a gift limited to chosen products lists them, on every one of its tiers", async () => {
+    const limited = { ...gift, showOn: { kind: "products", productIds: [P(1), P(5)], collectionIds: [] }, tiers: [{ giftProductId: P(2), quantity: 1, trigger: { kind: "subtotal", value: 100 } }] };
+    const html = await embed([limited], { page: "index" });
+    const list = JSON.parse(/<script type="application\/json"[^>]*>([\s\S]*?)<\/script>/.exec(html)![1]!) as { products?: number[] }[];
+    expect(list).toHaveLength(2);
+    expect(list.map((entry) => entry.products)).toEqual([[1, 5], [1, 5]]);
+  });
+
+  test("a gift shown everywhere, or on collections, lists no products, so it works on the whole cart", async () => {
+    for (const showOn of [{ kind: "all", productIds: [], collectionIds: [] }, { kind: "collections", productIds: [], collectionIds: ["gid://shopify/Collection/7"] }]) {
+      const html = await embed([{ ...gift, showOn }], { page: "index" });
+      expect(JSON.parse(/<script type="application\/json"[^>]*>([\s\S]*?)<\/script>/.exec(html)![1]!)[0]).not.toHaveProperty("products");
+    }
+  });
+
+  test("the script that redraws the theme's cart loads with the gifts and with the offers, once", async () => {
+    expect(await embed([gift], { page: "index" })).toContain("bundlebee-theme.js");
+    const both = await embed([quantity, gift]);
+    expect(both.split("bundlebee-theme.js")).toHaveLength(2);
+    expect(await embed([], { page: "index" })).not.toContain("bundlebee-theme.js");
+  });
+
   test("a gift whose product is sold out is left out of the list", async () => {
     const html = await embed([gift], { page: "index", products: { [P(9)]: info(9, false) } });
     expect(html).not.toContain("data-bundlebee-gifts");

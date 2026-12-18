@@ -1,5 +1,7 @@
 // ---- quantity rows (quantity breaks and buy-X-get-Y) ------------------------------------------
 
+var QO = "[data-bundlebee-quantity-offer]";
+
 function checkedRow(card) {
   var radio = card.querySelector("[data-bundlebee-quantity]:checked");
   return radio ? radio.closest(".bundlebee-offer__option") : null;
@@ -23,7 +25,7 @@ function unitVariants(row) {
 }
 
 function applyDefaultQuantities() {
-  each(document.querySelectorAll("[data-bundlebee-quantity-offer]"), function (card) {
+  each(document.querySelectorAll(QO), function (card) {
     var quantity = checkedQuantity(card);
     if (quantity) setThemeQuantity(quantity);
   });
@@ -40,11 +42,8 @@ function quantityExtras(card) {
   var counts = {};
   var order = [];
   variants.forEach(function (id) {
-    if (!counts[id]) {
-      counts[id] = 0;
-      order.push(id);
-    }
-    counts[id] += 1;
+    if (!counts[id]) order.push(id);
+    counts[id] = (counts[id] || 0) + 1;
   });
   setThemeVariant(order[0]);
   setThemeQuantity(counts[order[0]]);
@@ -136,7 +135,7 @@ document.addEventListener(
     if (!button || !button.form || !isCartForm(button.form) || button.disabled) return;
     if (button.type && button.type !== "submit") return;
     var wanted = 0;
-    each(document.querySelectorAll("[data-bundlebee-quantity-offer]"), function (card) {
+    each(document.querySelectorAll(QO), function (card) {
       var quantity = checkedQuantity(card);
       if (quantity && unitVariants(checkedRow(card)).length === 0) {
         setThemeQuantity(quantity);
@@ -144,6 +143,15 @@ document.addEventListener(
       }
     });
     if (wanted > 1) makeSureOfQuantity(button.form, wanted);
+    // A theme that adds from the click never sends a submit, so what the cards add alongside (the other sizes
+    // of a pack, bundle partners) goes now, and the submit that follows a press on other themes must not repeat it.
+    if (!button.form.checkValidity()) return;
+    if (addExtras()) {
+      addedOnClick = true;
+      window.setTimeout(function () {
+        addedOnClick = false;
+      }, 0);
+    }
   },
   true,
 );
@@ -191,33 +199,51 @@ function makeSureOfQuantity(form, wanted) {
     });
 }
 
+/** Set for a moment when a press already added the extras, so the submit that follows it does not add them twice. */
+var addedOnClick = false;
+
+/**
+ * Adds what the cards need beside the theme's own add: the other sizes of a pack, bundle partners, an upsell.
+ * Also sets the first size on the theme's form. Returns true when something was sent.
+ */
+function addExtras() {
+  var extras = [];
+  each(document.querySelectorAll(".bundlebee-offer"), function (card) {
+    if (card.hasAttribute("data-bundlebee-quantity-offer")) extras = extras.concat(quantityExtras(card));
+    extras = extras.concat(addItemsExtras(card));
+  });
+  if (!extras.length) return false;
+  var gid = newGroup(extras.length + 1);
+  extras.forEach(function (item) {
+    withGroup(item, gid);
+  });
+  tagThemeForm(gid);
+  // keepalive lets this finish even if the theme's own submit navigates away.
+  var send = nativeFetch || window.fetch;
+  send("/cart/add.js", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ items: extras }),
+    keepalive: true,
+  })
+    .then(announceCartChange)
+    .catch(function () {
+      /* The theme's own add already happened; there is no button here to show an error on. */
+    });
+  return true;
+}
+
 // Whenever the theme's own add-to-cart form is submitted, finish what the cards need. Nothing is
 // prevented or delayed, so the theme's own behaviour is untouched.
 document.addEventListener(
   "submit",
   function (event) {
     if (!isCartForm(event.target)) return;
-    var extras = [];
-    each(document.querySelectorAll(".bundlebee-offer"), function (card) {
-      if (card.hasAttribute("data-bundlebee-quantity-offer")) extras = extras.concat(quantityExtras(card));
-      extras = extras.concat(addItemsExtras(card));
-    });
-    if (!extras.length) return;
-    var gid = newGroup(extras.length + 1);
-    extras.forEach(function (item) {
-      withGroup(item, gid);
-    });
-    tagThemeForm(gid);
-    // keepalive lets this finish even if the theme's own submit navigates away.
-    var send = nativeFetch || window.fetch;
-    send("/cart/add.js", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ items: extras }),
-      keepalive: true,
-    }).catch(function () {
-      /* The theme's own add already happened; there is no button here to show an error on. */
-    });
+    if (addedOnClick) {
+      addedOnClick = false;
+      return;
+    }
+    addExtras();
   },
   true,
 );
@@ -237,7 +263,7 @@ function start() {
       applyDefaultQuantities();
     }).observe(document.body, { childList: true, subtree: true });
   }
-  each(document.querySelectorAll("[data-bundlebee-quantity-offer]"), function (card) {
+  each(document.querySelectorAll(QO), function (card) {
     card.setAttribute("data-bb-init", "1");
   });
 }
