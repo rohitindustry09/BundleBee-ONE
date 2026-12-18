@@ -15,7 +15,7 @@ const root = resolve(here, "..");
 
 const BUNDLES = {
   "bundlebee-core.js": {
-    helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeQuantity", "setThemeVariant", "group", "post", "getCart", "announceCartChange", "addToCart", "packExtras"],
+    helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeQuantity", "setThemeVariant", "group", "post", "getCart", "announceCartChange", "addToCart", "packExtras", "holdPending"],
     source: "core",
   },
   // The "Offer expires in" countdown.
