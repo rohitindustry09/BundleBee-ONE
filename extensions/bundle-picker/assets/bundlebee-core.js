@@ -161,6 +161,15 @@ if (Array.isArray(items)) extras = extras.concat(items);
 });
 return extras;
 }
+function holdPending() {
+window.__bbPending = (window.__bbPending || 0) + 1;
+var done = false;
+return function () {
+if (done) return;
+done = true;
+window.__bbPending = Math.max(0, (window.__bbPending || 1) - 1);
+};
+}
 function applyDefaultQuantities() {
 each(document.querySelectorAll(QO), function (card) {
 var quantity = checkedQuantity(card);
@@ -188,6 +197,7 @@ option.classList.toggle("is-selected", option.contains(input));
 document.addEventListener(
 "click",
 function (event) {
+if (passing) return;
 var button = event.target.closest && event.target.closest('button, input[type="submit"]');
 if (!button || !button.form || !isCartForm(button.form) || button.disabled) return;
 if (button.type && button.type !== "submit") return;
@@ -199,14 +209,15 @@ setThemeQuantity(quantity);
 if (!wanted) wanted = quantity;
 }
 });
-if (wanted > 1) makeSureOfQuantity(button.form, wanted);
 if (!button.form.checkValidity()) return;
-if (addExtras()) {
-addedOnClick = true;
-window.setTimeout(function () {
-addedOnClick = false;
-}, 0);
-}
+var form = button.form;
+var check = function () {
+if (wanted > 1) makeSureOfQuantity(form, wanted);
+};
+if (!holdForExtras(event, function () {
+check();
+button.click();
+})) check();
 },
 true,
 );
@@ -245,55 +256,63 @@ check(1);
 .catch(function () {
 });
 }
-var addedOnClick = false;
-function addExtras() {
+function collectExtras() {
 var extras = [];
 each(document.querySelectorAll(".bundlebee-offer"), function (card) {
 if (card.hasAttribute("data-bundlebee-quantity-offer")) extras = extras.concat(quantityExtras(card));
 extras = extras.concat(addItemsExtras(card));
 });
+return extras;
+}
+var passing = false;
+var heldAt = 0;
+function holdForExtras(event, resume) {
+if (passing) return false;
+if (heldAt && Date.now() - heldAt < 8000) {
+event.preventDefault();
+event.stopImmediatePropagation();
+return true;
+}
+var extras = collectExtras();
 if (!extras.length) return false;
+event.preventDefault();
+event.stopImmediatePropagation();
+heldAt = Date.now();
 var gid = newGroup(extras.length + 1);
 extras.forEach(function (item) {
 withGroup(item, gid);
 });
-tagThemeForm(gid);
-window.__bbPending = (window.__bbPending || 0) + 1;
-window.setTimeout(function () {
-sendExtras(extras, 0);
-}, 50);
+var release = holdPending();
+var carryOn = function (added) {
+if (added) tagThemeForm(gid);
+passing = true;
+try {
+resume();
+} finally {
+passing = false;
+heldAt = 0;
+}
+window.setTimeout(release, 1500);
+};
+addToCart(extras).then(
+function () {
+carryOn(true);
+},
+function () {
+carryOn(false);
+},
+);
 return true;
-}
-function sendExtras(items, waited) {
-if (window.__bbBusy > 0 && waited < 8000) {
-window.setTimeout(function () {
-sendExtras(items, waited + 100);
-}, 100);
-return;
-}
-var send = nativeFetch || window.fetch;
-send("/cart/add.js", {
-method: "POST",
-headers: { "Content-Type": "application/json" },
-body: JSON.stringify({ items: items }),
-keepalive: true,
-})
-.then(announceCartChange)
-.catch(function () {
-})
-.then(function () {
-window.__bbPending = Math.max(0, (window.__bbPending || 1) - 1);
-});
 }
 document.addEventListener(
 "submit",
 function (event) {
-if (!isCartForm(event.target)) return;
-if (addedOnClick) {
-addedOnClick = false;
-return;
-}
-addExtras();
+var form = event.target;
+if (!isCartForm(form)) return;
+holdForExtras(event, function () {
+if (form.requestSubmit) form.requestSubmit(event.submitter || undefined);
+else form.submit();
+});
 },
 true,
 );

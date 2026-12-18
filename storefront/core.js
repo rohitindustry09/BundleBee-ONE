@@ -36,6 +36,7 @@ document.addEventListener("change", function (event) {
 document.addEventListener(
   "click",
   function (event) {
+    if (passing) return;
     var button = event.target.closest && event.target.closest('button, input[type="submit"]');
     if (!button || !button.form || !isCartForm(button.form) || button.disabled) return;
     if (button.type && button.type !== "submit") return;
@@ -47,16 +48,16 @@ document.addEventListener(
         if (!wanted) wanted = quantity;
       }
     });
-    if (wanted > 1) makeSureOfQuantity(button.form, wanted);
-    // A theme that adds from the click never sends a submit, so what the cards add alongside (the other sizes
-    // of a pack, bundle partners) goes now, and the submit that follows a press on other themes must not repeat it.
     if (!button.form.checkValidity()) return;
-    if (addExtras()) {
-      addedOnClick = true;
-      window.setTimeout(function () {
-        addedOnClick = false;
-      }, 0);
-    }
+    var form = button.form;
+    var check = function () {
+      if (wanted > 1) makeSureOfQuantity(form, wanted);
+    };
+    // Whatever the cards add alongside (the other sizes of a pack, bundle partners) goes in first; the press carries on after.
+    if (!holdForExtras(event, function () {
+      check();
+      button.click();
+    })) check();
   },
   true,
 );
@@ -104,74 +105,79 @@ function makeSureOfQuantity(form, wanted) {
     });
 }
 
-/** Set for a moment when a press already added the extras, so the submit that follows it does not add them twice. */
-var addedOnClick = false;
-
-/**
- * Adds what the cards need beside the theme's own add: the other sizes of a pack, bundle partners, an upsell.
- * Also sets the first size on the theme's form. Returns true when something was sent.
- */
-function addExtras() {
+/** What the cards add beside the theme's own add. Also sets the first size on the theme's form. */
+function collectExtras() {
   var extras = [];
   each(document.querySelectorAll(".bundlebee-offer"), function (card) {
     if (card.hasAttribute("data-bundlebee-quantity-offer")) extras = extras.concat(quantityExtras(card));
     extras = extras.concat(addItemsExtras(card));
   });
+  return extras;
+}
+
+var passing = false;
+var heldAt = 0;
+
+/**
+ * The theme draws its cart drawer from the answer to its own add, so what the cards add alongside goes into the cart FIRST,
+ * tagged as one block, and then the press carries on exactly as the theme would have handled it. The drawer is drawn once,
+ * with everything in it. Until the theme's add has started the cart script is told the block is still being added, so it
+ * does not take it apart. If the extras cannot be added the press still goes, untagged, so nothing is lost. Returns true
+ * when the press was held.
+ */
+function holdForExtras(event, resume) {
+  if (passing) return false;
+  // a press while the first is still being added does nothing (for eight seconds at most, in case that never answers)
+  if (heldAt && Date.now() - heldAt < 8000) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    return true;
+  }
+  var extras = collectExtras();
   if (!extras.length) return false;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  heldAt = Date.now();
   var gid = newGroup(extras.length + 1);
   extras.forEach(function (item) {
     withGroup(item, gid);
   });
-  tagThemeForm(gid);
-  // The theme's own add starts just after the press. Shopify's cart can lose an item when two adds reach it at the same
-  // moment, so if the theme is adding, wait for that to finish (for eight seconds at most) before sending the rest.
-  // Until they are in, the cart script is told the pack is still being added, so it does not take it apart.
-  window.__bbPending = (window.__bbPending || 0) + 1;
-  window.setTimeout(function () {
-    sendExtras(extras, 0);
-  }, 50);
+  var release = holdPending();
+  var carryOn = function (added) {
+    if (added) tagThemeForm(gid);
+    passing = true;
+    try {
+      resume();
+    } finally {
+      passing = false;
+      heldAt = 0;
+    }
+    window.setTimeout(release, 1500);
+  };
+  addToCart(extras).then(
+    function () {
+      carryOn(true);
+    },
+    function () {
+      carryOn(false);
+    },
+  );
   return true;
 }
 
-function sendExtras(items, waited) {
-  if (window.__bbBusy > 0 && waited < 8000) {
-    window.setTimeout(function () {
-      sendExtras(items, waited + 100);
-    }, 100);
-    return;
-  }
-  // keepalive lets this finish even if the theme's own submit navigates away.
-  var send = nativeFetch || window.fetch;
-  send("/cart/add.js", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ items: items }),
-    keepalive: true,
-  })
-    .then(announceCartChange)
-    .catch(function () {
-      /* The theme's own add already happened; there is no button here to show an error on. */
-    })
-    .then(function () {
-      window.__bbPending = Math.max(0, (window.__bbPending || 1) - 1);
-    });
-}
-
-// Whenever the theme's own add-to-cart form is submitted, finish what the cards need. Nothing is
-// prevented or delayed, so the theme's own behaviour is untouched.
+// Many themes submit the form itself (Enter in a field, or a button that is not the one clicked).
 document.addEventListener(
   "submit",
   function (event) {
-    if (!isCartForm(event.target)) return;
-    if (addedOnClick) {
-      addedOnClick = false;
-      return;
-    }
-    addExtras();
+    var form = event.target;
+    if (!isCartForm(form)) return;
+    holdForExtras(event, function () {
+      if (form.requestSubmit) form.requestSubmit(event.submitter || undefined);
+      else form.submit();
+    });
   },
   true,
 );
-
 
 function start() {
   applyDefaultQuantities();
