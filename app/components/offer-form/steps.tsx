@@ -154,6 +154,12 @@ function quantitySteps(api: FormApi): WizardStep[] {
               ))}
             </s-select>
           )}
+          <s-stack gap="small-200">
+            <SCheckbox checked={api.input.hideThemePickers === true} onChange={(next) => api.set({ hideThemePickers: next })}>
+              Hide the theme&apos;s own size and quantity pickers
+            </SCheckbox>
+            <s-text color="subdued">The packs above already let shoppers choose sizes and how many, so the theme&apos;s own pickers just repeat them. Ticking this hides those two on the product page. Most themes are covered; if a picker stays, tell us which theme.</s-text>
+          </s-stack>
           <OnSwitch api={api} block="Shown on the product page automatically once BundleBee is turned on in your theme (see Help)." />
           <s-divider />
           <ConditionsStep api={api} />

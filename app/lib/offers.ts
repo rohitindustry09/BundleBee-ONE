@@ -131,6 +131,8 @@ export interface QuantityOffer extends OfferBase {
   badgeQuantity: number;
   /** Minutes on the product page's "offer expires" countdown. 0 for none. Display only. */
   timerMinutes: number;
+  /** Set when the offer's own size pickers replace the theme's size and quantity pickers, which are then hidden. Left out when they show. */
+  hideThemePickers?: true;
 }
 
 export interface BogoOffer extends OfferBase {
@@ -524,6 +526,7 @@ export function cleanOffer(input: unknown): Offer | null {
         badge: text(input.badge, LIMITS.badge),
         badgeQuantity: tiers.some((tier) => tier.quantity === whole(input.badgeQuantity, 2, LIMITS.maxQuantity)) ? (whole(input.badgeQuantity, 2, LIMITS.maxQuantity) as number) : 0,
         timerMinutes: whole(input.timerMinutes, 0, LIMITS.timerMinutes) ?? 0,
+        ...(input.hideThemePickers === true ? { hideThemePickers: true as const } : {}),
       };
     }
     case "bundle": {

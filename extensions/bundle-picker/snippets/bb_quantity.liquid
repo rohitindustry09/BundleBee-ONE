@@ -52,7 +52,7 @@
     endfor
   -%}
   {%- render 'bb_look', offer: offer -%}
-  <div class="bundlebee-offer bundlebee-design--{{ offer.appearance.design | default: 'cards' | handleize }} bundlebee-layout--{{ offer.appearance.arrangement | default: 'list' | handleize }} bundlebee-badge--{{ offer.appearance.badge | default: 'inline' | handleize }} bundlebee-tag--{{ offer.appearance.tag | default: 'solid' | handleize }} bundlebee-look-{{ offer.id | handleize }}" data-bundlebee-quantity-offer>
+  <div class="bundlebee-offer bundlebee-design--{{ offer.appearance.design | default: 'cards' | handleize }} bundlebee-layout--{{ offer.appearance.arrangement | default: 'list' | handleize }} bundlebee-badge--{{ offer.appearance.badge | default: 'inline' | handleize }} bundlebee-tag--{{ offer.appearance.tag | default: 'solid' | handleize }} bundlebee-look-{{ offer.id | handleize }}"{% if offer.hideThemePickers %} data-bundlebee-hide-theme-pickers{% endif %} data-bundlebee-quantity-offer>
     {%- unless offer.hideTitle -%}
       <p class="bundlebee-offer__divider"><span>{{ offer.title | escape }}</span></p>
     {%- endunless -%}
@@ -75,6 +75,10 @@
         <span class="bundlebee-offer__option-main">
           <span class="bundlebee-offer__option-title">1 {{ 'bundlebee.pack' | t }}</span>
           <span class="bundlebee-offer__option-sub">{{ 'bundlebee.standard_price' | t }}</span>
+          {%- comment -%} Only once the theme's own pickers are hidden: otherwise they decide the size for a single unit. {%- endcomment -%}
+          {%- if has_variants and offer.hideThemePickers -%}
+            {%- render 'bb_units', count: 1, product: product, selected_variant_id: selected_variant_id -%}
+          {%- endif -%}
         </span>
         <span class="bundlebee-offer__option-price">{{ unit_cents | money }}</span>
       </label>
@@ -124,33 +128,7 @@
               {%- endif -%}
             </span>
             {%- if has_variants -%}
-              <span class="bundlebee-offer__units" data-bundlebee-units>
-                {%- for unit in (1..tier.quantity) -%}
-                  <span class="bundlebee-offer__unit" data-swatch-unit>
-                    <span class="bundlebee-offer__unit-number">#{{ unit }}</span>
-                    <span class="bundlebee-swatches">
-                      {%- for option in product.options_with_values -%}
-                        {%- assign option_name = option.name | downcase -%}
-                        <span class="bundlebee-swatch-group{% if option_name contains 'colo' %} is-colour{% endif %}" data-bb-group role="group" aria-label="{{ option.name | escape }}">
-                          <span class="bundlebee-swatch-label">{{ option.name | escape }}</span>
-                          {%- for value in option.values -%}
-                            <button type="button" class="bundlebee-swatch" data-bb-value="{{ value | escape }}" aria-pressed="false">{{ value | escape }}</button>
-                          {%- endfor -%}
-                        </span>
-                      {%- endfor -%}
-                    </span>
-                    <select class="bundlebee-offer__unit-select" data-bundlebee-unit aria-label="#{{ unit }}">
-                      {%- for variant in product.variants -%}
-                        <option
-                          value="{{ variant.id }}"
-                          {% if variant.id == selected_variant_id %}selected{% endif %}
-                          {% unless variant.available %}disabled{% endunless %}
-                        >{{ variant.title | escape }}</option>
-                      {%- endfor -%}
-                    </select>
-                  </span>
-                {%- endfor -%}
-              </span>
+              {%- render 'bb_units', count: tier.quantity, product: product, selected_variant_id: selected_variant_id -%}
             {%- endif -%}
             {%- if badged and offer.badge != blank -%}
               <span class="bundlebee-offer__badge-line"><span class="bundlebee-offer__ribbon">{{ offer.badge | escape }}</span></span>

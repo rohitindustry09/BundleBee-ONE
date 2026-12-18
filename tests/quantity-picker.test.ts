@@ -155,9 +155,35 @@ describe("the quantity offer block", () => {
     expect(html).not.toContain("data-bundlebee-unit");
   });
 
+  test("the standard 1 pack has no size picker while the theme's own picker is showing, so the theme's choice is kept", async () => {
+    const html = await render(multiVariantProduct, { offers: [quantityOffer()] });
+    const standard = html.slice(html.indexOf('data-bundlebee-quantity="1"'), html.indexOf('data-bundlebee-quantity="2"'));
+    expect(standard).not.toContain("data-bundlebee-unit");
+  });
+
+  test("once the theme's pickers are hidden, the standard 1 pack gets a size picker too, so every row lets the shopper choose", async () => {
+    const html = await render(multiVariantProduct, { offers: [quantityOffer({ hideThemePickers: true })] });
+    const standard = html.slice(html.indexOf('data-bundlebee-quantity="1"'), html.indexOf('data-bundlebee-quantity="2"'));
+    expect(standard.match(/data-bundlebee-unit /g)).toHaveLength(1);
+    expect(standard).toMatch(/<option\s+value="11"[^>]*selected/);
+    expect(html.match(/data-bundlebee-unit /g)).toHaveLength(6);
+  });
+
+  test("a single-variant product gets no size pickers at all, even with the theme's pickers hidden", async () => {
+    const html = await render(singleVariantProduct, { offers: [quantityOffer({ hideThemePickers: true })] });
+    expect(html).not.toContain("data-bundlebee-unit");
+  });
+
+  test("an offer that hides the theme's own pickers says so on its card, and one that does not does not", async () => {
+    const on = await render(multiVariantProduct, { offers: [quantityOffer({ hideThemePickers: true })] });
+    const off = await render(multiVariantProduct, { offers: [quantityOffer()] });
+    expect(on).toContain("data-bundlebee-hide-theme-pickers");
+    expect(off).not.toContain("data-bundlebee-hide-theme-pickers");
+  });
+
   test("a multi-variant product gets one picker per unit, with sold-out variants disabled", async () => {
     const html = await render(multiVariantProduct, { offers: [quantityOffer()] });
-    // Tier 2 has 2 pickers and tier 3 has 3.
+    // Tier 2 has 2 pickers and tier 3 has 3. The 1 pack has none, so the theme's own size picker still decides for it.
     expect(html.match(/data-bundlebee-unit /g)).toHaveLength(5);
     expect(html).toMatch(/<option\s+value="13"[^>]*disabled/);
     expect(html).toMatch(/<option\s+value="11"[^>]*selected/);
