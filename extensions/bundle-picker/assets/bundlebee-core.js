@@ -258,6 +258,7 @@ extras.forEach(function (item) {
 withGroup(item, gid);
 });
 tagThemeForm(gid);
+window.__bbPending = (window.__bbPending || 0) + 1;
 window.setTimeout(function () {
 sendExtras(extras, 0);
 }, 50);
@@ -279,6 +280,9 @@ keepalive: true,
 })
 .then(announceCartChange)
 .catch(function () {
+})
+.then(function () {
+window.__bbPending = Math.max(0, (window.__bbPending || 1) - 1);
 });
 }
 document.addEventListener(

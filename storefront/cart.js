@@ -197,8 +197,18 @@ function redraw() {
   });
 }
 
+var waits = 0;
+
 function refresh() {
   if (busy) return;
+  // A pack whose other sizes are still on their way (or whose first size the theme is still adding) is not a broken
+  // pack: wait until they are in, for ten seconds at most.
+  if ((window.__bbPending > 0 || window.__bbBusy > 0) && waits < 40) {
+    waits += 1;
+    later();
+    return;
+  }
+  waits = 0;
   busy = true;
   getCart()
     .then(function (cart) {
