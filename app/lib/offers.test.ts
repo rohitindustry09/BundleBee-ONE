@@ -147,6 +147,19 @@ describe("hiding the offer name", () => {
   });
 });
 
+describe("hiding the theme's own size and quantity pickers", () => {
+  test("is kept only when it is turned on, so older offers are unchanged", () => {
+    expect(cleanOffer(quantity({ hideThemePickers: true }))).toMatchObject({ hideThemePickers: true });
+    expect(cleanOffer(quantity())).not.toHaveProperty("hideThemePickers");
+    expect(cleanOffer(quantity({ hideThemePickers: false }))).not.toHaveProperty("hideThemePickers");
+    expect(cleanOffer(quantity({ hideThemePickers: "yes" }))).not.toHaveProperty("hideThemePickers");
+  });
+
+  test("belongs to quantity offers, which are the ones with a size picker for every pack", () => {
+    expect(cleanOffer(bundle({ hideThemePickers: true }))).not.toHaveProperty("hideThemePickers");
+  });
+});
+
 describe("cleanOffers", () => {
   test("reads saved text, and an empty set from anything unreadable", () => {
     expect(cleanOffers(JSON.stringify({ v: 1, offers: [quantity()] })).offers).toHaveLength(1);
