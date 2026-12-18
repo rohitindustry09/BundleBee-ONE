@@ -8,7 +8,11 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ReactNode } from "react";
+import type {
+  CSSProperties,
+  KeyboardEvent as ReactKeyboardEvent,
+  ReactNode,
+} from "react";
 import { useAppBridge } from "@shopify/app-bridge-react";
 
 /** Plain form controls in the app's own look: calm, no effects, only short colour and position transitions. */
@@ -266,20 +270,30 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return <ToastContext.Provider value={api}>{children}</ToastContext.Provider>;
 }
 
-/** A dropdown whose list is drawn by the app, so it matches the rest of the interface. */
+/** A dropdown whose list is drawn by the app, so it matches the rest of the interface. With `title` it is a form field:
+ *  the title above, the details below, and the list's options walkable with the arrow keys. */
 export function SSelect<T extends string>({
   value,
   options,
   onChange,
   label,
+  title,
+  details,
+  block,
 }: {
   value: T;
   options: { value: T; label: string }[];
   onChange: (value: T) => void;
   label: string;
+  title?: string;
+  details?: string;
+  block?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const focusOnOpen = useRef<"chosen" | null>(null);
   const current =
     options.find((option) => option.value === value) ?? options[0];
   useEffect(() => {
@@ -288,77 +302,150 @@ export function SSelect<T extends string>({
       if (root.current && !root.current.contains(event.target as Node))
         setOpen(false);
     };
-    const onKey = (event: KeyboardEvent) =>
-      event.key === "Escape" && setOpen(false);
     document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", onKey);
-    };
+    return () => document.removeEventListener("pointerdown", close);
   }, [open]);
+  useEffect(() => {
+    if (!open || !focusOnOpen.current) return;
+    focusOnOpen.current = null;
+    const chosen = list.current?.querySelector<HTMLElement>(
+      '[aria-selected="true"]',
+    );
+    (chosen ?? list.current?.querySelector<HTMLElement>("[role=option]"))?.focus();
+  }, [open]);
+  // As a form field the list is placed on the screen from the button's position, so no card edge can cut it off.
+  const [spot, setSpot] = useState<CSSProperties | null>(null);
+  const place = useCallback(() => {
+    const box = button.current?.getBoundingClientRect();
+    if (!box) return;
+    const below = window.innerHeight - box.bottom - 12;
+    const above = box.top - 12;
+    const flip = below < 160 && above > below;
+    setSpot({
+      position: "fixed",
+      left: box.left,
+      width: box.width,
+      minWidth: 0,
+      top: flip ? "auto" : box.bottom + 6,
+      bottom: flip ? window.innerHeight - box.top + 6 : "auto",
+      maxHeight: Math.max(120, Math.min(264, flip ? above : below)),
+    });
+  }, []);
+  useIsoLayoutEffect(() => {
+    if (!open || !block) return;
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, block, place]);
   const pick = (next: T) => {
     onChange(next);
     setOpen(false);
+    button.current?.focus();
+  };
+  const walk = (event: ReactKeyboardEvent<HTMLElement>) => {
+    const items = Array.from(
+      list.current?.querySelectorAll<HTMLElement>("[role=option]") ?? [],
+    );
+    const at = items.indexOf(event.target as HTMLElement);
+    const go = (index: number) => {
+      event.preventDefault();
+      items[Math.max(0, Math.min(items.length - 1, index))]?.focus();
+    };
+    if (event.key === "ArrowDown") go(at + 1);
+    else if (event.key === "ArrowUp") go(at - 1);
+    else if (event.key === "Home") go(0);
+    else if (event.key === "End") go(items.length - 1);
+    else if (event.key === "Escape") {
+      event.preventDefault();
+      setOpen(false);
+      button.current?.focus();
+    } else if (event.key === "Tab") setOpen(false);
+  };
+  const arrow = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === "Escape" && open) {
+      setOpen(false);
+      return;
+    }
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    focusOnOpen.current = "chosen";
+    setOpen(true);
   };
   return (
-    <div className="bx-select" ref={root}>
-      <button
-        type="button"
-        className="bx-select-btn"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label={label}
-        onClick={() => setOpen(!open)}
-      >
-        <span>{current?.label}</span>
-        <svg
-          viewBox="0 0 12 12"
-          width="12"
-          height="12"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
+    <div className={block ? "bx-select bx-select--field" : "bx-select"} ref={root}>
+      {title && <span className="bx-select-title">{title}</span>}
+      <div className="bx-select-box">
+        <button
+          ref={button}
+          type="button"
+          className="bx-select-btn"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-label={label}
+          onClick={() => setOpen(!open)}
+          onKeyDown={arrow}
         >
-          <path d="M3 4.5l3 3 3-3" />
-        </svg>
-      </button>
-      {open && (
-        <ul className="bx-select-list" role="listbox" aria-label={label}>
-          {options.map((option) => (
-            <li key={option.value} role="presentation">
-              <button
-                type="button"
-                role="option"
-                aria-selected={option.value === value}
-                className="bx-select-opt"
-                data-selected={option.value === value}
-                onClick={() => pick(option.value)}
-              >
-                <span>{option.label}</span>
-                {option.value === value && (
-                  <svg
-                    viewBox="0 0 12 12"
-                    width="12"
-                    height="12"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M2.5 6.5l2.2 2.2 4.8-5" />
-                  </svg>
-                )}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+          <span>{current?.label}</span>
+          <svg
+            viewBox="0 0 12 12"
+            width="12"
+            height="12"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 4.5l3 3 3-3" />
+          </svg>
+        </button>
+        {open && (
+          <ul
+            ref={list}
+            className="bx-select-list"
+            role="listbox"
+            aria-label={label}
+            style={block ? (spot ?? undefined) : undefined}
+            onKeyDown={walk}
+          >
+            {options.map((option) => (
+              <li key={option.value} role="presentation">
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={option.value === value}
+                  className="bx-select-opt"
+                  data-selected={option.value === value}
+                  onClick={() => pick(option.value)}
+                >
+                  <span>{option.label}</span>
+                  {option.value === value && (
+                    <svg
+                      viewBox="0 0 12 12"
+                      width="12"
+                      height="12"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M2.5 6.5l2.2 2.2 4.8-5" />
+                    </svg>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {details && <span className="bx-select-details">{details}</span>}
     </div>
   );
 }

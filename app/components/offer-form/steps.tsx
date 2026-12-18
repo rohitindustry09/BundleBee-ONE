@@ -1,4 +1,4 @@
-import { SCheckbox } from "../ui/controls";
+import { SCheckbox, SSelect } from "../ui/controls";
 import { designStep } from "./design-step";
 import { CollectionsField, DiscountFields, NameField, OnSwitch, ProductsField } from "./fields";
 import type { FormApi } from "./fields";
@@ -145,14 +145,21 @@ function quantitySteps(api: FormApi): WizardStep[] {
             <s-number-field label="Countdown (minutes)" details="0 for none. Display only: the discount does not actually end." min={0} max={LIMITS.timerMinutes} step={1} value={asText(api.input.timerMinutes)} onInput={(event) => api.set({ timerMinutes: event.currentTarget.value })} />
           </s-grid>
           {asText(api.input.badge) !== "" && (
-            <s-select label="Pack with the badge" details="The badge sits under that pack's name, and that pack is the one chosen when the page opens." value={String(Number(api.input.badgeQuantity) || 0)} onChange={(event) => api.set({ badgeQuantity: Number(event.currentTarget.value) })}>
-              <s-option value="0">The best pack (the last one)</s-option>
-              {tiers.map((tier, index) => (
-                <s-option key={index} value={String(Number(tier.quantity) || 0)}>
-                  {asText(tier.label) || `${Number(tier.quantity) || 0} pack`}
-                </s-option>
-              ))}
-            </s-select>
+            <SSelect
+              block
+              title="Pack with the badge"
+              label="Pack with the badge"
+              details="The badge sits under that pack's name, and that pack is the one chosen when the page opens."
+              value={String(Number(api.input.badgeQuantity) || 0)}
+              onChange={(value) => api.set({ badgeQuantity: Number(value) })}
+              options={[
+                { value: "0", label: "The best pack (the last one)" },
+                ...tiers.map((tier) => ({
+                  value: String(Number(tier.quantity) || 0),
+                  label: asText(tier.label) || `${Number(tier.quantity) || 0} pack`,
+                })),
+              ]}
+            />
           )}
           <s-stack gap="small-200">
             <SCheckbox checked={api.input.hideThemePickers === true} onChange={(next) => api.set({ hideThemePickers: next })}>
@@ -293,10 +300,17 @@ function bogoSteps(api: FormApi): WizardStep[] {
             ids={asList(api.input.buyCollectionIds)}
             onIds={(ids) => api.set({ buyCollectionIds: ids })}
           />
-          <s-select label="The reward comes from" value={different ? "different" : "same"} onChange={(event) => api.set({ getProductIds: event.currentTarget.value === "same" ? [] : getIds })}>
-            <s-option value="same">The same products (the cheapest are the reward)</s-option>
-            <s-option value="different">A different product</s-option>
-          </s-select>
+          <SSelect
+            block
+            title="The reward comes from"
+            label="The reward comes from"
+            value={different ? "different" : "same"}
+            onChange={(value) => api.set({ getProductIds: value === "same" ? [] : getIds })}
+            options={[
+              { value: "same", label: "The same products (the cheapest are the reward)" },
+              { value: "different", label: "A different product" },
+            ]}
+          />
           {different && <ProductsField api={api} heading="Reward products" ids={getIds} onIds={(ids) => api.set({ getProductIds: ids })} />}
         </s-stack>
       ),
@@ -393,22 +407,35 @@ function fbtSteps(api: FormApi): WizardStep[] {
         <s-stack gap="base">
           <s-text color="subdued">The discount applies when the main product and every suggestion are bought together.</s-text>
           <DiscountFields kind={asText(api.input.kind)} value={api.input.value} kinds={SET_KINDS} unit="set" onKind={(kind) => api.set({ kind, value: kind === "none" ? 0 : api.input.value })} onValue={(value) => api.set({ value })} />
-          <s-select label="Layout on the product page" value={asText(api.input.layout) || "classic"} onChange={(event) => api.set({ layout: event.currentTarget.value })}>
-            <s-option value="classic">Classic row: pictures joined by plus signs</s-option>
-            <s-option value="stacked">Stacked list</s-option>
-            <s-option value="compact">Compact: one line each</s-option>
-            <s-option value="grid">Grid of cards</s-option>
-            <s-option value="carousel">Carousel</s-option>
-          </s-select>
+          <SSelect
+            block
+            title="Layout on the product page"
+            label="Layout on the product page"
+            value={asText(api.input.layout) || "classic"}
+            onChange={(value) => api.set({ layout: value })}
+            options={[
+              { value: "classic", label: "Classic row: pictures joined by plus signs" },
+              { value: "stacked", label: "Stacked list" },
+              { value: "compact", label: "Compact: one line each" },
+              { value: "grid", label: "Grid of cards" },
+              { value: "carousel", label: "Carousel" },
+            ]}
+          />
           {["classic", "grid"].includes(asText(api.input.layout) || "classic") && (
-            <s-select label="Columns" value={String(Number(api.input.columns) || 0)} onChange={(event) => api.set({ columns: Number(event.currentTarget.value) })}>
-              <s-option value="0">{(asText(api.input.layout) || "classic") === "classic" ? "Automatic: every product in one row" : "Automatic"}</s-option>
-              {Array.from({ length: Math.min(5, Math.max(1, asList(api.input.productIds).length)) }, (_, index) => index + 1).map((count) => (
-                <s-option key={count} value={String(count)}>
-                  {count === 1 ? "1 column" : `${count} columns`}
-                </s-option>
-              ))}
-            </s-select>
+            <SSelect
+              block
+              title="Columns"
+              label="Columns"
+              value={String(Number(api.input.columns) || 0)}
+              onChange={(value) => api.set({ columns: Number(value) })}
+              options={[
+                { value: "0", label: (asText(api.input.layout) || "classic") === "classic" ? "Automatic: every product in one row" : "Automatic" },
+                ...Array.from({ length: Math.min(5, Math.max(1, asList(api.input.productIds).length)) }, (_, index) => index + 1).map((count) => ({
+                  value: String(count),
+                  label: count === 1 ? "1 column" : `${count} columns`,
+                })),
+              ]}
+            />
           )}
           <s-text color="subdued">The classic row needs a wide enough column for its products; in a narrower product column it shows the stacked list. Choose columns to put the products in a grid of that many columns instead.</s-text>
           <OnSwitch api={api} block="Shown on the product page automatically once BundleBee is turned on in your theme (see Help)." />
@@ -454,10 +481,17 @@ function GiftTierRow({ api, index, tier, onChange, onRemove }: { api: FormApi; i
       </s-stack>
       <ProductsField api={api} heading="Gift product" multiple={false} ids={id ? [id] : []} onIds={(ids) => onChange({ giftProductId: ids[0] ?? "" })} />
       <s-grid gridTemplateColumns="1fr 1fr" gap="base">
-        <s-select label="Unlocked when the cart reaches" value={kind} onChange={(event) => onChange({ trigger: { ...tier.trigger, kind: event.currentTarget.value } })}>
-          <s-option value="subtotal">An amount</s-option>
-          <s-option value="quantity">A number of items</s-option>
-        </s-select>
+        <SSelect
+          block
+          title="Unlocked when the cart reaches"
+          label="Unlocked when the cart reaches"
+          value={kind}
+          onChange={(value) => onChange({ trigger: { ...tier.trigger, kind: value } })}
+          options={[
+            { value: "subtotal", label: "An amount" },
+            { value: "quantity", label: "A number of items" },
+          ]}
+        />
         <s-number-field label={kind === "quantity" ? "Items" : "Cart total"} min={1} value={asText(tier.trigger.value)} onInput={(event) => onChange({ trigger: { ...tier.trigger, value: event.currentTarget.value } })} />
       </s-grid>
       <s-number-field label="How many are free" min={1} max={LIMITS.giftQuantity} step={1} value={asText(tier.quantity)} onInput={(event) => onChange({ quantity: event.currentTarget.value })} />
@@ -484,11 +518,18 @@ function giftSteps(api: FormApi): WizardStep[] {
             </s-banner>
           )}
           <s-number-field label="How many are free" min={1} max={LIMITS.giftQuantity} step={1} value={asText(api.input.quantity)} onInput={(event) => api.set({ quantity: event.currentTarget.value })} />
-          <s-select label="Shopper gets the gift" value={unlock} onChange={(event) => setUnlock(api, event.currentTarget.value)}>
-            <s-option value="any">With any purchase</s-option>
-            <s-option value="subtotal">When the cart reaches an amount</s-option>
-            <s-option value="quantity">When the cart reaches a number of items</s-option>
-          </s-select>
+          <SSelect
+            block
+            title="Shopper gets the gift"
+            label="Shopper gets the gift"
+            value={unlock}
+            onChange={(value) => setUnlock(api, value)}
+            options={[
+              { value: "any", label: "With any purchase" },
+              { value: "subtotal", label: "When the cart reaches an amount" },
+              { value: "quantity", label: "When the cart reaches a number of items" },
+            ]}
+          />
           {unlock !== "any" && (
             <s-number-field label={unlock === "quantity" ? "Number of items" : "Cart total"} min={unlock === "quantity" ? 2 : 1} value={asText(trigger.value)} onInput={(event) => nested(api, "trigger", { value: event.currentTarget.value })} />
           )}
@@ -519,11 +560,18 @@ function giftSteps(api: FormApi): WizardStep[] {
               </s-button>
             </s-stack>
           )}
-          <s-select label="Show the gift on" value={asText(showOn.kind) || "all"} onChange={(event) => nested(api, "showOn", { kind: event.currentTarget.value })}>
-            <s-option value="all">Every product page</s-option>
-            <s-option value="collections">Products in chosen collections</s-option>
-            <s-option value="products">Chosen products</s-option>
-          </s-select>
+          <SSelect
+            block
+            title="Show the gift on"
+            label="Show the gift on"
+            value={asText(showOn.kind) || "all"}
+            onChange={(value) => nested(api, "showOn", { kind: value })}
+            options={[
+              { value: "all", label: "Every product page" },
+              { value: "collections", label: "Products in chosen collections" },
+              { value: "products", label: "Chosen products" },
+            ]}
+          />
           {asText(showOn.kind) === "collections" && <CollectionsField api={api} ids={asList(showOn.collectionIds)} onIds={(ids) => nested(api, "showOn", { collectionIds: ids })} />}
           {asText(showOn.kind) === "products" && <ProductsField api={api} heading="Products that show the gift" ids={asList(showOn.productIds)} onIds={(ids) => nested(api, "showOn", { productIds: ids })} />}
           <s-text color="subdued">
