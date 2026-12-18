@@ -51,8 +51,8 @@
     "@types/node": "^22.18.8",
     "@types/react": "^18.3.25",
     "@types/react-dom": "^18.3.7",
-    "@typescript-eslint/eslint-plugin": "^6.21.0",
-    "@typescript-eslint/parser": "^6.21.0",
+    "@typescript-eslint/eslint-plugin": "^8.76.0",
+    "@typescript-eslint/parser": "^8.76.0",
     "eslint": "^8.57.1",
     "eslint-import-resolver-typescript": "^3.10.1",
     "eslint-plugin-import": "^2.32.0",
@@ -65,7 +65,7 @@
     "prettier": "^3.6.2",
     "typescript": "^5.9.3",
     "vite": "^6.3.6",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "workspaces": [
     "extensions/*"
@@ -77,7 +77,20 @@
     "effect": "^3.22.6",
     "lodash": "^4.18.1",
     "p-map": "^4.0.0",
-    "qs": "^6.16.0"
+    "qs": "^6.16.0",
+    "cross-spawn": "^7.1.2",
+    "ws": "^8.23.3",
+    "js-yaml": "^4.3.3",
+    "undici": "^8.14.1",
+    "@fastify/busboy": "^3.2.7",
+    "flatted": "^3.5.0",
+    "deepmerge-ts": "^8.0.2",
+    "@remix-run/node-fetch-server": "^1.2.0",
+    "@graphql-tools/utils@^10": "^12.1.0",
+    "@graphql-tools/utils@^11": "^12.1.0",
+    "graphql-config": {
+      "minimatch": "^11.0.8"
+    }
   },
   "resolutions": {
     "qs": "^6.16.0"
