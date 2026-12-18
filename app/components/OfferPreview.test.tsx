@@ -65,9 +65,15 @@ describe("BundleOfferPreview", () => {
     expect(screen.getByText("Save $4.00")).toBeInTheDocument();
   });
 
-  test("asks to finish setting up the bundle before showing a preview", () => {
+  test("asks to choose the main product before showing a preview", () => {
     render(<BundleOfferPreview title="" main={null} partners={[]} kind="percent" value="10" />);
     expect(screen.getByText(/Choose the main product/)).toBeInTheDocument();
+  });
+
+  test("once the main product is chosen, says what is still missing: a product to bundle it with", () => {
+    render(<BundleOfferPreview title="" main={{ id: "gid://shopify/Product/1", title: "Shake" }} partners={[]} kind="percent" value="10" />);
+    expect(screen.getByText(/Add at least one product under .?Bundled with.? to see a preview/)).toBeInTheDocument();
+    expect(screen.queryByText(/Choose the main product/)).not.toBeInTheDocument();
   });
 });
 
