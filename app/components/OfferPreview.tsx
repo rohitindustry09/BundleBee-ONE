@@ -322,8 +322,11 @@ export function BundleOfferPreview({
   const amount = Number(value);
   const validAmount = Number.isFinite(amount) && amount > 0;
 
-  if (!main || partners.length === 0) {
-    return <p style={{ margin: 0, fontSize: 13, color: "#6d7175" }}>Choose the main product and its partners to see a preview.</p>;
+  if (!main) {
+    return <p style={{ margin: 0, fontSize: 13, color: "#6d7175" }}>Choose the main product to start the preview.</p>;
+  }
+  if (partners.length === 0) {
+    return <p style={{ margin: 0, fontSize: 13, color: "#6d7175" }}>Add at least one product under &quot;Bundled with&quot; to see a preview.</p>;
   }
 
   const partnerQuantity = partners.reduce((sum, partner) => sum + (Number(partner.quantity) || 0), 0);
