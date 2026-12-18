@@ -337,13 +337,14 @@
   object-fit: cover;
 }
 
-/* One variant picker per unit, shown only inside the chosen row. */
+/* One variant picker per unit, shown only inside the chosen row. A hairline above, a dashed one between units. */
 .bundlebee-offer__units {
   display: none;
   flex-basis: 100%;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 8px;
+  gap: 0;
+  margin-top: 10px;
+  border-top: 1px solid rgba(17, 24, 39, 0.08);
 }
 
 /* A quantity offer that lets the shopper choose sizes and how many itself: the theme's own size and quantity pickers in the
@@ -358,16 +359,31 @@
 }
 
 .bundlebee-offer__unit {
-  display: flex;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
+  column-gap: 12px;
+  padding: 9px 0;
 }
 
+.bundlebee-offer__unit + .bundlebee-offer__unit {
+  border-top: 1px dashed rgba(17, 24, 39, 0.1);
+}
+
+/* The unit's number, in a small round badge so every row starts on the same line. */
 .bundlebee-offer__unit-number {
-  min-width: 22px;
-  color: rgba(0, 0, 0, 0.55);
-  font-size: 0.8em;
-  font-weight: 600;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px var(--bb-primary);
+  color: var(--bb-primary);
+  font-size: 0.72em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
 .bundlebee-offer__unit-select,
@@ -1240,14 +1256,15 @@ a.bundlebee-fbt__title:hover {
   justify-content: space-between;
   gap: 8px;
   width: 100%;
-  min-height: 38px;
-  padding: 6px 12px;
-  border: 1.5px solid var(--bb-line);
-  border-radius: calc(var(--bb-radius) * 0.75);
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1.5px solid rgba(17, 24, 39, 0.14);
+  border-radius: 10px;
   background: #fff;
   color: var(--bb-ink);
   font: inherit;
   font-size: 0.9em;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
   transition: border-color 0.2s ease;
@@ -1295,8 +1312,9 @@ a.bundlebee-fbt__title:hover {
   overflow: auto;
   list-style: none;
   background: #fff;
-  border: 1.5px solid var(--bb-line);
-  border-radius: calc(var(--bb-radius) * 0.75);
+  border: 1.5px solid rgba(17, 24, 39, 0.14);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(17, 24, 39, 0.12);
   opacity: 0;
   visibility: hidden;
   transform: translateY(-4px);
@@ -1316,7 +1334,7 @@ a.bundlebee-fbt__title:hover {
   justify-content: space-between;
   gap: 8px;
   margin: 0;
-  padding: 8px 10px;
+  padding: 10px 12px;
   border-radius: 8px;
   color: var(--bb-ink);
   font-size: 0.9em;
@@ -1476,19 +1494,31 @@ a.bundlebee-fbt__title:hover {
 .bundlebee-offer__option-price{text-align:right}
 
 /* ---- variant swatches: colours and sizes you click, instead of one list ---- */
-.bundlebee-swatches{display:none;flex:1;min-width:0;flex-direction:column;gap:6px}
-.bb-sw .bundlebee-swatches{display:flex}
+.bundlebee-swatches{display:none;min-width:0;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:12px;row-gap:8px}
+.bb-sw .bundlebee-swatches{display:grid}
 .bb-sw .bundlebee-offer__unit-select{display:none}
-.bb-sw.bundlebee-offer__unit{align-items:flex-start}
-.bundlebee-swatch-group{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.bundlebee-swatch-label{min-width:48px;color:rgba(0,0,0,.55);font-size:.78em;font-weight:600}
-.bundlebee-swatch{min-width:34px;min-height:30px;padding:3px 11px;border:1.5px solid rgba(0,0,0,.18);border-radius:8px;background:#fff;color:inherit;font:inherit;font-size:.82em;line-height:1.2;cursor:pointer;transition:border-color .2s ease,background-color .2s ease,box-shadow .2s ease}
-.bundlebee-swatch:hover{border-color:var(--bb-primary)}
-.bundlebee-swatch[aria-pressed="true"]{border-color:var(--bb-primary);background:var(--bb-soft);box-shadow:0 0 0 1px var(--bb-primary)}
+.bundlebee-swatch-group{display:contents}
+.bundlebee-swatch-label{min-width:40px;max-width:84px;overflow:hidden;color:rgba(17,24,39,.5);font-size:.68em;font-weight:700;letter-spacing:.07em;text-overflow:ellipsis;text-transform:uppercase;white-space:nowrap}
+.bundlebee-swatch-values{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.bundlebee-swatch{display:inline-grid;place-items:center;min-width:40px;height:36px;padding:0 12px;border:1.5px solid rgba(17,24,39,.14);border-radius:10px;background:#fff;color:var(--bb-ink);font:inherit;font-size:.84em;font-weight:600;line-height:1;cursor:pointer;transition:border-color .18s ease,background-color .18s ease,color .18s ease}
+.bundlebee-swatch:hover:not(:disabled){border-color:var(--bb-primary);background:var(--bb-soft)}
+.bundlebee-swatch[aria-pressed="true"]{border-color:var(--bb-primary);background:var(--bb-primary);color:#fff}
 .bundlebee-swatch:disabled{opacity:.4;text-decoration:line-through;cursor:not-allowed}
 .bundlebee-swatch:focus-visible{outline:2px solid var(--bb-primary);outline-offset:2px}
-.bundlebee-swatch.is-dot{width:28px;min-width:28px;height:28px;min-height:28px;padding:0;border-radius:50%;font-size:0;border-color:rgba(0,0,0,.25)}
+.bundlebee-swatch.is-dot{width:30px;min-width:30px;height:30px;padding:0;border-radius:50%;font-size:0;border-color:rgba(17,24,39,.22)}
+.bundlebee-swatch.is-dot:hover:not(:disabled){background-color:inherit;border-color:var(--bb-primary)}
 .bundlebee-swatch.is-dot[aria-pressed="true"]{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--bb-primary)}
+/* With the size rows open the radio and the price line up with the pack's name, not the middle of a tall card. */
+.bundlebee-offer__option.is-selected:has(.bundlebee-offer__units){align-items:flex-start}
+.bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__radio{margin-top:1px}
+/* In a narrow column the option name sits above its buttons instead of beside them. */
+@container (max-width: 330px){
+  .bundlebee-offer__option.is-selected:has(.bundlebee-offer__units){flex-wrap:wrap}
+  .bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__option-price{flex-basis:100%;align-items:flex-start;padding-left:32px;text-align:left}
+  .bundlebee-swatches{grid-template-columns:minmax(0,1fr);row-gap:4px}
+  .bundlebee-swatch-label{max-width:none}
+  .bundlebee-swatch-group + .bundlebee-swatch-group .bundlebee-swatch-label{margin-top:4px}
+}
 
 /* ---- every arrangement adapts to the room it is given, with no setting to change ---- */
 .bundlebee-offer {
