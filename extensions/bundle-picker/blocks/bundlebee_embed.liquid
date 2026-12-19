@@ -5,12 +5,6 @@
   in the cart in step with the cart. The look (colours, corners) is set here, in the theme editor.
   Nothing is loaded on pages that have no offer and no gift.
 {%- endcomment -%}
-<!-- bundlebee: offers={{ app.metafields.bundlebee.offers.value.offers.size | default: 0 }} products={{ app.metafields.bundlebee.products.value | size }} raw={{ app.metafields.bundlebee.offers.value | size }}
-{%- for candidate in app.metafields.bundlebee.offers.value.offers -%}
-  {%- if candidate.type == 'gift' -%}
-    {%- assign gift_probe = app.metafields.bundlebee.products.value[candidate.giftProductId] %} gift enabled={{ candidate.enabled }} product={{ candidate.giftProductId }} variant={{ gift_probe.variantId }} available={{ gift_probe.available }}
-  {%- endif -%}
-{%- endfor %} -->
 {%- liquid
   assign offers = app.metafields.bundlebee.offers.value
   assign products = app.metafields.bundlebee.products.value
@@ -28,6 +22,19 @@
         endif
       endif
     endfor
+  endif
+  assign accent = block.settings.accent
+  if accent == blank
+    assign accent = '#b87400'
+  endif
+  assign soft = block.settings.soft
+  if soft == blank
+    assign soft = '#fff3d1'
+  endif
+  assign on_accent = '#ffffff'
+  assign accent_contrast = accent | color_contrast: '#ffffff'
+  if accent_contrast < 3
+    assign on_accent = '#161616'
   endif
   assign content = ''
   assign has_any = false
@@ -49,7 +56,7 @@
 
 {%- if has_any -%}
   {%- comment -%} Lines added together are drawn as one block in the theme's cart, and leave together. {%- endcomment -%}
-  <style>:root { --bb-primary: {{ block.settings.accent }}; --bb-soft: {{ block.settings.soft }}; }</style>
+  <style>:root { --bb-primary: {{ accent }}; --bb-soft: {{ soft }}; --bb-on-primary: {{ on_accent }}; }</style>
   <script src="{{ 'bundlebee-cart.js' | asset_url }}" data-bundlebee-cart data-label="{{ 'bundlebee.cart_group' | t | escape }}" defer></script>
 {%- endif -%}
 
@@ -58,8 +65,9 @@
   <style>
     html .bundlebee-offer,
     html .bundlebee-fbt {
-      --bb-primary: {{ block.settings.accent }};
-      --bb-soft: {{ block.settings.soft }};
+      --bb-primary: {{ accent }};
+      --bb-soft: {{ soft }};
+      --bb-on-primary: {{ on_accent }};
       --bb-radius: {{ block.settings.radius }}px;
     }
   </style>
@@ -119,9 +127,9 @@
               "id": {{ candidate.id | json }},
               "title": {{ candidate.title | json }},
               "variant": {{ info.variantId | json }},
-              "quantity": {{ candidate.quantity }},
+              "quantity": {{ candidate.quantity | default: 1 }},
               "kind": {{ candidate.trigger.kind | json }},
-              "value": {{ candidate.trigger.value }},
+              "value": {{ candidate.trigger.value | default: 0 }},
               "name": {{ info.title | json }}{{ gift_products }}
             }
             {%- for tier in candidate.tiers -%}
@@ -132,9 +140,9 @@
                   "id": {{ candidate.id | json }},
                   "title": {{ candidate.title | json }},
                   "variant": {{ tier_info.variantId | json }},
-                  "quantity": {{ tier.quantity }},
+                  "quantity": {{ tier.quantity | default: 1 }},
                   "kind": {{ tier.trigger.kind | json }},
-                  "value": {{ tier.trigger.value }},
+                  "value": {{ tier.trigger.value | default: 0 }},
                   "name": {{ tier_info.title | json }}{{ gift_products }}
                 }
               {%- endif -%}

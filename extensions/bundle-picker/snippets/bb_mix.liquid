@@ -82,11 +82,13 @@
                 <input type="hidden" data-bundlebee-mix-variant value="{{ first.id }}">
               {%- endif -%}
             </span>
-            <span class="bundlebee-fbt__price">{{ first.price | money }}</span>
-            <span class="bundlebee-step" role="group" aria-label="{{ pool_product.title | escape }}">
-              <button type="button" class="bundlebee-step__btn" data-bundlebee-mix-less aria-label="{{ 'bundlebee.less' | t }}" disabled>&minus;</button>
-              <span class="bundlebee-step__count" data-bundlebee-mix-count aria-live="polite">0</span>
-              <button type="button" class="bundlebee-step__btn" data-bundlebee-mix-more aria-label="{{ 'bundlebee.more' | t }}">+</button>
+            <span class="bundlebee-mix__buy">
+              <span class="bundlebee-fbt__price">{{ first.price | money }}</span>
+              <span class="bundlebee-step" role="group" aria-label="{{ pool_product.title | escape }}">
+                <button type="button" class="bundlebee-step__btn" data-bundlebee-mix-less aria-label="{{ 'bundlebee.less' | t }}" disabled>&minus;</button>
+                <span class="bundlebee-step__count" data-bundlebee-mix-count aria-live="polite">0</span>
+                <button type="button" class="bundlebee-step__btn" data-bundlebee-mix-more aria-label="{{ 'bundlebee.more' | t }}">+</button>
+              </span>
             </span>
           </li>
         {%- endif -%}

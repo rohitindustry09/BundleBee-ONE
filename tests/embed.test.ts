@@ -9,6 +9,16 @@ liquid.registerFilter("t", (key: string) => key);
 liquid.registerFilter("money", (cents: number) => `$${(cents / 100).toFixed(2)}`);
 liquid.registerFilter("image_url", (image: string) => String(image));
 liquid.registerFilter("asset_url", (file: string) => `/assets/${file}`);
+// Shopify's own colour filter: the WCAG contrast ratio between two #rrggbb colours.
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+};
+liquid.registerFilter("color_contrast", (color: string, other: string) => {
+  if (!/^#[0-9a-f]{6}$/i.test(String(color))) throw new Error("invalid color");
+  const [hi, lo] = [luminance(String(color)), luminance(other)].sort((a, b) => b - a);
+  return (hi! + 0.05) / (lo! + 0.05);
+});
 liquid.registerFilter("stylesheet_tag", (url: string) => `<link rel="stylesheet" href="${url}">`);
 
 const source = (file: string) => readFileSync(resolve(ext, "blocks", file), "utf8").replace(/\{% schema %\}[\s\S]*\{% endschema %\}/, "");
@@ -38,7 +48,7 @@ async function embed(offers: unknown[], options: { page?: string; productId?: nu
     all_products: { p1: shopProduct(1, 2000), p2: shopProduct(2, 1500) },
     app: { metafields: { bundlebee: { offers: { value: { v: 2, offers } }, products: { value: options.products ?? { [P(2)]: info(2), [P(9)]: info(9) } } } } },
     block: { id: "e", settings: { ...settings } },
-  })).replace(/<!-- bundlebee:[\s\S]*?-->/, "");
+  }));
 }
 
 async function slot(offers: unknown[], designMode = false, productId = 1) {
@@ -77,6 +87,48 @@ describe("the BundleBee app embed", () => {
       expect(html).not.toContain("bundle-picker.css");
       expect(html).toContain("bundlebee-cart.js");
     }
+  });
+
+  test("prints nothing for diagnosis: a visitor's page source holds no BundleBee comment, whatever the offers", async () => {
+    for (const html of [await embed([quantity, gift]), await embed([gift], { page: "index" }), await embed([quantity], { productId: 5 })]) {
+      expect(html).not.toContain("<!--");
+      expect(html).not.toMatch(/gift enabled=|offers=\d|variant=\d/);
+    }
+  });
+
+  test("the text on the accent is white on a dark accent and dark on a light one, so a button is always readable", async () => {
+    const withAccent = async (accent: string) => (await liquid.parseAndRender(source("bundlebee_embed.liquid"), {
+      request: { page_type: "product" },
+      product: shopProduct(1, 2000),
+      shop: { money_format: "${{amount}}" },
+      all_products: { p1: shopProduct(1, 2000) },
+      app: { metafields: { bundlebee: { offers: { value: { v: 2, offers: [quantity] } }, products: { value: {} } } } },
+      block: { id: "e", settings: { ...settings, accent } },
+    }));
+    for (const dark of ["#FF0000", "#B87400", "#111111", "#2563EB"]) expect(await withAccent(dark), dark).toContain("--bb-on-primary: #ffffff");
+    for (const light of ["#FFD700", "#FFFFFF", "#A7F3D0", "#FDE047"]) expect(await withAccent(light), light).toContain("--bb-on-primary: #161616");
+  });
+
+  test("a cleared colour setting falls back to the default look instead of breaking the page", async () => {
+    const html = await liquid.parseAndRender(source("bundlebee_embed.liquid"), {
+      request: { page_type: "product" },
+      product: shopProduct(1, 2000),
+      shop: { money_format: "${{amount}}" },
+      all_products: { p1: shopProduct(1, 2000) },
+      app: { metafields: { bundlebee: { offers: { value: { v: 2, offers: [quantity] } }, products: { value: {} } } } },
+      block: { id: "e", settings: { ...settings, accent: "", soft: "" } },
+    });
+    expect(html).not.toMatch(/Liquid error|invalid color/i);
+    expect(html).toContain("--bb-primary: #b87400");
+    expect(html).toContain("--bb-soft: #fff3d1");
+    expect(html).toContain("--bb-on-primary: #ffffff");
+  });
+
+  test("a gift saved without its numbers still gives valid JSON, so the gift bar never silently dies", async () => {
+    const odd = { ...gift, quantity: undefined, trigger: { kind: "quantity" } };
+    const html = await embed([odd], { page: "index" });
+    const list = JSON.parse(/<script type="application\/json"[^>]*>([\s\S]*?)<\/script>/.exec(html)![1]!) as { quantity: number; value: number }[];
+    expect(list[0]).toMatchObject({ quantity: 1, value: 0 });
   });
 
   test("a paused offer does not show", async () => {

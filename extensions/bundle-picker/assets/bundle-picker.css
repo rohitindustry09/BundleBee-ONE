@@ -277,7 +277,7 @@
   padding: 2px 9px;
   border-radius: 999px;
   background: var(--bb-primary);
-  color: #fff;
+  color:var(--bb-on-primary, #fff);
   font-size: 0.7em;
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -539,7 +539,7 @@ a.bundlebee-fbt__title:hover {
 
 .bundlebee-fbt__add-one:hover:not(:disabled) {
   background: var(--bb-primary);
-  color: #fff;
+  color:var(--bb-on-primary, #fff);
 }
 
 .bundlebee-fbt__add-one:active:not(:disabled),
@@ -578,7 +578,7 @@ a.bundlebee-fbt__title:hover {
   border: 0;
   border-radius: 10px;
   background: var(--bb-primary);
-  color: #fff;
+  color:var(--bb-on-primary, #fff);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -784,6 +784,7 @@ a.bundlebee-fbt__title:hover {
   flex-direction: row;
   gap: 12px;
   overflow-x: auto;
+  overflow-y: hidden;
   padding: 4px 2px 10px;
   scroll-snap-type: x mandatory;
   scrollbar-width: thin;
@@ -1502,7 +1503,7 @@ a.bundlebee-fbt__title:hover {
 .bundlebee-swatch-values{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
 .bundlebee-swatch{display:inline-grid;place-items:center;min-width:40px;height:36px;padding:0 12px;border:1.5px solid rgba(17,24,39,.14);border-radius:10px;background:#fff;color:var(--bb-ink);font:inherit;font-size:.84em;font-weight:600;line-height:1;cursor:pointer;transition:border-color .18s ease,background-color .18s ease,color .18s ease}
 .bundlebee-swatch:hover:not(:disabled){border-color:var(--bb-primary);background:var(--bb-soft)}
-.bundlebee-swatch[aria-pressed="true"]{border-color:var(--bb-primary);background:var(--bb-primary);color:#fff}
+.bundlebee-swatch[aria-pressed="true"]{border-color:var(--bb-primary);background:var(--bb-primary);color:var(--bb-on-primary, #fff)}
 .bundlebee-swatch:disabled{opacity:.4;text-decoration:line-through;cursor:not-allowed}
 .bundlebee-swatch:focus-visible{outline:2px solid var(--bb-primary);outline-offset:2px}
 .bundlebee-swatch.is-dot{width:30px;min-width:30px;height:30px;padding:0;border-radius:50%;font-size:0;border-color:rgba(17,24,39,.22)}
@@ -1545,5 +1546,48 @@ a.bundlebee-fbt__title:hover {
   .bundlebee-layout--grid .bundlebee-offer__option-price {
     margin-top: 0;
     text-align: right;
+  }
+}
+
+/* A pack with its size rows open needs room: in a grid it takes the whole row instead of one narrow column. */
+.bundlebee-layout--grid .bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) {
+  grid-column: 1 / -1;
+}
+
+/* A corner badge in a list gets a strip of its own above the content, so it never covers the price. */
+.bundlebee-layout--list.bundlebee-badge--corner .bundlebee-offer__option:has(.bundlebee-offer__pill) {
+  padding-top: 26px;
+}
+
+/* A grid that has collapsed to one column is a list again, so its corner badge needs the same strip. */
+@container (max-width: 339px) {
+  .bundlebee-layout--grid.bundlebee-badge--corner .bundlebee-offer__option:has(.bundlebee-offer__pill) {
+    padding-top: 26px;
+  }
+}
+
+/* Mix and match: each product's price and stepper travel together. In a narrow column they drop to a line of their own. */
+.bundlebee-mix__buy {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+@container (max-width: 400px) {
+  .bundlebee-mix .bundlebee-fbt__item {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  .bundlebee-mix .bundlebee-fbt__info {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .bundlebee-mix__buy {
+    flex: 1 1 100%;
+    justify-content: space-between;
   }
 }

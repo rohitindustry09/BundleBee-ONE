@@ -1,13 +1,28 @@
 {%- comment -%}
   The colours and corner roundness one offer asks for, as a small style rule for just that offer (its
   elements carry the class bundlebee-look-<id>). Prints nothing when the offer uses the theme's settings.
-  Colours are #RRGGBB, checked when the offer is saved and escaped here as well. Takes: offer.
+  Colours are #RRGGBB, checked when the offer is saved and again here. A light accent gets dark text on it, a dark one white. Takes: offer.
 {%- endcomment -%}
-{%- assign look = offer.appearance -%}
-{%- if look.accent != blank or look.soft != blank or look.radius != blank -%}
+{%- liquid
+  assign look = offer.appearance
+  assign accent = ''
+  assign first_char = look.accent | slice: 0, 1
+  if look.accent.size == 7 and first_char == '#'
+    assign accent = look.accent
+  endif
+  assign on_accent = ''
+  if accent != blank
+    assign on_accent = '#ffffff'
+    assign accent_contrast = accent | color_contrast: '#ffffff'
+    if accent_contrast < 3
+      assign on_accent = '#161616'
+    endif
+  endif
+-%}
+{%- if accent != blank or look.soft != blank or look.radius != blank -%}
 <style>
   html body .bundlebee-look-{{ offer.id | handleize }} {
-    {%- if look.accent != blank %} --bb-primary: {{ look.accent | escape }};{% endif -%}
+    {%- if accent != blank %} --bb-primary: {{ accent | escape }}; --bb-on-primary: {{ on_accent }};{% endif -%}
     {%- if look.soft != blank %} --bb-soft: {{ look.soft | escape }};{% endif -%}
     {%- if look.radius != blank %} --bb-radius: {{ look.radius | plus: 0 }}px;{% endif %}
   }
