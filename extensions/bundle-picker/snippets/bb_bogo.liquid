@@ -53,7 +53,8 @@
       assign reward_words = 'bundlebee.free' | t
     elsif reward.kind == 'percent'
       assign reward_each_cents = 100 | minus: reward.value | times: unit_cents | divided_by: 100.0 | round
-      assign reward_words = reward.value | append: '% ' | append: 'bundlebee.off' | t
+      assign off_word = 'bundlebee.off' | t
+      assign reward_words = reward.value | append: '% ' | append: off_word
     elsif reward.kind == 'amount'
       assign off_each = reward.value | times: 100 | round
       if off_each > unit_cents
