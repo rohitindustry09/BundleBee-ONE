@@ -82,3 +82,29 @@ describe(".env.example", () => {
     expect(listed).not.toContain("APP_STORE_REVIEW_URL");
   });
 });
+
+// The Hostinger branch also reads settings in server.js (the database and the keep-warm timer).
+describe(".env.example on the Hostinger branch", () => {
+  const example = read(".env.example");
+
+  it("lists the database and keep-warm settings as active lines", () => {
+    const active = activeNames(example);
+    for (const name of ["DATABASE_URL", "KEEP_WARM"]) {
+      expect(active, `${name} should be an active line`).toContain(name);
+    }
+  });
+
+  it("names every setting server.js reads", () => {
+    const listed = listedNames(example);
+    const used = new Set<string>();
+    for (const match of read("server.js").matchAll(/(?:process\.env|\benv)\.([A-Z][A-Z0-9_]*)/g)) used.add(match[1]);
+    for (const name of ["DB_HOST", "DB_NAME", "DB_USER", "DB_PASSWORD"]) used.add(name);
+    const missing = [...used].filter((name) => !["NODE_ENV", "PORT", "VITEST"].includes(name) && !listed.has(name));
+    expect(missing).toEqual([]);
+  });
+
+  it("leaves the database address blank so an unset database is not mistaken for a real one", () => {
+    expect(/^DATABASE_URL=\s*$/m.test(example)).toBe(true);
+    expect(/^KEEP_WARM=\s*$/m.test(example)).toBe(true);
+  });
+});
