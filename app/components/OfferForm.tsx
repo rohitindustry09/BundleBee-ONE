@@ -103,6 +103,7 @@ function renderPreviewBody(
           tiers={(Array.isArray(input.tiers) ? input.tiers : []) as never}
           badge={asText(input.badge)}
           badgeQuantity={Number(input.badgeQuantity) || 0}
+          badgeColor={asText(input.badgeColor)}
           title={asText(input.title)}
           device={device}
         />

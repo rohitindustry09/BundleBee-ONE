@@ -136,6 +136,22 @@ describe("the preview's badge", () => {
     expect(style).toContain("border-radius:999px");
   });
 
+  test("takes the colour chosen for it, with readable text on it, and keeps the dark default without one", () => {
+    const own = [
+      { quantity: 2, kind: "percent", value: 10 },
+      { quantity: 3, kind: "percent", value: 20 },
+      { quantity: 4, kind: "percent", value: 30, badge: "Best value", badgeColor: "#fde047" },
+    ] as never;
+    const html = renderToStaticMarkup(<QuantityOfferPreview tiers={own} compact badge="Most popular" badgeQuantity={3} badgeColor="#2563eb" />);
+    const all = html.split('class="bxp-row"').slice(1);
+    const pill = (quantity: number) => all.find((part) => part.includes(`${quantity} pack`))!.match(/class="bxp-badge" style="[^"]*"/)![0];
+    expect(pill(3)).toContain("background:#2563eb");
+    expect(pill(3)).toContain("color:#ffffff");
+    expect(pill(4)).toContain("background:#fde047");
+    expect(pill(4)).toContain("color:#161616");
+    expect(row(rows({ badgeQuantity: 2 }), 2).match(/class="bxp-badge" style="[^"]*"/)![0]).toContain("background:#111827");
+  });
+
   test("is left out when there is no badge text", () => {
     expect(rows({ badge: "" }).join("")).not.toContain("bxp-badge");
   });

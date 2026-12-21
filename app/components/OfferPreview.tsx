@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { readableOn } from "../lib/colour";
 import type { DiscountKind } from "../lib/offers";
 import { badgedTier, cleanTiers } from "../lib/offers";
 import { useMoney } from "./currency-context";
@@ -10,6 +11,7 @@ export interface TierInput {
   value: unknown;
   label?: unknown;
   badge?: unknown;
+  badgeColor?: unknown;
 }
 
 export interface PreviewProduct {
@@ -126,6 +128,8 @@ interface OptionRowProps {
   save?: string;
   image?: string;
   badge?: string;
+  /** The pill's colour as #rrggbb; the dark default when left out. */
+  badgeColor?: string;
   chips?: Chip[];
   priceCents: number;
   wasCents?: number;
@@ -159,7 +163,7 @@ export function CheckMark({ checked = true }: { checked?: boolean }) {
   );
 }
 
-export function OptionRow({ title, sub, save, image, badge, chips, priceCents, wasCents, selected }: OptionRowProps) {
+export function OptionRow({ title, sub, save, image, badge, badgeColor, chips, priceCents, wasCents, selected }: OptionRowProps) {
   const money = useMoney();
   return (
     <div
@@ -254,8 +258,8 @@ export function OptionRow({ title, sub, save, image, badge, chips, priceCents, w
             whiteSpace: "nowrap",
             padding: "2px 10px",
             borderRadius: 999,
-            background: INK,
-            color: "#fff",
+            background: badgeColor || INK,
+            color: badgeColor ? readableOn(badgeColor) : "#fff",
             fontSize: 11,
             fontWeight: 700,
             lineHeight: 1.2,
@@ -283,6 +287,7 @@ export function QuantityOfferPreview({
   compact = false,
   badge = "",
   badgeQuantity,
+  badgeColor = "",
   title = "",
   device,
 }: {
@@ -291,6 +296,8 @@ export function QuantityOfferPreview({
   badge?: string;
   /** The pack (its quantity) that carries the badge; the best, last pack when unset or not one of the packs. */
   badgeQuantity?: number;
+  /** The main badge's pill colour as #rrggbb; the dark default when empty. */
+  badgeColor?: string;
   /** The offer's name, shown as the heading when the preview is framed as a storefront card. */
   title?: string;
   /** Set to show the preview inside a storefront-style card, at desktop or mobile width. */
@@ -298,7 +305,7 @@ export function QuantityOfferPreview({
 }) {
   const money = useMoney();
   const [unitCents, setUnitCents] = useState(2000);
-  const clean = cleanTiers(tiers.map((tier) => ({ quantity: tier.quantity, kind: tier.kind, value: tier.value, label: tier.label, badge: tier.badge })));
+  const clean = cleanTiers(tiers.map((tier) => ({ quantity: tier.quantity, kind: tier.kind, value: tier.value, label: tier.label, badge: tier.badge, badgeColor: tier.badgeColor })));
   const badged = badgedTier(clean, badgeQuantity);
 
   const body = (
@@ -315,6 +322,10 @@ export function QuantityOfferPreview({
             const savedCents = wasCents - total;
             const save =
               savedCents <= 0 ? undefined : tier.kind === "percent" ? `Save ${tier.value}%` : `Save ${money(savedCents)}`;
+            // A pack's own badge, with its own colour, wins; otherwise the main badge, with the main colour, on its pack.
+            const own = tier.badge !== "";
+            const shownBadge = own ? tier.badge : index === badged ? badge : "";
+            const shownColor = own ? tier.badgeColor : index === badged ? badgeColor : "";
             return (
               <OptionRow
                 key={index}
@@ -324,7 +335,8 @@ export function QuantityOfferPreview({
                 priceCents={total}
                 wasCents={wasCents}
                 selected={index === badged}
-                badge={tier.badge || (index === badged ? badge : undefined) || undefined}
+                badge={shownBadge || undefined}
+                badgeColor={shownColor || undefined}
               />
             );
           })}

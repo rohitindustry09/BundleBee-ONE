@@ -13,6 +13,16 @@ const source = readFileSync(resolve(root, "snippets/bb_quantity.liquid"), "utf8"
 const engine = new Liquid({ root: [`${__dirname}/../extensions/bundle-picker/snippets`], extname: ".liquid", jsTruthy: false });
 engine.registerFilter("t", (key: string) => key);
 engine.registerFilter("money", (cents: number) => `$${(cents / 100).toFixed(2)}`);
+// Shopify's own colour filter: the WCAG contrast ratio between two #rrggbb colours.
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+};
+engine.registerFilter("color_contrast", (color: string, other: string) => {
+  if (!/^#[0-9a-f]{6}$/i.test(String(color))) throw new Error("invalid color");
+  const [hi, lo] = [luminance(String(color)), luminance(other)].sort((a, b) => b - a);
+  return (hi! + 0.05) / (lo! + 0.05);
+});
 
 const P1 = "gid://shopify/Product/1";
 
@@ -139,6 +149,45 @@ describe("the quantity offer block", () => {
       const html = await render(singleVariantProduct, { offers: [quantityOffer({ tiers, badge: "" })] });
       expect(rowOf(html, 2)).toContain("Starter");
       expect(html.match(/bundlebee-offer__ribbon"/g)).toHaveLength(1);
+    });
+
+    describe("the badge colour", () => {
+      const ribbonOf = (html: string, quantity: number) => rowOf(html, quantity).match(/<span class="bundlebee-offer__ribbon"[^>]*>/)?.[0] ?? "";
+
+      test("a pack's own colour paints that pack's pill, and the main colour paints the main badge's pill", async () => {
+        const tiers = [
+          { quantity: 2, kind: "percent", value: 10 },
+          { quantity: 3, kind: "percent", value: 20 },
+          { quantity: 4, kind: "percent", value: 30, badge: "Best value", badgeColor: "#f5b83d" },
+        ];
+        const html = await render(singleVariantProduct, { offers: [quantityOffer({ tiers, badge: "Most popular", badgeQuantity: 3, badgeColor: "#2563eb" })] });
+        expect(ribbonOf(html, 3)).toContain("background: #2563eb");
+        expect(ribbonOf(html, 4)).toContain("background: #f5b83d");
+      });
+
+      test("the text on the pill stays readable: white on a dark colour, near-black on a light one", async () => {
+        const tiers = [
+          { quantity: 2, kind: "percent", value: 10, badge: "Dark", badgeColor: "#111827" },
+          { quantity: 3, kind: "percent", value: 20, badge: "Light", badgeColor: "#fde047" },
+        ];
+        const html = await render(singleVariantProduct, { offers: [quantityOffer({ tiers, badge: "", badgeQuantity: 0 })] });
+        expect(ribbonOf(html, 2)).toContain("color: #ffffff");
+        expect(ribbonOf(html, 3)).toContain("color: #161616");
+      });
+
+      test("a pack with the main badge and no colour of its own uses the main colour; without any colour the pill keeps its default look", async () => {
+        const coloured = await render(singleVariantProduct, { offers: [quantityOffer({ badgeColor: "#b91c1c" })] });
+        expect(ribbonOf(coloured, 3)).toContain("background: #b91c1c");
+        const plain = await render(singleVariantProduct, { offers: [quantityOffer()] });
+        expect(ribbonOf(plain, 3)).toBe('<span class="bundlebee-offer__ribbon">');
+      });
+
+      test("a colour that is not #rrggbb is ignored, so nothing unsafe reaches the page", async () => {
+        const tiers = [{ quantity: 2, kind: "percent", value: 10, badge: "Odd", badgeColor: 'red;" onmouseover="x' }];
+        const html = await render(singleVariantProduct, { offers: [quantityOffer({ tiers, badge: "", badgeColor: "javascript:1" })] });
+        expect(ribbonOf(html, 2)).toBe('<span class="bundlebee-offer__ribbon">');
+        expect(html).not.toContain("onmouseover");
+      });
     });
 
     test("falls back to the last pack when the chosen pack no longer exists", async () => {

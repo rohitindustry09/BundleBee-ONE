@@ -27,6 +27,8 @@ export interface Tier {
   label: string;
   /** An optional badge on this pack alone, such as "Best value". Empty for none. */
   badge: string;
+  /** The colour of that badge's pill as #rrggbb, or empty for the default (dark). */
+  badgeColor: string;
 }
 
 export interface Reward {
@@ -104,10 +106,15 @@ export interface Appearance {
 
 const HEX_COLOUR = /^#[0-9a-fA-F]{6}$/;
 
+/** A colour as lower-case #rrggbb, or empty when the value is anything else. */
+function hexColour(raw: unknown): string {
+  return typeof raw === "string" && HEX_COLOUR.test(raw.trim()) ? raw.trim().toLowerCase() : "";
+}
+
 /** A design and optional colours; anything unreadable falls back to the defaults (the theme's settings). */
 export function cleanAppearance(value: unknown): Appearance {
   const input = isRecord(value) ? value : {};
-  const colour = (raw: unknown) => (typeof raw === "string" && HEX_COLOUR.test(raw.trim()) ? raw.trim().toLowerCase() : "");
+  const colour = hexColour;
   const radius = input.radius === null || input.radius === "" || input.radius === undefined ? null : whole(input.radius, 0, 28);
   return {
     design: DESIGNS.find((item) => item === input.design) ?? "cards",
@@ -131,6 +138,8 @@ export interface QuantityOffer extends OfferBase {
   badge: string;
   /** The pack (its quantity) that carries the badge. 0 means the best, last pack. */
   badgeQuantity: number;
+  /** The colour of the main badge's pill as #rrggbb, or empty for the default (dark). */
+  badgeColor: string;
   /** Set when the offer's own size pickers replace the theme's size and quantity pickers, which are then hidden. Left out when they show. */
   hideThemePickers?: true;
 }
@@ -414,7 +423,7 @@ export function cleanTiers(value: unknown): Tier[] {
     if (quantity === null || kind === null) continue;
     const amount = cleanValue(kind, raw.value);
     if (amount === null) continue;
-    byQuantity.set(quantity, { quantity, kind, value: amount, label: text(raw.label, LIMITS.label), badge: text(raw.badge, LIMITS.badge) });
+    byQuantity.set(quantity, { quantity, kind, value: amount, label: text(raw.label, LIMITS.label), badge: text(raw.badge, LIMITS.badge), badgeColor: hexColour(raw.badgeColor) });
   }
   return [...byQuantity.values()].sort((a, b) => a.quantity - b.quantity).slice(0, LIMITS.tiers);
 }
@@ -523,6 +532,7 @@ export function cleanOffer(input: unknown): Offer | null {
         collectionIds,
         tiers,
         badge: text(input.badge, LIMITS.badge),
+        badgeColor: hexColour(input.badgeColor),
         badgeQuantity: tiers.some((tier) => tier.quantity === whole(input.badgeQuantity, 2, LIMITS.maxQuantity)) ? (whole(input.badgeQuantity, 2, LIMITS.maxQuantity) as number) : 0,
         ...(input.hideThemePickers === true ? { hideThemePickers: true as const } : {}),
       };
