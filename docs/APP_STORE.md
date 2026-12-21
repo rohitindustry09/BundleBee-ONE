@@ -44,8 +44,10 @@ pricing in the introduction, details, feature list, icon or any image, so no "fr
 Shopify's advice: a 2 to 3 minute promotional video is best; without one, a static image that shows the app's benefit.
 
 - **Feature image:** `docs/listing/feature-image.png` (1600 x 900, 16:9; source `docs/listing/feature-image.html`).
-  One focal point (the deal picker as shoppers see it), solid dark background, text contrast 5.2:1 or better.
-- **Alt text:** "A product page deal picker with 1 pack, 2 pack and 3 pack choices. The 3 pack is selected and marked Most popular."
+  One focal point: the real deal picker as shoppers see it on the demo store (the app's own markup and stylesheet, with the real
+  product photo), on a solid dark background. The text on the dark side is 10:1 or better. The prices inside the picker are the demo
+  store's own product prices and discounts, not app pricing.
+- **Alt text:** "A product page deal picker with 1 pack, 2 pack and 4 pack choices. The 2 pack is open with a colour and size choice for each item, and the 4 pack is marked Most popular."
 - **Image rules to keep:** no Shopify logo, no pricing or statistics, do not repeat the subtitle, not only a logo. Every image in the
   listing must be different from the others, and screenshots must show the real app with no desktop or browser window around them.
 - **To re-render after an edit:**
