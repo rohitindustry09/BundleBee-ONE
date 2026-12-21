@@ -7,7 +7,6 @@ var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
 var ADD_TO_CART_FORM = /\/cart\/add(\.js)?(\?|$)/;
 var CART_CHANGE = /\/cart\/(add|change|update|clear)(\.js)?(\?|$)/;
 var REF = "_bb";
-var GROUP = "_bb_group";
 function each(list, run) {
 for (var i = 0; i < list.length; i += 1) run(list[i], i);
 }
@@ -49,24 +48,6 @@ function setThemeVariant(variantId) {
 themeFields("id").forEach(function (field) {
 setField(field, variantId);
 });
-}
-function newGroup(size) {
-try { window.localStorage.setItem("bb_g", "1"); } catch (e) {}
-return Math.random().toString(36).slice(2, 8) + "-" + size;
-}
-function withGroup(item, gid) {
-(item.properties = item.properties || {})[GROUP] = gid;
-return item;
-}
-function tagThemeForm(gid) {
-var field = themeFields("id")[0];
-if (!field) return;
-var input = document.createElement("input");
-input.type = "hidden";
-input.name = "properties[" + GROUP + "]";
-input.value = gid;
-field.form.appendChild(input);
-window.setTimeout(function () { input.remove(); }, 1500);
 }
 function post(url, body) {
 var send = nativeFetch || window.fetch;
@@ -182,13 +163,6 @@ if (card.hasAttribute("data-bundlebee-quantity-offer")) extras = extras.concat(q
 extras = extras.concat(addItemsExtras(card));
 });
 var main = formItem(form);
-if (extras.length) {
-var gid = newGroup(extras.length + 1);
-main.properties[GROUP] = gid;
-extras.forEach(function (item) {
-withGroup(item, gid);
-});
-}
 buying = true;
 window.setTimeout(function () {
 buying = false;

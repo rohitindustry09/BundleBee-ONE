@@ -85,15 +85,14 @@ describe("two different sizes in one pack", () => {
     expect(adds[0]!.items).toMatchObject([{ id: S, quantity: 1 }]);
   });
 
-  test("the extra line carries the same bundle tag as the theme's own line, so the discount sees one pack", async () => {
+  test("no private tag is put on the extra line or on the theme's own line, so the cart merges lines as it always does", async () => {
     page();
     const adds = load();
     button().addEventListener("click", (event) => event.preventDefault());
     button().click();
     await vi.advanceTimersByTimeAsync(200);
-    const tag = adds[0]!.items[0]!.properties?._bb_group;
-    expect(tag).toMatch(/-2$/);
-    expect(document.querySelector<HTMLInputElement>('form [name="properties[_bb_group]"]')?.value).toBe(tag);
+    expect(adds[0]!.items[0]!.properties?._bb_group).toBeUndefined();
+    expect(document.querySelector('form [name="properties[_bb_group]"]')).toBeNull();
   });
 
   test("pressing Enter in the form, a submit with no click, adds S once", async () => {

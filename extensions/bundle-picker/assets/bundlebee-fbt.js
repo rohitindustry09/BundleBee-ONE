@@ -7,7 +7,6 @@ var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
 var ADD_TO_CART_FORM = /\/cart\/add(\.js)?(\?|$)/;
 var CART_CHANGE = /\/cart\/(add|change|update|clear)(\.js)?(\?|$)/;
 var REF = "_bb";
-var GROUP = "_bb_group";
 function each(list, run) {
 for (var i = 0; i < list.length; i += 1) run(list[i], i);
 }
@@ -73,33 +72,6 @@ return response.json();
 }
 function addToCart(items) {
 return post("/cart/add.js", { items: items });
-}
-function newGroup(size) {
-try { window.localStorage.setItem("bb_g", "1"); } catch (e) {}
-return Math.random().toString(36).slice(2, 8) + "-" + size;
-}
-function withGroup(item, gid) {
-(item.properties = item.properties || {})[GROUP] = gid;
-return item;
-}
-function tagThemeForm(gid) {
-var field = themeFields("id")[0];
-if (!field) return;
-var input = document.createElement("input");
-input.type = "hidden";
-input.name = "properties[" + GROUP + "]";
-input.value = gid;
-field.form.appendChild(input);
-window.setTimeout(function () { input.remove(); }, 1500);
-}
-function holdPending() {
-window.__bbPending = (window.__bbPending || 0) + 1;
-var done = false;
-return function () {
-if (done) return;
-done = true;
-window.__bbPending = Math.max(0, (window.__bbPending || 1) - 1);
-};
 }
 function priceOf(control) {
 if (!control) return 0;
@@ -202,13 +174,7 @@ if (main && current && String(current.value) !== String(main.variant)) setThemeV
 if (!others.length) return;
 event.preventDefault();
 event.stopImmediatePropagation();
-var gid = newGroup(others.length + 1);
-others.forEach(function (item) {
-withGroup(item, gid);
-});
-tagThemeForm(gid);
 fbtStatus(root, "", false);
-var release = holdPending();
 addToCart(others)
 .then(function () {
 passing = true;
@@ -217,10 +183,8 @@ resume();
 } finally {
 passing = false;
 }
-window.setTimeout(release, 1500);
 })
 .catch(function () {
-release();
 fbtStatus(root, root.getAttribute("data-failed") || "", true);
 });
 }

@@ -120,10 +120,9 @@ var heldAt = 0;
 
 /**
  * The theme draws its cart drawer from the answer to its own add, so what the cards add alongside goes into the cart FIRST,
- * tagged as one block, and then the press carries on exactly as the theme would have handled it. The drawer is drawn once,
- * with everything in it. Until the theme's add has started the cart script is told the block is still being added, so it
- * does not take it apart. If the extras cannot be added the press still goes, untagged, so nothing is lost. Returns true
- * when the press was held.
+ * and then the press carries on exactly as the theme would have handled it. The drawer is drawn once, with everything in it.
+ * Nothing private is put on any line: they are ordinary cart lines, merged by Shopify as it always does. If the extras cannot
+ * be added the press still goes, so nothing is lost. Returns true when the press was held.
  */
 function holdForExtras(event, resume) {
   if (passing) return false;
@@ -138,13 +137,7 @@ function holdForExtras(event, resume) {
   event.preventDefault();
   event.stopImmediatePropagation();
   heldAt = Date.now();
-  var gid = newGroup(extras.length + 1);
-  extras.forEach(function (item) {
-    withGroup(item, gid);
-  });
-  var release = holdPending();
-  var carryOn = function (added) {
-    if (added) tagThemeForm(gid);
+  var carryOn = function () {
     passing = true;
     try {
       resume();
@@ -152,16 +145,8 @@ function holdForExtras(event, resume) {
       passing = false;
       heldAt = 0;
     }
-    window.setTimeout(release, 1500);
   };
-  addToCart(extras).then(
-    function () {
-      carryOn(true);
-    },
-    function () {
-      carryOn(false);
-    },
-  );
+  addToCart(extras).then(carryOn, carryOn);
   return true;
 }
 

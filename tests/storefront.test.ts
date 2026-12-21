@@ -203,11 +203,9 @@ describe("frequently bought together in the page", () => {
       press();
       await vi.runAllTimersAsync();
       expect(events).toEqual(["add 20,30", "theme add-to-cart"]);
-      // everything added together shares one tag, on the products we add and on the theme's own line
-      const tags = new Set(bodies[0]!.items.map((item) => item.properties?._bb_group));
-      expect(tags.size).toBe(1);
-      expect([...tags][0]).toMatch(/-3$/);
-      expect(seen.group).toBe([...tags][0]);
+      // nothing private is added to any line: the cart merges them as it always does
+      expect(bodies[0]!.items.every((item) => item.properties?._bb_group === undefined)).toBe(true);
+      expect(seen.group).toBeNull();
     });
 
     test("pressing Enter in the form (a submit with no click) works the same way", async () => {

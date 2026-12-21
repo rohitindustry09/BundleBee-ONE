@@ -7,7 +7,6 @@ var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
 var ADD_TO_CART_FORM = /\/cart\/add(\.js)?(\?|$)/;
 var CART_CHANGE = /\/cart\/(add|change|update|clear)(\.js)?(\?|$)/;
 var REF = "_bb";
-var GROUP = "_bb_group";
 function each(list, run) {
 for (var i = 0; i < list.length; i += 1) run(list[i], i);
 }
@@ -93,33 +92,6 @@ return null;
 }
 function addToCart(items) {
 return post("/cart/add.js", { items: items });
-}
-function newGroup(size) {
-try { window.localStorage.setItem("bb_g", "1"); } catch (e) {}
-return Math.random().toString(36).slice(2, 8) + "-" + size;
-}
-function withGroup(item, gid) {
-(item.properties = item.properties || {})[GROUP] = gid;
-return item;
-}
-function tagThemeForm(gid) {
-var field = themeFields("id")[0];
-if (!field) return;
-var input = document.createElement("input");
-input.type = "hidden";
-input.name = "properties[" + GROUP + "]";
-input.value = gid;
-field.form.appendChild(input);
-window.setTimeout(function () { input.remove(); }, 1500);
-}
-function holdPending() {
-window.__bbPending = (window.__bbPending || 0) + 1;
-var done = false;
-return function () {
-if (done) return;
-done = true;
-window.__bbPending = Math.max(0, (window.__bbPending || 1) - 1);
-};
 }
 var MAX_EACH = 20;
 function countOf(row) {
@@ -228,13 +200,7 @@ setThemeQuantity(mine.quantity);
 if (!others.length) return;
 event.preventDefault();
 event.stopImmediatePropagation();
-var gid = newGroup(others.length + (mine ? 1 : 0));
-others.forEach(function (item) {
-withGroup(item, gid);
-});
-if (mine) tagThemeForm(gid);
 mixStatus(root, "", false);
-var release = holdPending();
 addToCart(others)
 .then(function () {
 if (mine) {
@@ -248,7 +214,6 @@ clearMix(root);
 window.setTimeout(function () {
 readCart(root);
 }, 900);
-window.setTimeout(release, 1500);
 return null;
 }
 return announceCartChange()
@@ -256,11 +221,9 @@ return announceCartChange()
 mixStatus(root, root.getAttribute("data-added") || "", false);
 clearMix(root);
 return readCart(root);
-})
-.then(release);
+});
 })
 .catch(function () {
-release();
 mixStatus(root, root.getAttribute("data-failed") || "", true);
 });
 }

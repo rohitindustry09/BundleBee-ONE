@@ -43,14 +43,12 @@ function load(extras: "manual" | "never" = "manual") {
     return Promise.resolve(json({ items: [], item_count: 0 }));
   }) as typeof window.fetch;
   for (const key of Object.keys(window).filter((name) => name.startsWith("__bb_"))) delete (window as unknown as Record<string, unknown>)[key];
-  delete (window as unknown as Record<string, unknown>).__bbPending;
   (0, eval)(readFileSync(`${__dirname}/../extensions/bundle-picker/assets/bundlebee-core.js`, "utf8"));
   return { log, finishExtras: (ok = true) => finishExtras(ok) };
 }
 
 const form = () => document.querySelector("form")!;
 const button = () => document.querySelector<HTMLButtonElement>("form button")!;
-const pending = () => (window as unknown as Record<string, number>).__bbPending ?? 0;
 const tag = () => document.querySelector<HTMLInputElement>('form [name="properties[_bb_group]"]');
 
 /** The theme's own add: it sends a request when its form is submitted, and says what it saw. */
@@ -86,7 +84,7 @@ describe("the other sizes of a pack are added before the theme's own add", () =>
     expect(log).toEqual(["extras-sent"]);
     finishExtras();
     await vi.advanceTimersByTimeAsync(0);
-    expect(log).toEqual(["extras-sent", "extras-done", `theme-sent:${S}:tagged`]);
+    expect(log).toEqual(["extras-sent", "extras-done", `theme-sent:${S}:untagged`]);
   });
 
   test("a theme that adds from the button click and never submits is carried on the same way", async () => {
@@ -113,7 +111,7 @@ describe("the other sizes of a pack are added before the theme's own add", () =>
     expect(log).toEqual(["extras-sent"]);
     finishExtras();
     await vi.advanceTimersByTimeAsync(0);
-    expect(log).toEqual(["extras-sent", "extras-done", `theme-sent:${S}:tagged`]);
+    expect(log).toEqual(["extras-sent", "extras-done", `theme-sent:${S}:untagged`]);
   });
 
   test("the press is not carried out twice: the theme's own add runs once", async () => {
@@ -156,7 +154,7 @@ describe("the other sizes of a pack are added before the theme's own add", () =>
     expect(log.filter((entry) => entry.startsWith("theme-sent"))).toHaveLength(2);
   });
 
-  test("when the other sizes cannot be added, the theme's own add still goes, without the pack tag", async () => {
+  test("when the other sizes cannot be added, the theme's own add still goes", async () => {
     page();
     const { log, finishExtras } = load();
     themeSubmits(log);
@@ -164,9 +162,6 @@ describe("the other sizes of a pack are added before the theme's own add", () =>
     finishExtras(false);
     await vi.advanceTimersByTimeAsync(0);
     expect(log).toEqual(["extras-sent", "extras-failed", `theme-sent:${S}:untagged`]);
-    expect(pending()).toBe(1);
-    await vi.advanceTimersByTimeAsync(1600);
-    expect(pending()).toBe(0);
   });
 
   test("an add that never answers does not hold Add to cart for ever", async () => {
@@ -188,25 +183,5 @@ describe("the other sizes of a pack are added before the theme's own add", () =>
     button().click();
     await vi.advanceTimersByTimeAsync(0);
     expect(log).toEqual([`theme-sent:${S}:untagged`]);
-    expect(pending()).toBe(0);
-  });
-});
-
-describe("the cart script is told the pack is still being added", () => {
-  test("from the press until the theme's own add has started, and for a moment after", async () => {
-    page();
-    const { finishExtras, log } = load();
-    themeSubmits(log);
-    expect(pending()).toBe(0);
-    button().click();
-    expect(pending()).toBe(1);
-    await vi.advanceTimersByTimeAsync(500);
-    expect(pending()).toBe(1);
-    finishExtras();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(log.some((entry) => entry.startsWith("theme-sent"))).toBe(true);
-    expect(pending()).toBe(1);
-    await vi.advanceTimersByTimeAsync(1600);
-    expect(pending()).toBe(0);
   });
 });

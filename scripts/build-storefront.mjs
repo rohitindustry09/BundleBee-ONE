@@ -15,20 +15,20 @@ const root = resolve(here, "..");
 
 const BUNDLES = {
   "bundlebee-core.js": {
-    helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeQuantity", "setThemeVariant", "group", "post", "getCart", "announceCartChange", "addToCart", "packExtras", "holdPending"],
+    helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeQuantity", "setThemeVariant", "post", "getCart", "announceCartChange", "addToCart", "packExtras"],
     source: "core",
   },
   // "Buy it now" skips the cart: this puts the pack's sizes and the free gift in it first. Loaded ahead of core.
   "bundlebee-buy.js": {
-    helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeQuantity", "setThemeVariant", "group", "post", "packExtras"],
+    helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeQuantity", "setThemeVariant", "post", "packExtras"],
     source: "buy",
   },
   "bundlebee-fbt.js": {
-    helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeVariant", "formatMoney", "currencyRate", "post", "addToCart", "group", "holdPending"],
+    helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeVariant", "formatMoney", "currencyRate", "post", "addToCart"],
     source: "fbt",
   },
   "bundlebee-mix.js": {
-    helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeQuantity", "setThemeVariant", "post", "getCart", "announceCartChange", "addToCart", "group", "holdPending"],
+    helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeQuantity", "setThemeVariant", "post", "getCart", "announceCartChange", "addToCart"],
     source: "mix",
   },
   "bundlebee-dropdown.js": {
