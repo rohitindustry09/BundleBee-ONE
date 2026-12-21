@@ -1,79 +1,95 @@
-# App Store readiness
+# App Store listing and review
 
-Status of each item is honest: **done** is built and tested in this repository; **you** needs something only the account owner can do.
+One place for everything the listing needs. **done** is built and tested in this repository; **you** needs something only the
+account owner can do in the Partner Dashboard. Character counts are checked against Shopify's limits.
 
-## What you must do in the Partner Dashboard
+## The app, as it is today
 
-1. **Protected customer data access.** BundleBee no longer reads orders, so there is nothing to request for them. The one place a
-   customer field is used is the discount Function's first-order check (`buyerIdentity.customer.numberOfOrders`). If Shopify's
-   review asks about it, declare it as Level 1 (an order count only, never names, addresses, phones or emails), or remove the
-   "first order only" condition.
-2. **Plans** (app → Distribution/Pricing → managed pricing). Create the paid plan and its price. The Free and Unlimited plans in the
-   app (`app/lib/plans.ts`) only say what each plan allows; the price lives on Shopify. Set `SHOPIFY_APP_HANDLE` to the app's handle.
-3. **Scopes.** `shopify.app.toml` asks for `read_orders, read_products, read_themes, write_app_proxy, write_discounts`: read paid orders for billing and analytics,
-   pick products and read their prices, check the theme block is on, create the discount that applies the offers, and
-   `write_app_proxy`, which Shopify requires of any app with an app proxy (the storefront counts offer views through it). After changing scopes, run `shopify app deploy`.
-4. **App listing**: icon, screenshots, the text in the draft below, the privacy policy URL, the support email.
-5. **Release the app version** with `shopify app deploy` (see DEPLOY.md), then **submit for review**.
+- **Name:** BundleBee Deals (handle `bundlebee-deals`), live at `https://bundlebee.techmonkies.com`.
+- **Scopes:** `read_orders, read_products, read_themes, write_app_proxy, write_discounts`.
+  - `read_orders`: paid orders that carried a bundle, for fees and Analytics (no customer name, email or address is stored).
+  - `read_products`: pick products and read their prices. `read_themes`: check the theme block is switched on.
+  - `write_discounts`: the discount Function that applies the deals. `write_app_proxy`: Shopify requires it of any app with a proxy
+    (the storefront counts views through it).
+- **Plans (managed pricing, prices in US dollars; Shopify shows an estimate in the merchant's billing currency):**
+  - **Free:** the first 10 bundle orders each month cost nothing. At 10, deals pause until the merchant chooses a plan.
+  - **Performance:** 1% of bundle sales up to $2,000 a month and 0.5% above, at most $5 on one order and $49 in a 30-day period;
+    the first 10 bundle orders each month are free.
+  - **Unlimited:** a flat $49 a month, every bundle order included.
+- **Privacy policy / terms:** `https://bundlebee.techmonkies.com/privacy` and `/terms` (already match the orders, currency and
+  retention facts above).
+
+## Listing text (copy and paste)
+
+Words to use: **deal** or **bundle**, never "offer" in the listing. Do not mention a card.
+
+| Field | Limit | Text |
+| --- | --- | --- |
+| App name | 30 | BundleBee Deals |
+| App introduction | 100 | Show bundles, quantity breaks and free gifts on product pages. Discounts apply at checkout. |
+| App subtitle | 62 | Bundles, quantity breaks, BOGO and free gifts that lift orders |
+| App details | 500 | BundleBee Deals helps you raise the value of each order with deals on your product pages. Create quantity breaks, fixed bundles, buy one get one, mix and match, frequently bought together, free gifts and one-tick add-ons from ready-made templates, with a live preview on desktop and mobile. Deals show above your theme's own Add to cart button and are applied by Shopify at checkout, so the price shoppers see is the price they pay. Works in any currency your store sells in. |
+| Feature 1 | 80 | Seven deal types from ready-made templates, with a live preview |
+| Feature 2 | 80 | Quantity breaks, bundles, BOGO, mix and match, and add-on tick boxes |
+| Feature 3 | 80 | Free gifts added and removed with the cart, with more gifts at higher totals |
+| Feature 4 | 80 | Works with any theme's own Add to cart, in any store currency |
+| Feature 5 | 80 | Free plan: 10 bundle orders a month, then pay only when bundles sell |
+
+**Pricing details:** list Free, Performance and Unlimited exactly as in "Plans" above. Say that prices are in US dollars and that
+Shopify converts each charge into the merchant's billing currency.
+
+**Support:** the support email (`SUPPORT_EMAIL`) and the privacy policy URL above.
+
+## What you still do in the Partner Dashboard
+
+1. **Plans:** create Free, Performance and Unlimited under managed pricing, with the `bundle_fee` meter ("BundleBee fee", 1 unit = 1 cent).
+2. **Listing:** icon, screenshots, the text above, the support email, the demo store URL.
+3. **Demo store URL:** a public Online Store 2.0 dev store with the BundleBee Deals block on a product page. Disable the storefront
+   password so the reviewer can see it.
+4. **Hosting settings:** `SHOPIFY_PARTNER_ORG_ID`, `SHOPIFY_PARTNER_API_ACCESS_TOKEN`, `SHOPIFY_APP_GID`; remove `BILLING_TEST` for live billing.
+5. **Release** with `shopify app deploy` (see DEPLOY.md), then **submit for review**.
+
+Screenshots to take (check the current size and count in the listing form): Dashboard, Offers list, Templates gallery, the offer
+editor with its preview, a product page with a quantity deal, a product page with frequently bought together, Analytics, Plans.
 
 ## Requirements checklist
 
 | Requirement | Status |
 | --- | --- |
-| Embedded app, session-token authentication, App Bridge | done (React Router template, `authenticate.admin`) |
-| Polaris web components, no custom-framework UI | done |
-| Webhooks verified (HMAC) | done (library check; custom check for stores that have left) |
-| Mandatory privacy webhooks (customers/data_request, customers/redact, shop/redact) | done; BundleBee stores no customer data |
-| App uninstalled handled | done; sessions removed. Discounts and metafields owned by the app are removed by Shopify |
-| Minimum scopes | **you**: trim the three unused scopes (see above) |
-| Discounts through Shopify Functions only; no draft orders, fake products or client-side prices | done |
-| Storefront UI through theme app extension only; no theme files edited | done |
-| Theme scripts under 10,000 bytes each, loaded deferred, one app embed and one optional block | done (checked by a test) |
-| Theme check clean | done (`shopify theme check --path extensions/bundle-picker`) |
-| Accessibility: keyboard, focus styles, 44px targets, labels | done on storefront blocks; admin uses Polaris |
-| Price shown on the product page equals checkout price | done (tests across every discount kind, bundle and FBT) |
-| Billing through Shopify | **you**: create the plan (see 2) |
-| Works with Markets (currency) | done for amounts in the Function; product-page prices follow the shopper's currency |
+| Embedded app, session-token authentication, App Bridge | done |
+| Polaris web components | done |
+| Webhooks verified (HMAC); privacy webhooks (data request, customer redact, shop redact) | done; no customer data stored |
+| App uninstalled handled | done; sessions removed, store data erased after Shopify's request |
+| Discounts through Shopify Functions only; no draft orders or fake products | done |
+| Storefront UI through the theme app extension only; no theme files edited | done |
+| Theme scripts small, deferred; theme check clean | done (checked by tests) |
+| No fake urgency or made-up claims on the storefront | done |
+| Billing through Shopify, a plan the merchant can change or cancel without support | done in the app; **you** create the plans (above) |
+| Works with Markets / other currencies | checkout and billing done; see "To review in code" for the storefront display |
+| Minimum scopes | done; every scope is used |
 
-## Instructions for the reviewer
+## Instructions for the reviewer (paste with the submission)
 
-Provide these with the submission.
-
-1. Install the app on a development store that has an Online Store 2.0 theme (for example Dawn) and at least three products.
-2. Open **Templates** and choose **Volume discount**. Choose a product, then **Save offer**. The Dashboard shows the discount as Live.
-3. Open **Help** and press **Turn on BundleBee in my theme**. Your theme editor opens with the BundleBee app embed ready: press Save.
+1. Install the app on a development store with an Online Store 2.0 theme (for example Dawn) and at least three products.
+   You start on the Free plan: no payment is needed, and the first 10 bundle orders each month are free.
+2. Open **Templates** and choose **Volume discount**. Choose a product, then **Save offer**. The dashboard shows the deal as Live.
+3. Open **Help** and press **Turn on BundleBee in my theme**. The theme editor opens with the app embed ready: press Save.
 4. Open that product on the storefront: the quantity rows show above the theme's Add to cart button. Choose "2 pack", press the
    theme's own **Add to cart**, and go to checkout. The discount is applied by the app's Shopify Function and matches the price shown.
-5. For a free gift: create **Free gift over an amount** (the same BundleBee embed adds the gift), and add
-   products to the cart until the amount is reached: the gift line is added free, and removed again if the cart drops below.
+5. For a free gift: create **Free gift over an amount**, then add products to the cart until the amount is reached. The gift line is
+   added free, and removed again if the cart drops below.
+6. Open **Plans** to see the Free, Performance and Unlimited plans and the estimate; **Analytics** shows views, adds to cart and orders.
 
-No account, payment or customer data is needed to review the app.
+## Do not claim in the listing
 
-## Listing draft
+A/B tests, customer-tag or segment targeting, subscriptions, build-a-box, post-purchase or checkout upsells. Re-check the app before
+adding any of these.
 
-- **Name:** BundleBee
-- **Tagline (62):** Bundles, quantity breaks, BOGO and free gifts that raise order value.
-- **Introduction:** Raise your average order value with offers shoppers understand: tiered quantity discounts, buy one get one,
-  bundles, mix and match, frequently bought together, free gifts and one-click upsells. Offers show on your product pages and are
-  applied by Shopify at checkout, so the price shoppers see is the price they pay.
-- **Features:**
-  - Seven offer types from ready-made templates, with a live preview on desktop and mobile
-  - Quantity breaks with per-unit variant choice and badges
-  - Buy X get Y with free, percent, amount or fixed-price rewards
-  - Fixed bundles, mix and match and frequently bought together (five layouts)
-  - Free gifts added and removed automatically with the cart
-  - Schedules, cart conditions, first-order offers and country targeting
-  - Priority and combining rules; works with discount codes and shipping discounts
-  - Works with your theme's own Add to cart button; no theme code to edit
-- **Pricing table:** from the plans created in the Partner Dashboard (Free: 2 offers on at once; Unlimited: no limit).
-- **Screenshots to take:** Dashboard, Offers list, Templates gallery, the offer editor with preview, a product page with Quantity
-  offer, a product page with Frequently bought together, the Help page.
-- **Support:** the support email (`SUPPORT_EMAIL`) and a privacy policy URL that says: BundleBee stores only login sessions;
-  it reads products and themes from the merchant's own store to run the offers; it does not read orders and stores no customer data.
+## To review in code once the listing is done
 
-## Not built yet (be clear about it in the listing)
-
-- Subscription toggle (needs the merchant's existing selling plans), build-a-box, progressive gifts, free-shipping threshold,
-  cart-drawer upsell, sticky add-to-cart bar, post-purchase, thank-you page and checkout upsells.
-- A/B tests and views/conversion analytics (need stored events, which the app does not keep).
-- Customer-tag and customer-segment targeting.
+1. The privacy policy and terms say "BundleBee" (`app/lib/legal.ts`), the listing says "BundleBee Deals": make them match.
+2. Storefront picker for Markets shoppers: the seven Liquid snippets turn an amount off or a set price into cents without Shopify's
+   rate, so a shopper paying in another currency can see a different "Save" amount than checkout takes (checkout is correct).
+3. The Templates gallery sample cards show "$40.00" for every store.
+4. The preview's sample price starts at 20.00 in any currency.
+5. Analytics refreshes every 30 seconds while the tab is open: raise it if stores get large.
