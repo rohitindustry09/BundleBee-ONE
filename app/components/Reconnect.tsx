@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { recallStore, reopenPath } from "../lib/last-store";
+import { browserStorage, recallStore, reopenPath } from "../lib/last-store";
 import styles from "./FrontPage.module.css";
 
 /**
@@ -11,7 +11,7 @@ export function Reconnect() {
   const [stuck, setStuck] = useState(false);
 
   useEffect(() => {
-    const store = recallStore(window.localStorage);
+    const store = recallStore(browserStorage(() => window.localStorage));
     if (store) {
       window.location.replace(reopenPath(store));
       return;

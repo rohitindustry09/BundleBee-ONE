@@ -40,7 +40,7 @@ const DIVIDER = 'class="bundlebee-offer__divider"';
 const TITLE = '<p class="bundlebee-offer__title">';
 
 const offers: { name: string; file: string; productId: number; heading: string; offer: Record<string, unknown> }[] = [
-  { name: "a quantity offer", file: "bb_quantity.liquid", productId: 1, heading: DIVIDER, offer: { id: "q1", type: "quantity", enabled: true, productIds: [P(1)], tiers: [{ quantity: 2, kind: "percent", value: 10, label: "" }], badge: "", timerMinutes: 0 } },
+  { name: "a quantity offer", file: "bb_quantity.liquid", productId: 1, heading: DIVIDER, offer: { id: "q1", type: "quantity", enabled: true, productIds: [P(1)], tiers: [{ quantity: 2, kind: "percent", value: 10, label: "" }], badge: "", } },
   { name: "a buy X get Y offer", file: "bb_bogo.liquid", productId: 1, heading: DIVIDER, offer: { id: "g1", type: "bogo", enabled: true, buyProductIds: [P(1)], buyQuantity: 1, getProductIds: [], getQuantity: 1, reward: { kind: "free", value: 0 } } },
   { name: "a mix and match offer", file: "bb_mix.liquid", productId: 1, heading: DIVIDER, offer: { id: "m1", type: "mix_match", enabled: true, productIds: [P(1), P(2), P(3)], choose: 3, kind: "percent", value: 15 } },
   { name: "a bundle", file: "bb_bundle.liquid", productId: 1, heading: TITLE, offer: { id: "b1", type: "bundle", enabled: true, anchorProductId: P(1), kind: "percent", value: 10, items: [{ productId: P(1), quantity: 1 }, { productId: P(2), quantity: 1 }] } },

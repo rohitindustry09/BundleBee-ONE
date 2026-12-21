@@ -56,14 +56,6 @@
     {%- unless offer.hideTitle -%}
       <p class="bundlebee-offer__divider"><span>{{ offer.title | escape }}</span></p>
     {%- endunless -%}
-    {%- if offer.timerMinutes > 0 -%}
-      <p
-        class="bundlebee-offer__timer"
-        data-bundlebee-timer="{{ offer.timerMinutes }}"
-        data-label="{{ 'bundlebee.timer' | t | escape }}"
-        hidden
-      ></p>
-    {%- endif -%}
     <div class="bundlebee-offer__choices" role="radiogroup" aria-label="{{ offer.title | escape }}">
       <label class="bundlebee-offer__option">
         <input

@@ -6,7 +6,7 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 
 import { ToastProvider } from "../components/ui/controls";
-import { rememberStore } from "../lib/last-store";
+import { browserStorage, rememberStore } from "../lib/last-store";
 import { skeletonFor } from "../components/ui/skeletons";
 import { authenticate } from "../shopify.server";
 
@@ -75,7 +75,7 @@ export default function App() {
 
   // Remember the store so the app can find its way back in if it is ever opened without it in the address.
   useEffect(() => {
-    rememberStore(window.localStorage, shop, new URLSearchParams(window.location.search).get("host"));
+    rememberStore(browserStorage(() => window.localStorage), shop, new URLSearchParams(window.location.search).get("host"));
   }, [shop]);
 
   return (

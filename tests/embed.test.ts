@@ -33,7 +33,7 @@ const shopProduct = (n: number, price: number) => ({
   variants: [{ id: n * 10, title: "Default", price, available: true }],
 });
 
-const quantity = { id: "q1", type: "quantity", title: "Buy more", enabled: true, productIds: [P(1)], tiers: [{ quantity: 2, kind: "percent", value: 10, label: "" }], badge: "", timerMinutes: 0 };
+const quantity = { id: "q1", type: "quantity", title: "Buy more", enabled: true, productIds: [P(1)], tiers: [{ quantity: 2, kind: "percent", value: 10, label: "" }], badge: "", };
 const fbt = (layout?: string) => ({ id: "f1", type: "fbt", title: "Together", enabled: true, layout, mainProductId: P(1), productIds: [P(2)], kind: "percent", value: 10 });
 const gift = { id: "g1", type: "gift", title: "Free tote", enabled: true, giftProductId: P(9), quantity: 1, trigger: { kind: "subtotal", value: 50 } };
 const info = (n: number, available = true) => ({ id: P(n), title: `Product ${n}`, handle: `p${n}`, image: "", variantId: String(n * 10), priceCents: 1000, available });
@@ -175,9 +175,8 @@ describe("the BundleBee app embed", () => {
     expect(await embed([], { page: "index" })).not.toContain("bundlebee-buy.js");
   });
 
-  test("the countdown script loads once with the offers, and not on a page with none", async () => {
-    const both = await embed([quantity, gift]);
-    expect(both.split("bundlebee-timers.js")).toHaveLength(2);
+  test("no countdown script is loaded, with offers or without", async () => {
+    expect(await embed([quantity, gift])).not.toContain("bundlebee-timers.js");
     expect(await embed([], { page: "index" })).not.toContain("bundlebee-timers.js");
   });
 

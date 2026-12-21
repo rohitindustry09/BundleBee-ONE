@@ -26,9 +26,21 @@ export interface SimpleStorage {
 export const isShop = (value: unknown): value is string => typeof value === "string" && SHOP.test(value);
 export const isHost = (value: unknown): value is string => typeof value === "string" && HOST.test(value);
 
+/**
+ * The browser's storage, or null when the browser refuses it. Reading the storage object itself can throw
+ * inside a frame with storage blocked (Chrome in incognito, for one), so it is read here and not at the call.
+ */
+export function browserStorage(read: () => SimpleStorage): SimpleStorage | null {
+  try {
+    return read();
+  } catch {
+    return null;
+  }
+}
+
 /** Saves the store, when both values look right. Storage that refuses (private mode) is ignored. */
-export function rememberStore(storage: SimpleStorage, shop: string | null, host: string | null, now: number = Date.now()): void {
-  if (!isShop(shop) || !isHost(host)) return;
+export function rememberStore(storage: SimpleStorage | null, shop: string | null, host: string | null, now: number = Date.now()): void {
+  if (!storage || !isShop(shop) || !isHost(host)) return;
   try {
     storage.setItem(KEY, JSON.stringify({ shop, host, at: now }));
   } catch {
@@ -37,7 +49,8 @@ export function rememberStore(storage: SimpleStorage, shop: string | null, host:
 }
 
 /** The remembered store, or null when there is none, it is old, or it does not look right. */
-export function recallStore(storage: SimpleStorage, now: number = Date.now()): LastStore | null {
+export function recallStore(storage: SimpleStorage | null, now: number = Date.now()): LastStore | null {
+  if (!storage) return null;
   try {
     const parsed: unknown = JSON.parse(storage.getItem(KEY) ?? "null");
     if (!parsed || typeof parsed !== "object") return null;

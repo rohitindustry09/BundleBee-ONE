@@ -69,7 +69,6 @@ export function blankInput(type: OfferType, overrides: OfferInput = {}): OfferIn
         tiers: [{ quantity: 2, kind: "percent", value: 10, label: "" }],
         badge: "Most popular",
         badgeQuantity: 0,
-        timerMinutes: 0,
         ...overrides,
       };
     case "bundle":

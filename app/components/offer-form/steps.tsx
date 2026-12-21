@@ -140,10 +140,7 @@ function quantitySteps(api: FormApi): WizardStep[] {
             <s-text type="strong">Product page look</s-text>
             <s-text color="subdued">Optional. The defaults work well.</s-text>
           </s-stack>
-          <s-grid gridTemplateColumns="1fr 1fr" gap="base">
-            <s-text-field label="Badge text" details="For example: Most popular. Leave empty for none." value={asText(api.input.badge)} maxLength={LIMITS.badge} onInput={(event) => api.set({ badge: event.currentTarget.value })} />
-            <s-number-field label="Countdown (minutes)" details="0 for none. Display only: the discount does not actually end." min={0} max={LIMITS.timerMinutes} step={1} value={asText(api.input.timerMinutes)} onInput={(event) => api.set({ timerMinutes: event.currentTarget.value })} />
-          </s-grid>
+          <s-text-field label="Badge text" details="For example: Most popular. Leave empty for none." value={asText(api.input.badge)} maxLength={LIMITS.badge} onInput={(event) => api.set({ badge: event.currentTarget.value })} />
           {asText(api.input.badge) !== "" && (
             <SSelect
               block

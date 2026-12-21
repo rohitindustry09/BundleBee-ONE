@@ -18,8 +18,6 @@ const BUNDLES = {
     helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeQuantity", "setThemeVariant", "group", "post", "getCart", "announceCartChange", "addToCart", "packExtras", "holdPending"],
     source: "core",
   },
-  // The "Offer expires in" countdown.
-  "bundlebee-timers.js": { helpers: ["each"], source: "timers" },
   // "Buy it now" skips the cart: this puts the pack's sizes and the free gift in it first. Loaded ahead of core.
   "bundlebee-buy.js": {
     helpers: ["constants", "each", "isCartForm", "themeFields", "setField", "setThemeQuantity", "setThemeVariant", "group", "post", "packExtras"],

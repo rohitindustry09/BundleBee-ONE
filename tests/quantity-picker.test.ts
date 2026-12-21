@@ -27,7 +27,6 @@ const quantityOffer = (overrides: Record<string, unknown> = {}) => ({
     { quantity: 3, kind: "percent", value: 20 },
   ],
   badge: "Most popular",
-  timerMinutes: 0,
   ...overrides,
 });
 
@@ -135,11 +134,11 @@ describe("the quantity offer block", () => {
     expect(html).not.toContain("bundlebee-offer__ribbon");
   });
 
-  test("a countdown only appears when minutes are set", async () => {
-    const off = await render(singleVariantProduct, { offers: [quantityOffer({ timerMinutes: 0 })] });
-    expect(off).not.toContain("data-bundlebee-timer");
-    const on = await render(singleVariantProduct, { offers: [quantityOffer({ timerMinutes: 15 })] });
-    expect(on).toContain('data-bundlebee-timer="15"');
+  test("never shows an expiry countdown, even for an offer saved with one", async () => {
+    const html = await render(singleVariantProduct, { offers: [quantityOffer({ timerMinutes: 15 })] });
+    expect(html).not.toContain("data-bundlebee-timer");
+    expect(html).not.toContain("bundlebee-offer__timer");
+    expect(html).not.toContain("bundlebee.timer");
   });
 
   test("an amount-off tier shows the saved total and never goes below zero", async () => {

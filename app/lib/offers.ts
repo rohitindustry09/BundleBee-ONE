@@ -129,8 +129,6 @@ export interface QuantityOffer extends OfferBase {
   badge: string;
   /** The pack (its quantity) that carries the badge. 0 means the best, last pack. */
   badgeQuantity: number;
-  /** Minutes on the product page's "offer expires" countdown. 0 for none. Display only. */
-  timerMinutes: number;
   /** Set when the offer's own size pickers replace the theme's size and quantity pickers, which are then hidden. Left out when they show. */
   hideThemePickers?: true;
 }
@@ -337,7 +335,6 @@ export const LIMITS = {
   title: 60,
   label: 30,
   badge: 30,
-  timerMinutes: 1440,
   maxQuantity: 1000,
   maxAmount: 100000,
   priority: 1000,
@@ -525,7 +522,6 @@ export function cleanOffer(input: unknown): Offer | null {
         tiers,
         badge: text(input.badge, LIMITS.badge),
         badgeQuantity: tiers.some((tier) => tier.quantity === whole(input.badgeQuantity, 2, LIMITS.maxQuantity)) ? (whole(input.badgeQuantity, 2, LIMITS.maxQuantity) as number) : 0,
-        timerMinutes: whole(input.timerMinutes, 0, LIMITS.timerMinutes) ?? 0,
         ...(input.hideThemePickers === true ? { hideThemePickers: true as const } : {}),
       };
     }

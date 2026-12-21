@@ -289,18 +289,6 @@
   animation: bb-pop 0.4s var(--bb-ease) both;
 }
 
-.bundlebee-offer__timer {
-  margin: 0;
-  padding: 9px 12px;
-  border-radius: 8px;
-  background: var(--bb-soft);
-  color: var(--bb-primary);
-  font-size: 0.85em;
-  font-weight: 600;
-  text-align: center;
-  animation: bb-breathe 2.4s ease-in-out infinite;
-}
-
 /* Bundle chips with a round picture. */
 .bundlebee-offer__items {
   display: flex;

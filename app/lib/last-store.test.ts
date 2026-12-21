@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { isHost, isShop, recallStore, rememberStore, reopenPath } from "./last-store";
+import { browserStorage, isHost, isShop, recallStore, rememberStore, reopenPath } from "./last-store";
 import type { SimpleStorage } from "./last-store";
 
 const memory = (): SimpleStorage & { data: Record<string, string> } => {
@@ -61,5 +61,24 @@ describe("last store", () => {
     expect(isShop(5)).toBe(false);
     expect(isHost(HOST)).toBe(true);
     expect(isHost("short")).toBe(false);
+  });
+});
+
+describe("browser storage that may be blocked", () => {
+  test("is returned when it can be read", () => {
+    const storage = memory();
+    expect(browserStorage(() => storage)).toBe(storage);
+  });
+
+  test("is null when reading it throws, as in a frame with storage blocked", () => {
+    const blocked = (): SimpleStorage => {
+      throw new DOMException("Access is denied for this document.", "SecurityError");
+    };
+    expect(browserStorage(blocked)).toBeNull();
+  });
+
+  test("remembering and recalling do nothing without storage", () => {
+    expect(() => rememberStore(null, "pricify-3269.myshopify.com", HOST, NOW)).not.toThrow();
+    expect(recallStore(null, NOW)).toBeNull();
   });
 });
