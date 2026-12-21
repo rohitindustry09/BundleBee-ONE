@@ -38,7 +38,7 @@ Each order is reported once under a key made from the shop and order, so a retri
 
 ## Stores that sell in other currencies
 
-Plan prices are in US dollars only (a Shopify App Pricing rule), so billing is in dollars for every store. What changes by country is only how the app reads and shows money:
+Plan prices are set in US dollars only (a Shopify App Pricing rule). Shopify does the rest for the merchant: where a merchant's billing currency is one of AUD, CAD, CHF, CZK, DKK, EUR, GBP, INR, JPY, NOK, PLN, RON, SEK or SGD, the plan page and the App Store listing show your prices as estimates in that currency, and each charge is converted when it is issued. That needs nothing from the app, and your earnings do not change. Shopify does not convert prices that an app shows on its own pages, so the app does that part itself, and it reads and shows money like this:
 
 - **Every order counts, in every currency.** The free orders and the pause after the 10th work the same for a store selling in rupees, euros or yen as for one selling in dollars.
 - **Orders are turned into dollars once.** The bundle amounts come from the order's shop money, and `app/services/exchange-rate.server.ts` converts them at the day's rate. The currency and the rate are saved on the order (`BillingEvent.currency` and `rateToUsd`), so a refund or a cancellation is credited at the same rate the order was billed at, not today's.
