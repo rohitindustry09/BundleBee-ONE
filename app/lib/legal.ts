@@ -28,7 +28,7 @@ const APP = {
     "BundleBee lets you show bundle offers on your product pages (quantity breaks, fixed bundles, buy X get Y, mix and match, frequently bought together, free gifts and add-ons) and applies the discount to the cart at checkout.",
   collected: [
     "The offers you create (their names, products, rules and discount settings). These are saved in your own store as private app data, not on our servers.",
-    "Your plan with us: whether you are on the free plan or the Performance plan, the date the plan started and the id of the Shopify subscription.",
+    "Your plan with us: whether you are on the free, Performance or Unlimited plan, and the date your current billing cycle started.",
     "For billing, a record of each paid order that carried a bundle offer: Shopify's order number, the order total, the bundle amount, the fee, any refund credit and which offers applied. It holds no customer name, email, address or payment detail.",
     "Monthly totals of bundle sales, fees and orders, so we can apply the free orders and the monthly limit.",
     "Anonymous daily counts for each offer: how many times it was seen, used and added to the cart on your storefront.",
@@ -44,10 +44,10 @@ const APP = {
   ],
   storefront:
     "The part of BundleBee that shoppers see on your storefront does not use cookies, does not store any identifier for a shopper and does not collect personal information. It only reports that an offer was seen, used or added to the cart, as a count with no link to a person, through your store's own address.",
-  fees: "BundleBee is free to install. The first 10 bundle orders each month are free. After that you pay 1% of bundle sales up to $2,000 a month and 0.5% above that, never more than $5 on one order and never more than $49 in a 30-day billing period. Only the bundle items of an order count, not the whole cart. The fees are added up and billed once every 30 days on your Shopify invoice, and a refunded or cancelled order is credited back. You must approve the Performance plan on Shopify's own page before any fee can be charged; until then you stay on the free plan, and when the free orders are used up your offers pause until you approve the plan. You can cancel the plan in the app, or uninstall, and charges stop at once.",
+  fees: "BundleBee is free to install and has three plans. Free: the first 10 bundle orders each month cost nothing. Performance: you pay only when bundles sell, 1% of bundle sales up to $2,000 a month and 0.5% above that, never more than $5 on one order and never more than $49 in a 30-day billing period, and the first 10 bundle orders each month are free. Unlimited: a flat $49 a month with every bundle order included and no fee per order. Only the bundle items of an order count, not the whole cart. Charges are added to your Shopify invoice, and the fee on a refunded or cancelled order is taken off. You choose, change or cancel your plan on Shopify's own plan page, and no fee or monthly charge applies until you do; until then you stay on the free plan, and when its free orders are used up your offers pause until you choose a plan. Uninstalling ends your plan and charges stop at once.",
 } as const;
 
-export const LEGAL_UPDATED = "15 December 2026";
+export const LEGAL_UPDATED = "21 December 2026";
 
 /** The company details come from the environment, so they are set once on the server. */
 export function legalContext(env: Record<string, string | undefined> = process.env): LegalContext {

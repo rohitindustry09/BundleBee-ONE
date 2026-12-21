@@ -1,0 +1,90 @@
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { clearSubscriptionCache, fetchActiveSubscription, forgetSubscription, partnerConfigured } from "./partner-api.server";
+
+const env = { SHOPIFY_PARTNER_ORG_ID: "777", SHOPIFY_PARTNER_API_ACCESS_TOKEN: "prtapi_secret_token", SHOPIFY_APP_GID: "gid://shopify/App/42" };
+const shop = "gid://shopify/Shop/1";
+const subscription = { billingPeriod: "EVERY_30_DAYS", items: [] };
+
+const answer = (body: unknown, init: { ok?: boolean; status?: number } = {}) =>
+  vi.fn(async () => ({ ok: init.ok ?? true, status: init.status ?? 200, json: async () => body }) as Response);
+
+beforeEach(() => clearSubscriptionCache());
+
+describe("partnerConfigured", () => {
+  test("is true only when all three settings are there", () => {
+    expect(partnerConfigured(env)).toBe(true);
+    expect(partnerConfigured({ ...env, SHOPIFY_APP_GID: "" })).toBe(false);
+    expect(partnerConfigured({ ...env, SHOPIFY_PARTNER_API_ACCESS_TOKEN: undefined })).toBe(false);
+    expect(partnerConfigured({})).toBe(false);
+  });
+});
+
+describe("fetchActiveSubscription", () => {
+  test("asks the Partner API for the shop's subscription to this app", async () => {
+    const fetchFn = answer({ data: { activeSubscription: subscription } });
+    expect(await fetchActiveSubscription(shop, { fetchFn, env })).toEqual(subscription);
+    const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://partners.shopify.com/777/api/2026-07/graphql.json");
+    expect((init.headers as Record<string, string>)["X-Shopify-Access-Token"]).toBe("prtapi_secret_token");
+    const body = JSON.parse(String(init.body)) as { query: string; variables: unknown };
+    expect(body.variables).toEqual({ appId: "gid://shopify/App/42", shopId: shop });
+    expect(body.query).toContain("activeSubscription");
+  });
+
+  test("a shop with no subscription is null, which is the free plan", async () => {
+    const fetchFn = answer({ data: { activeSubscription: null } });
+    expect(await fetchActiveSubscription(shop, { fetchFn, env })).toBeNull();
+  });
+
+  test("a failed or throttled request throws, so a paying store is never taken for a free one", async () => {
+    await expect(fetchActiveSubscription(shop, { fetchFn: answer({}, { ok: false, status: 429 }), env })).rejects.toThrow("429");
+    await expect(fetchActiveSubscription(shop, { fetchFn: answer({ errors: [{ message: "boom" }] }), env })).rejects.toThrow("boom");
+  });
+
+  test("an error never repeats the access token", async () => {
+    const failing = vi.fn(async () => {
+      throw new Error("network down prtapi_secret_token");
+    });
+    await expect(fetchActiveSubscription(shop, { fetchFn: failing as unknown as typeof fetch, env })).rejects.toThrow(/Partner API/);
+    await expect(fetchActiveSubscription(shop, { fetchFn: failing as unknown as typeof fetch, env })).rejects.not.toThrow(/prtapi_secret_token/);
+  });
+
+  test("throws a clear error when the settings are missing", async () => {
+    await expect(fetchActiveSubscription(shop, { fetchFn: answer({}), env: {} })).rejects.toThrow("SHOPIFY_PARTNER_ORG_ID");
+  });
+
+  test("keeps a confirmed subscription for five minutes, then asks again", async () => {
+    const fetchFn = answer({ data: { activeSubscription: subscription } });
+    let now = 1_000_000;
+    const options = { fetchFn, env, now: () => now };
+    await fetchActiveSubscription(shop, options);
+    now += 4 * 60_000;
+    await fetchActiveSubscription(shop, options);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    now += 2 * 60_000;
+    await fetchActiveSubscription(shop, options);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  test("never keeps a 'no subscription' answer, so a plan approved a moment ago shows at once", async () => {
+    const fetchFn = answer({ data: { activeSubscription: null } });
+    await fetchActiveSubscription(shop, { fetchFn, env });
+    await fetchActiveSubscription(shop, { fetchFn, env });
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  test("forgetSubscription makes the next read ask Shopify", async () => {
+    const fetchFn = answer({ data: { activeSubscription: subscription } });
+    await fetchActiveSubscription(shop, { fetchFn, env });
+    forgetSubscription(shop);
+    await fetchActiveSubscription(shop, { fetchFn, env });
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  test("keeps each shop's answer apart", async () => {
+    const fetchFn = answer({ data: { activeSubscription: subscription } });
+    await fetchActiveSubscription(shop, { fetchFn, env });
+    await fetchActiveSubscription("gid://shopify/Shop/2", { fetchFn, env });
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+});

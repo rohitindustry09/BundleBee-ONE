@@ -41,7 +41,9 @@ model BillingShop {
   status                 String    @default("pending")
   /// True while the offers are paused because the free orders ran out and the plan is not approved.
   offersPaused           Boolean   @default(false)
-  /// The usage line item new charges are recorded against (set when the subscription is approved).
+  /// Which plan Shopify says the store is on: free, performance (pay as bundles sell) or unlimited (a flat monthly charge).
+  plan                   String    @default("free")
+  /// No longer used: charges are reported as billing events, not recorded against a line item. Kept so old rows still load.
   subscriptionLineItemId String?
   /// When the current billing period started: periods follow the subscription, not the calendar.
   periodStart            DateTime?

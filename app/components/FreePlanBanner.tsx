@@ -12,19 +12,19 @@ function copyFor(plan: FreePlan): { tone: "calm" | "warn" | "bad"; title: string
       return {
         tone: "bad",
         title: "Your free orders are used up. Offers are paused.",
-        text: `Approve the Performance plan and your offers turn back on straight away. Approving costs nothing now; after the free orders you pay only when bundles sell, never more than ${cap} a month.`,
+        text: `Choose a plan and your offers turn back on straight away. With Performance you pay only when bundles sell, never more than ${cap} a month; Unlimited is a flat ${cap} a month.`,
       };
     case "low":
       return {
         tone: "warn",
         title: `Only ${plan.left} free bundle order${plan.left === 1 ? "" : "s"} left this month`,
-        text: `Approve the Performance plan now so your offers keep running without a pause. Nothing is charged to approve.`,
+        text: `Choose a plan now so your offers keep running without a pause. Nothing is charged until you pick one.`,
       };
     default:
       return {
         tone: "calm",
         title: "You're on the free plan",
-        text: `Your first ${plan.limit} bundle orders each month are free. Approve the Performance plan any time, even now, so offers never pause: nothing is charged until the free orders are used, then you pay only when bundles sell, never more than ${cap} a month.`,
+        text: `Your first ${plan.limit} bundle orders each month are free. Choose a plan any time, even now, so offers never pause. Performance charges only when bundles sell, never more than ${cap} a month; Unlimited is a flat ${cap} a month.`,
       };
   }
 }
@@ -58,7 +58,7 @@ export function useApprovePlan() {
   };
 }
 
-/** Home's free-plan card: where the store stands on its 10 free orders, with the way to approve the plan. */
+/** Home's free-plan card: where the store stands on its 10 free orders, with the way to choose a plan. */
 export function FreePlanBanner({ plan }: { plan: FreePlan }) {
   const { approve, loading, error } = useApprovePlan();
   const { tone, title, text } = copyFor(plan);
@@ -71,13 +71,13 @@ export function FreePlanBanner({ plan }: { plan: FreePlan }) {
             <p>{text}</p>
           </div>
           <Button variant="primary" loading={loading} onClick={approve}>
-            Approve the Performance plan
+            Choose a plan
           </Button>
         </div>
         <FreePlanMeter plan={plan} />
       </section>
       {error && (
-        <Notice tone="bad" title="The plan could not be started">
+        <Notice tone="bad" title="The plan page could not be opened">
           {error}
         </Notice>
       )}

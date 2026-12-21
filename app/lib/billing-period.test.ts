@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { periodKeyFor, refundCredit } from "./billing-period";
+import { periodKeyFor, refundCredit, stableAnchor } from "./billing-period";
 
 describe("periodKeyFor", () => {
   test("uses the calendar month before a subscription", () => {
@@ -34,5 +34,30 @@ describe("refundCredit", () => {
   test("a free order or an empty refund credits nothing", () => {
     expect(refundCredit({ feeCents: 0, bundleCents: 5000, creditedCents: 0, refundedBundleCents: 5000 })).toBe(0);
     expect(refundCredit({ ...order, refundedBundleCents: 0 })).toBe(0);
+  });
+});
+
+describe("stableAnchor", () => {
+  const stored = new Date("2026-12-01T00:00:00Z");
+
+  test("takes the cycle start when there is nothing saved yet", () => {
+    const fresh = new Date("2026-12-05T00:00:00Z");
+    expect(stableAnchor(null, fresh)).toBe(fresh);
+  });
+
+  test("keeps what is saved when Shopify gives no cycle (a trial)", () => {
+    expect(stableAnchor(stored, null)).toBe(stored);
+    expect(stableAnchor(null, null)).toBeNull();
+  });
+
+  test("keeps the saved start when the new cycle is a whole number of 30-day windows later, so one cycle keeps one period key", () => {
+    expect(stableAnchor(stored, new Date("2026-12-31T00:00:00Z"))).toBe(stored);
+    expect(stableAnchor(stored, new Date("2027-01-30T00:00:00Z"))).toBe(stored);
+    expect(stableAnchor(stored, new Date("2026-12-31T20:00:00Z"))).toBe(stored);
+  });
+
+  test("starts over when the cycle no longer lines up, as after a plan change", () => {
+    const fresh = new Date("2026-12-14T00:00:00Z");
+    expect(stableAnchor(stored, fresh)).toBe(fresh);
   });
 });
