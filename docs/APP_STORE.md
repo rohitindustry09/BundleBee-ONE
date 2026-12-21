@@ -57,8 +57,9 @@ Shopify's advice: a 2 to 3 minute promotional video is best; without one, a stat
 
 1. **Plans:** create Free, Performance and Unlimited under managed pricing, with the `bundle_fee` meter ("BundleBee fee", 1 unit = 1 cent).
 2. **Listing:** icon, screenshots, the text above, the support email, the demo store URL.
-3. **Demo store URL:** a public Online Store 2.0 dev store with the BundleBee Deals block on a product page. Disable the storefront
-   password so the reviewer can see it.
+3. **Demo store URL:** a dev store with an Online Store 2.0 theme, real products and the BundleBee Deals block on a product page.
+   Dev stores are always password protected and the password cannot be removed, but Shopify's demo link from the App Store listing
+   skips the password page, so change nothing in the store. Link straight to the product page that shows a deal.
 4. **Hosting settings:** `SHOPIFY_PARTNER_ORG_ID`, `SHOPIFY_PARTNER_API_ACCESS_TOKEN`, `SHOPIFY_APP_GID`; remove `BILLING_TEST` for live billing.
 5. **Release** with `shopify app deploy` (see DEPLOY.md), then **submit for review**.
 
