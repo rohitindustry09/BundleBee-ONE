@@ -101,6 +101,22 @@ describe("the preview's badge", () => {
     }
   });
 
+  test("a pack's own badge shows on that pack too, and its row label shows as the row's name", () => {
+    const own = [
+      { quantity: 2, kind: "percent", value: 10, label: "Duo" },
+      { quantity: 3, kind: "percent", value: 20 },
+      { quantity: 4, kind: "percent", value: 30, badge: "Best value" },
+    ] as never;
+    const html = renderToStaticMarkup(<QuantityOfferPreview tiers={own} compact badge="Most popular" badgeQuantity={3} />);
+    const all = html.split('class="bxp-row"').slice(1);
+    const at = (needle: string) => all.find((part) => part.includes(needle))!;
+    expect(at("3 pack")).toContain("Most popular");
+    expect(at("4 pack")).toContain("Best value");
+    expect(at("4 pack")).not.toContain("Most popular");
+    expect(at("Duo")).not.toContain("Best value");
+    expect(at("Duo")).not.toContain("Most popular");
+  });
+
   test("stays on the last pack when none is chosen, or the chosen one is not a pack", () => {
     for (const badgeQuantity of [undefined, 0, 9]) {
       const all = rows({ badgeQuantity });

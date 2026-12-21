@@ -82,6 +82,10 @@
           elsif badge_found == false and forloop.last
             assign badged = true
           endif
+          assign pack_badge = tier.badge
+          if pack_badge == blank and badged
+            assign pack_badge = offer.badge
+          endif
           assign gross_cents = unit_cents | times: tier.quantity
           assign off_cents = 0
           if tier.kind == 'percent'
@@ -122,8 +126,8 @@
             {%- if has_variants -%}
               {%- render 'bb_units', count: tier.quantity, product: product, selected_variant_id: selected_variant_id -%}
             {%- endif -%}
-            {%- if badged and offer.badge != blank -%}
-              <span class="bundlebee-offer__badge-line"><span class="bundlebee-offer__ribbon">{{ offer.badge | escape }}</span></span>
+            {%- if pack_badge != blank -%}
+              <span class="bundlebee-offer__badge-line"><span class="bundlebee-offer__ribbon">{{ pack_badge | escape }}</span></span>
             {%- endif -%}
           </span>
           <span class="bundlebee-offer__option-price">

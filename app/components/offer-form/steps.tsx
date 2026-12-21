@@ -115,6 +115,7 @@ function quantitySteps(api: FormApi): WizardStep[] {
                   <s-number-field label="Buy at least" min={2} step={1} value={asText(tier.quantity)} onInput={(event) => setTier(index, { quantity: event.currentTarget.value })} />
                   <s-text-field label="Row label (optional)" details="For example: Duo" value={asText(tier.label)} maxLength={LIMITS.label} onInput={(event) => setTier(index, { label: event.currentTarget.value })} />
                 </s-grid>
+                <s-text-field label="Badge on this pack (optional)" details="For example: Best value. Shown on this pack only, next to the main badge." value={asText(tier.badge)} maxLength={LIMITS.badge} onInput={(event) => setTier(index, { badge: event.currentTarget.value })} />
                 <DiscountFields kind={asText(tier.kind)} value={tier.value} kinds={SET_KINDS} unit="group of this size" onKind={(kind) => setTier(index, { kind, value: kind === "none" ? 0 : tier.value })} onValue={(value) => setTier(index, { value })} />
                 <s-stack direction="inline">
                   <s-button variant="tertiary" tone="critical" disabled={tiers.length <= 1} onClick={() => api.set({ tiers: tiers.filter((_, at) => at !== index) })}>
@@ -125,7 +126,7 @@ function quantitySteps(api: FormApi): WizardStep[] {
             </s-box>
           ))}
           <s-stack direction="inline" gap="base" alignItems="center">
-            <s-button disabled={tiers.length >= LIMITS.tiers} onClick={() => api.set({ tiers: [...tiers, { quantity: 2 + tiers.length * 2, kind: "percent", value: 10, label: "" }] })}>
+            <s-button disabled={tiers.length >= LIMITS.tiers} onClick={() => api.set({ tiers: [...tiers, { quantity: 2 + tiers.length * 2, kind: "percent", value: 10, label: "", badge: "" }] })}>
               Add a tier
             </s-button>
             {tiers.length >= LIMITS.tiers && <s-text color="subdued">The most is {LIMITS.tiers} tiers.</s-text>}
@@ -142,7 +143,7 @@ function quantitySteps(api: FormApi): WizardStep[] {
             <s-text type="strong">Product page look</s-text>
             <s-text color="subdued">Optional. The defaults work well.</s-text>
           </s-stack>
-          <s-text-field label="Badge text" details="For example: Most popular. Leave empty for none." value={asText(api.input.badge)} maxLength={LIMITS.badge} onInput={(event) => api.set({ badge: event.currentTarget.value })} />
+          <s-text-field label="Badge text" details="For example: Most popular. Leave empty for none. Each pack can also have its own badge under Discount." value={asText(api.input.badge)} maxLength={LIMITS.badge} onInput={(event) => api.set({ badge: event.currentTarget.value })} />
           {asText(api.input.badge) !== "" && (
             <SSelect
               block

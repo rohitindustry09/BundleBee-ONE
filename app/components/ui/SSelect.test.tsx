@@ -70,6 +70,38 @@ describe("SSelect, as a form field", () => {
     expect(screen.getByRole("listbox").style.position).toBe("fixed");
   });
 
+  test("as a form field its list is drawn outside every card, because a card's blur would otherwise move a fixed list away from its field", () => {
+    render(
+      <div className="bx">
+        <div className="bx-card">
+          <SSelect block title="Letter" label="Letter" value="b" options={OPTIONS} onChange={vi.fn()} />
+        </div>
+      </div>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Letter" }));
+    const list = screen.getByRole("listbox");
+    expect(list.closest(".bx-card")).toBeNull();
+    expect(list.closest(".bx")).not.toBeNull();
+  });
+
+  test("a press on an option of that list does not count as a press outside, so the pick still lands", () => {
+    const onChange = vi.fn();
+    render(
+      <div className="bx">
+        <div className="bx-card">
+          <SSelect block title="Letter" label="Letter" value="b" options={OPTIONS} onChange={onChange} />
+        </div>
+      </div>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Letter" }));
+    const option = screen.getAllByRole("option")[2]!;
+    fireEvent.pointerDown(option);
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    fireEvent.click(option);
+    expect(onChange).toHaveBeenCalledWith("c");
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
   test("the toolbar version keeps its list beside the button", () => {
     const { button } = setup();
     fireEvent.click(button);

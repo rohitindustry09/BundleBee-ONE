@@ -25,6 +25,8 @@ export interface Tier {
   value: number;
   /** An optional name for the row on the product page, such as "Duo". */
   label: string;
+  /** An optional badge on this pack alone, such as "Best value". Empty for none. */
+  badge: string;
 }
 
 export interface Reward {
@@ -412,7 +414,7 @@ export function cleanTiers(value: unknown): Tier[] {
     if (quantity === null || kind === null) continue;
     const amount = cleanValue(kind, raw.value);
     if (amount === null) continue;
-    byQuantity.set(quantity, { quantity, kind, value: amount, label: text(raw.label, LIMITS.label) });
+    byQuantity.set(quantity, { quantity, kind, value: amount, label: text(raw.label, LIMITS.label), badge: text(raw.badge, LIMITS.badge) });
   }
   return [...byQuantity.values()].sort((a, b) => a.quantity - b.quantity).slice(0, LIMITS.tiers);
 }

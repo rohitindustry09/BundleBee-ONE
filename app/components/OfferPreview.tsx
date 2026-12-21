@@ -9,6 +9,7 @@ export interface TierInput {
   kind: unknown;
   value: unknown;
   label?: unknown;
+  badge?: unknown;
 }
 
 export interface PreviewProduct {
@@ -279,7 +280,7 @@ export function QuantityOfferPreview({
 }) {
   const money = useMoney();
   const [unitCents, setUnitCents] = useState(2000);
-  const clean = cleanTiers(tiers.map((tier) => ({ quantity: tier.quantity, kind: tier.kind, value: tier.value })));
+  const clean = cleanTiers(tiers.map((tier) => ({ quantity: tier.quantity, kind: tier.kind, value: tier.value, label: tier.label, badge: tier.badge })));
   const badged = badgedTier(clean, badgeQuantity);
 
   const body = (
@@ -305,7 +306,7 @@ export function QuantityOfferPreview({
                 priceCents={total}
                 wasCents={wasCents}
                 selected={index === badged}
-                badge={index === badged ? badge : undefined}
+                badge={tier.badge || (index === badged ? badge : undefined) || undefined}
               />
             );
           })}
