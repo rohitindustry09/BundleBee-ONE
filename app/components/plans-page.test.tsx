@@ -51,6 +51,7 @@ describe("the Plans page for a store selling in rupees", () => {
     const page = await render(inr);
     expect(page).toContain("Your store sells in INR");
     expect(page).toContain("Every order counts, in any currency");
+    expect(page).toContain("Plan prices are set in US dollars; Shopify shows them to you in your billing currency");
     expect(page).toContain("1 INR is about $0.0108");
   });
 
@@ -80,6 +81,7 @@ describe("the Plans page when today's rate could not be loaded", () => {
     const page = await render({ ...base, currency: "INR", rate: null });
     expect(page).toContain("Your store sells in INR");
     expect(page).toContain("could not be loaded");
+    expect(page).toContain("Shopify shows them to you in your billing currency");
     expect(page).toContain("$12.00");
     expect(page).not.toContain("about ₹");
     expect(page).toContain('value="3000"');

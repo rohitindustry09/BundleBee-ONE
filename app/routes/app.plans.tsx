@@ -166,8 +166,8 @@ export default function Plans() {
       {currency !== "USD" && (
         <Notice tone="info" title={`Your store sells in ${currency}`}>
           {local
-            ? `Every order counts, in any currency, and Shopify bills BundleBee in US dollars, so the dollar amounts are the ones that matter. Where it helps they are also shown in ${currency}, at today's rate (1 ${currency} is about $${local.rate.toPrecision(3)}).`
-            : `Every order counts, in any currency, and Shopify bills BundleBee in US dollars. Today's exchange rate for ${currency} could not be loaded, so only dollar amounts are shown for now.`}
+            ? `Every order counts, in any currency. Plan prices are set in US dollars; Shopify shows them to you in your billing currency and converts each charge when it is issued. Amounts in ${currency} on this page are only a guide, at today's rate (1 ${currency} is about $${local.rate.toPrecision(3)}), so the dollar figure is the price.`
+            : `Every order counts, in any currency. Plan prices are set in US dollars; Shopify shows them to you in your billing currency and converts each charge when it is issued. Today's exchange rate for ${currency} could not be loaded, so only dollar amounts are shown here for now.`}
         </Notice>
       )}
       {approveError && (
@@ -332,7 +332,7 @@ export default function Plans() {
             ))}
           </tbody>
         </table>
-        <p className="bx-muted bx-pl-note">The free orders and the per-order limit depend on order counts and can lower the bill. Unlimited is a flat {formatUsd(UNLIMITED_PRICE_CENTS)} a month, so it never costs less than Performance: choose it if you prefer one fixed bill. Charges are billed by Shopify in US dollars.{local ? ` Amounts in ${local.code} are only a guide, at today's rate from the European Central Bank and ExchangeRate-API.` : ""} BundleBee reads each order&apos;s bundle items and totals to work out the fee, and never reads customer details.</p>
+        <p className="bx-muted bx-pl-note">The free orders and the per-order limit depend on order counts and can lower the bill. Unlimited is a flat {formatUsd(UNLIMITED_PRICE_CENTS)} a month, so it never costs less than Performance: choose it if you prefer one fixed bill. Prices are set in US dollars, and Shopify converts each charge to your billing currency when it is issued, so the amount on your invoice follows that day&apos;s exchange rate.{local ? ` Amounts in ${local.code} are only a guide, at today's rate from the European Central Bank and ExchangeRate-API.` : ""} BundleBee reads each order&apos;s bundle items and totals to work out the fee, and never reads customer details.</p>
       </Card>
     </Page>
   );

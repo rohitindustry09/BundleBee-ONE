@@ -41,7 +41,7 @@ const APP = {
     "Order and fee records are also deleted automatically 24 months after they were made, and the daily offer counts after 24 months, even if you stay installed.",
   content_terms: [
     "You are responsible for your offers and the discounts they give. Check the preview and test an offer before you turn it on, and make sure it follows the law and your store's policies.",
-    "Fees are worked out from the bundle items in paid orders that carried one of your offers. Charges are in US dollars whatever currency your store sells in: an order in another currency is turned into dollars at that day's exchange rate, and the rate is kept with the order so a refund is credited at the same rate. Test orders are not counted or charged.",
+    "Fees are worked out from the bundle items in paid orders that carried one of your offers. Prices are set in US dollars whatever currency your store sells in. Shopify shows them to you in your billing currency where it supports one, and converts each charge when it issues it. To work out a fee, an order in another currency is turned into dollars at that day's exchange rate, and the rate is kept with the order so a refund is credited at the same rate. Test orders are not counted or charged.",
   ],
   storefront:
     "The part of BundleBee that shoppers see on your storefront does not use cookies, does not store any identifier for a shopper and does not collect personal information. It only reports that an offer was seen, used or added to the cart, as a count with no link to a person, through your store's own address.",
