@@ -338,7 +338,7 @@
 
 /* A quantity offer that lets the shopper choose sizes and how many itself: the theme's own size and quantity pickers in the
    same product section are hidden, not removed, so the theme's scripts still find them. */
-.shopify-section:has(.bundlebee-offer[data-bundlebee-hide-theme-pickers]) :is(variant-radios, variant-selects, variant-picker, .product-form__quantity, quantity-input, quantity-selector-component) {
+.shopify-section:has(.bundlebee-offer[data-bundlebee-hide-theme-pickers]) :is(variant-radios, variant-selects, variant-picker, .product-form__quantity, quantity-input, quantity-selector-component, .quantity-selector-wrapper) {
   display: none !important;
 }
 

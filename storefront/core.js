@@ -180,6 +180,8 @@ function start() {
   each(document.querySelectorAll(QO), function (card) {
     card.setAttribute("data-bb-init", "1");
   });
+  // An Add to cart pressed before this script was ready was held: now everything is wired, carry it out.
+  if (window.__bbEarly && window.__bbEarly.release) window.__bbEarly.release();
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
