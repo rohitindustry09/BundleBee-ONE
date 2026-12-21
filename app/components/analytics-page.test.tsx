@@ -16,6 +16,7 @@ const OFFER = { id: "a", title: "Buy 3, save 10%", type: "quantity" };
 
 // One rupee was $0.0108 when this order came in, so its $49.00 of bundle sales was ₹4,537.04.
 const rupeeOrder = {
+  orderId: "gid://shopify/Order/1",
   createdAt: "2026-12-05T10:00:00.000Z",
   bundleCents: 4_900,
   orderCents: 10_800,
@@ -97,6 +98,61 @@ describe("switching the amounts", () => {
   });
 });
 
+describe("the Recent orders feed", () => {
+  // Newer, with no offer in it. The page was loaded on 9 December at 15:30 UTC.
+  const later = { ...rupeeOrder, orderId: "gid://shopify/Order/2", createdAt: "2026-12-06T16:45:00.000Z", bundleCents: 0, byOffer: "{}" };
+  const feedOf = (page: string) => {
+    const start = page.indexOf('class="bx-feed"');
+    return start === -1 ? "" : page.slice(start, page.indexOf("</ul>", start));
+  };
+
+  test("is a card of its own, with the newest order on top", async () => {
+    const page = await render({ ...base, events: [rupeeOrder, later] });
+    expect(page).toContain("Recent orders");
+    const feed = feedOf(page);
+    expect(feed.indexOf("16:45")).toBeGreaterThan(-1);
+    expect(feed.indexOf("16:45")).toBeLessThan(feed.indexOf("10:00"));
+  });
+
+  test("gives each order's time and day, and the offer it held", async () => {
+    const feed = feedOf(await render({ ...base, events: [rupeeOrder, later] }));
+    expect(feed).toContain("16:45 UTC");
+    expect(feed).toContain("Dec 6");
+    expect(feed).toContain("Dec 5");
+    expect(feed).toContain("Buy 3, save 10%");
+    expect(feed).toContain("No bundle offer");
+  });
+
+  test("shows no prices in any currency", async () => {
+    const feed = feedOf(await render({ ...base, events: [rupeeOrder, later] }));
+    expect(feed).not.toMatch(/[$₹€£]/);
+    expect(feed).not.toMatch(/\d[.,]\d{2}\b/);
+  });
+
+  test("says when a new order will appear, for a store with none yet", async () => {
+    const page = await render({ ...base, events: [] });
+    expect(page).toContain("Recent orders");
+    expect(page).toContain("A new order appears here by itself");
+    expect(feedOf(page)).toBe("");
+  });
+
+  test("lists only the latest fifteen", async () => {
+    const many = Array.from({ length: 30 }, (_, index) => ({ ...rupeeOrder, orderId: `gid://shopify/Order/${100 + index}`, createdAt: new Date(Date.UTC(2026, 11, 1, 0, index)).toISOString() }));
+    expect(feedOf(await render({ ...base, events: many })).match(/<li /g)).toHaveLength(15);
+  });
+});
+
+describe("the Analytics chart for a store with no orders", () => {
+  test("shows no price scale, whatever the currency", async () => {
+    for (const currency of ["INR", "USD"]) {
+      const page = await render({ ...base, currency, events: [] });
+      const chart = page.slice(page.indexOf('class="bx-chart"'), page.indexOf("bx-chart-legend"));
+      expect(chart).toContain("bx-chart-grid");
+      expect(chart).not.toMatch(/bx-chart-tick[^>]*>[$₹]/);
+    }
+  });
+});
+
 describe("the Analytics page for a store selling in dollars", () => {
   test("shows dollars only, with no switch and no note about a currency", async () => {
     const page = await render({ ...base, currency: "USD", events: [dollarOrder] });
@@ -109,7 +165,7 @@ describe("the Analytics page for a store selling in dollars", () => {
 
 describe("the Analytics page for orders in more than one currency", () => {
   test("stays in dollars rather than add rupees to dollars, and says why", async () => {
-    const page = await render({ ...base, events: [rupeeOrder, { ...dollarOrder, createdAt: "2026-12-06T10:00:00.000Z" }] });
+    const page = await render({ ...base, events: [rupeeOrder, { ...dollarOrder, orderId: "gid://shopify/Order/9", createdAt: "2026-12-06T10:00:00.000Z" }] });
     expect(page).not.toContain("Show amounts in");
     expect(page).not.toContain("₹");
     expect(page).toContain("placed in more than one currency");
