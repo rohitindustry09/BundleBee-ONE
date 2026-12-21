@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BundleBee Deals: feature images from the app (1600 x 900)</title>
+<!--
+  Three feature images, chosen by the URL hash: #1 deals list, #2 templates, #3 editor with live preview.
+  Each is a short headline beside a real screen of the app: out/offers.png, out/templates.png, out/editor.png, which are drawn from
+  the app's own pages by render.tsx. Render:
+  msedge --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1600,900 --virtual-time-budget=15000 --screenshot=feature-1.png "file:///.../feature.html#1"
+-->
+<style>
+  @font-face { font-family: Inter; font-weight: 400; font-display: block; src: url("https://bundlebee-deals-store.myshopify.com/cdn/fonts/inter/inter_n4.b2a3f24c19b4de56e8871f609e73ca7f6d2e2bb9.woff2") format("woff2"); }
+  @font-face { font-family: Inter; font-weight: 700; font-display: block; src: url("https://bundlebee-deals-store.myshopify.com/cdn/fonts/inter/inter_n7.02711e6b374660cfc7915d1afc1c204e633421e4.woff2") format("woff2"); }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1600px; height: 900px; overflow: hidden; }
+  body { background: #111827; color: #fff; font-family: Inter, "Segoe UI", system-ui, Arial, sans-serif; position: relative; }
+
+  .words { position: absolute; left: 110px; top: 0; bottom: 0; width: 520px; display: flex; flex-direction: column; justify-content: center; }
+  .words h1 { font-size: 74px; line-height: 1.06; font-weight: 700; letter-spacing: -2.6px; }
+  .words h1 em { font-style: normal; color: #f5b83d; }
+  .words p { margin-top: 30px; font-size: 30px; line-height: 1.38; color: #d1d5db; }
+
+  /* The app screen: a window onto the real picture, cropped to the part that matters, never stretched. */
+  .screen {
+    position: absolute; left: 690px; top: 126px; width: 810px; height: 648px;
+    border-radius: 26px; overflow: hidden; background: #f1f1f1;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .08);
+  }
+  .screen img { position: absolute; left: 0; top: 0; width: 100%; display: block; }
+</style>
+</head>
+<body>
+  <section class="words" id="words"></section>
+  <div class="screen" id="screen"><img id="shot" alt=""></div>
+<script>
+  // Each screen is the app page drawn 1000 x 800 wide (card-*.png, from shoot.sh card), shown whole at the width of the window.
+  const views = {
+    1: { img: "out/card-offers.png", h: "Every deal in <em>one list</em>", p: "Turn deals on or off, copy one, or open it to change it." },
+    2: { img: "out/card-templates.png", h: "Start from a <em>template</em>", p: "Pick a template, then change anything you like." },
+    3: { img: "out/card-editor.png", h: "Preview each deal <em>first</em>", p: "The preview changes as you type, on desktop and on mobile." },
+  };
+  const v = views[(location.hash || "#1").slice(1)] || views[1];
+  document.getElementById("words").innerHTML = `<h1>${v.h}</h1><p>${v.p}</p>`;
+  const shot = document.getElementById("shot");
+  shot.src = v.img;
+</script>
+</body>
+</html>
