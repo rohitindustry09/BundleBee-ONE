@@ -4,6 +4,7 @@ import { redirect, useFetcher, useLoaderData, useRouteError } from "react-router
 import { useAppBridge } from "@shopify/app-bridge-react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { OfferForm } from "../components/OfferForm";
+import { validCurrency } from "../lib/currency";
 import { blankInput, checkInput, inputFromOffer } from "../lib/offer-form";
 import type { FormState, OfferInput, PickedProduct } from "../lib/offer-form";
 import { findTemplate } from "../lib/offer-templates";
@@ -11,6 +12,7 @@ import { LIMITS } from "../lib/offers";
 import type { OfferType } from "../lib/offers";
 import { productIdsOf } from "../lib/offer-products";
 import { fetchCollectionInfo, fetchProductInfo, getOffers, saveOffers } from "../services/offers.server";
+import { shopCurrency } from "../services/billing-status.server";
 import { authenticate } from "../shopify.server";
 
 const TYPES: readonly OfferType[] = ["quantity", "bundle", "bogo", "mix_match", "fbt", "gift", "checkbox_upsell"];
@@ -31,13 +33,15 @@ async function productsFor(admin: Parameters<typeof fetchProductInfo>[0], ids: s
 export const loader = async ({ request, params }: LoaderFunctionArgs) => {
   const { admin } = await authenticate.admin(request);
   const id = params.id ?? "new";
+  // Amounts are typed in the store's currency, so the form and its preview name it. Dollars when Shopify cannot say.
+  const currency = validCurrency(await shopCurrency(admin));
 
   if (id === "new") {
     const query = new URL(request.url).searchParams;
     const template = findTemplate(query.get("template"));
     const type = template ? template.type : typeOf(query.get("type"));
     const state: FormState = { input: blankInput(type, template?.input), products: {} };
-    return { type, state, isNew: true as const };
+    return { type, state, isNew: true as const, currency };
   }
 
   const config = await getOffers(admin);
@@ -50,7 +54,7 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
         offer.type === "gift" ? offer.showOn.collectionIds : [],
       ),
     };
-  return { type: offer.type, state, isNew: false as const };
+  return { type: offer.type, state, isNew: false as const, currency };
 };
 
 export const action = async ({ request, params }: ActionFunctionArgs) => {
@@ -84,7 +88,7 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
 };
 
 export default function EditOffer() {
-  const { type, state, isNew } = useLoaderData<typeof loader>();
+  const { type, state, isNew, currency } = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
   const shopify = useAppBridge();
   const problems = fetcher.data && !fetcher.data.ok ? fetcher.data.problems : [];
@@ -101,6 +105,7 @@ export default function EditOffer() {
       type={type}
       initial={state}
       isNew={isNew}
+      currency={currency}
       saving={fetcher.state !== "idle"}
       serverProblems={problems}
       onSave={(input) => fetcher.submit({ draft: JSON.stringify(input) }, { method: "POST" })}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useBlocker } from "react-router";
 import { useAppBridge } from "@shopify/app-bridge-react";
 import { softOf } from "../lib/colour";
+import { CurrencyContext } from "./currency-context";
 import { BundleOfferPreview, QuantityOfferPreview } from "./OfferPreview";
 import type { PreviewDevice } from "./OfferPreview";
 import {
@@ -26,6 +27,8 @@ interface OfferFormProps {
   type: OfferType;
   initial: FormState;
   isNew: boolean;
+  /** The currency the store sells in: fixed amounts are typed in it, and the labels and preview show it. */
+  currency?: string;
   saving: boolean;
   /** Problems the server found when saving, shown with the ones found here. */
   serverProblems: string[];
@@ -154,6 +157,7 @@ export function OfferForm({
   type,
   initial,
   isNew,
+  currency = "USD",
   saving,
   serverProblems,
   onSave,
@@ -229,20 +233,22 @@ export function OfferForm({
         </button>
         <button onClick={discard}>Discard</button>
       </ui-save-bar>
-      <OfferWizard
-        key={asText(state.input.id)}
-        heading={
-          isNew ? `Create offer: ${TYPE_LABEL[type]}` : title || "Edit offer"
-        }
-        subtitle={SUBTITLE[type]}
-        backHref="/app/offers"
-        steps={stepsFor(type, api)}
-        preview={(device) => renderPreview(type, api, device)}
-        saving={saving}
-        problems={problems}
-        onSaveDraft={() => submit({ ...state.input, enabled: false })}
-        onSave={() => submit(state.input)}
-      />
+      <CurrencyContext.Provider value={currency}>
+        <OfferWizard
+          key={asText(state.input.id)}
+          heading={
+            isNew ? `Create offer: ${TYPE_LABEL[type]}` : title || "Edit offer"
+          }
+          subtitle={SUBTITLE[type]}
+          backHref="/app/offers"
+          steps={stepsFor(type, api)}
+          preview={(device) => renderPreview(type, api, device)}
+          saving={saving}
+          problems={problems}
+          onSaveDraft={() => submit({ ...state.input, enabled: false })}
+          onSave={() => submit(state.input)}
+        />
+      </CurrencyContext.Provider>
     </>
   );
 }

@@ -35,6 +35,7 @@ import {
 } from "../lib/analytics";
 import type { Comparison, DateRange, MetricId } from "../lib/analytics";
 import { formatBucket, formatChange, formatDay, formatMetric } from "../lib/analytics-format";
+import { validCurrency } from "../lib/currency";
 import { TYPE_LABEL } from "../lib/offer-templates";
 import { recentOrders } from "../lib/recent-orders";
 import { shopCurrency } from "../services/billing-status.server";
@@ -52,12 +53,6 @@ const LIVE_MS = 30_000;
 /** A card's hover hint. Fees are charged in dollars, so in another currency the Fees card says it shows them converted. */
 const hintFor = (id: MetricId, hint: string, currency: string): string =>
   id === "fees" && currency !== "USD" ? `${hint} Fees are charged in US dollars, so they are shown here converted to ${currency} at the rate of each order.` : hint;
-
-/** A currency code from Shopify, or dollars when it is missing or not a three-letter code. */
-const validCurrency = (code: string | null): string => {
-  const upper = (code ?? "").trim().toUpperCase();
-  return /^[A-Z]{3}$/.test(upper) ? upper : "USD";
-};
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);

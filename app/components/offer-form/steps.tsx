@@ -1,6 +1,7 @@
 import { SCheckbox, SSelect } from "../ui/controls";
 import { designStep } from "./design-step";
-import { CollectionsField, DiscountFields, NameField, OnSwitch, ProductsField } from "./fields";
+import { useCurrencySign } from "../currency-context";
+import { CollectionsField, DiscountFields, NameField, OnSwitch, ProductsField, WithSign } from "./fields";
 import type { FormApi } from "./fields";
 import type { WizardStep } from "../wizard/OfferWizard";
 import { asList, asRecord, asText } from "../../lib/offer-form";
@@ -16,6 +17,7 @@ const REWARD_KINDS = ["free", "percent", "amount", "fixed_price"];
 // ---- the common "Conditions" step: schedule, who and what qualifies, priority, combining ------
 
 export function ConditionsStep({ api }: { api: FormApi }) {
+  const sign = useCurrencySign();
   const schedule = asRecord(api.input.schedule);
   const conditions = asRecord(api.input.conditions);
   const combine = asRecord(api.input.combine);
@@ -38,7 +40,7 @@ export function ConditionsStep({ api }: { api: FormApi }) {
         <s-text color="subdued">The offer applies only when the cart meets these. Leave empty or 0 for none.</s-text>
       </s-stack>
       <s-grid gridTemplateColumns="1fr 1fr" gap="base">
-        <s-number-field label="Minimum cart total" min={0} value={asText(conditions.minSubtotal)} onInput={(event) => nested(api, "conditions", { minSubtotal: event.currentTarget.value })} />
+        <s-number-field label={`Minimum cart total (${sign})`} min={0} value={asText(conditions.minSubtotal)} onInput={(event) => nested(api, "conditions", { minSubtotal: event.currentTarget.value })} />
         <s-number-field label="Minimum items in cart" min={0} step={1} value={asText(conditions.minQuantity)} onInput={(event) => nested(api, "conditions", { minQuantity: event.currentTarget.value })} />
       </s-grid>
       <s-checkbox
@@ -466,6 +468,7 @@ const tierRows = (api: FormApi): GiftTierInput[] =>
 
 /** One extra gift: its product, how many, and what the cart must reach for it to be added. */
 function GiftTierRow({ api, index, tier, onChange, onRemove }: { api: FormApi; index: number; tier: GiftTierInput; onChange: (patch: Partial<GiftTierInput>) => void; onRemove: () => void }) {
+  const sign = useCurrencySign();
   const id = asText(tier.giftProductId);
   const kind = tier.trigger.kind === "quantity" ? "quantity" : "subtotal";
   return (
@@ -489,7 +492,7 @@ function GiftTierRow({ api, index, tier, onChange, onRemove }: { api: FormApi; i
             { value: "quantity", label: "A number of items" },
           ]}
         />
-        <s-number-field label={kind === "quantity" ? "Items" : "Cart total"} min={1} value={asText(tier.trigger.value)} onInput={(event) => onChange({ trigger: { ...tier.trigger, value: event.currentTarget.value } })} />
+        <s-number-field label={kind === "quantity" ? "Items" : `Cart total (${sign})`} min={1} value={asText(tier.trigger.value)} onInput={(event) => onChange({ trigger: { ...tier.trigger, value: event.currentTarget.value } })} />
       </s-grid>
       <s-number-field label="How many are free" min={1} max={LIMITS.giftQuantity} step={1} value={asText(tier.quantity)} onInput={(event) => onChange({ quantity: event.currentTarget.value })} />
     </div>
@@ -528,11 +531,15 @@ function giftSteps(api: FormApi): WizardStep[] {
             ]}
           />
           {unlock !== "any" && (
-            <s-number-field label={unlock === "quantity" ? "Number of items" : "Cart total"} min={unlock === "quantity" ? 2 : 1} value={asText(trigger.value)} onInput={(event) => nested(api, "trigger", { value: event.currentTarget.value })} />
+            <WithSign>
+              {(sign) => (
+                <s-number-field label={unlock === "quantity" ? "Number of items" : `Cart total (${sign})`} min={unlock === "quantity" ? 2 : 1} value={asText(trigger.value)} onInput={(event) => nested(api, "trigger", { value: event.currentTarget.value })} />
+              )}
+            </WithSign>
           )}
           <s-stack gap="small-200">
             <s-text type="strong">More gifts</s-text>
-            <s-text color="subdued">Give a bigger gift as the cart grows: for example one gift over $50, and a second one over $100. Each one is added when its own level is reached.</s-text>
+            <s-text color="subdued">Give a bigger gift as the cart grows: for example one gift at a smaller cart total, and a second at a larger one. Each one is added when its own level is reached.</s-text>
           </s-stack>
           {tierRows(api).map((tier, index) => (
             <GiftTierRow
