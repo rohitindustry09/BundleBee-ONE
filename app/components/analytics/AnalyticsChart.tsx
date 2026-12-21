@@ -30,7 +30,10 @@ const X_LABELS = 8;
 export function AnalyticsChart({ kind, label, current, compare, labels, compareLabels, currentName, compareName, currency = "USD" }: Props) {
   const [hover, setHover] = useState<number | null>(null);
   const count = Math.max(current.length, 1);
-  const top = niceMax(Math.max(0, ...current, ...(compare ?? [])), kind);
+  const biggest = Math.max(0, ...current, ...(compare ?? []));
+  // With nothing to plot there is nothing to measure, so the side numbers (a made-up $0 to $100) are left off; the dates stay.
+  const empty = biggest === 0;
+  const top = niceMax(biggest, kind);
   const plotW = W - LEFT - RIGHT;
   const plotH = H - TOP - BOTTOM;
   const x = (index: number) => LEFT + (count > 1 ? (index / (count - 1)) * plotW : plotW / 2);
@@ -51,9 +54,11 @@ export function AnalyticsChart({ kind, label, current, compare, labels, compareL
           return (
             <g key={tick}>
               <line className="bx-chart-grid" x1={LEFT} x2={W - RIGHT} y1={y(value)} y2={y(value)} />
-              <text className="bx-chart-tick" x={LEFT - 8} y={y(value) + 4} textAnchor="end">
-                {formatAxis(kind, value, currency)}
-              </text>
+              {!empty && (
+                <text className="bx-chart-tick" x={LEFT - 8} y={y(value) + 4} textAnchor="end">
+                  {formatAxis(kind, value, currency)}
+                </text>
+              )}
             </g>
           );
         })}

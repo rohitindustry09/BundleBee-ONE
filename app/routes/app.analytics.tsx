@@ -6,6 +6,9 @@ import { AnalyticsChart } from "../components/analytics/AnalyticsChart";
 import { AnalyticsFunnel } from "../components/analytics/AnalyticsFunnel";
 import { DateRangePicker } from "../components/analytics/DateRangePicker";
 import type { RangeChoice } from "../components/analytics/DateRangePicker";
+import { RecentOrders } from "../components/analytics/RecentOrders";
+import { useLiveRefresh } from "../components/useLiveRefresh";
+import { useNewKeys } from "../components/useNewKeys";
 import { SSelect } from "../components/ui/controls";
 import { Button, Card, Page } from "../components/ui/ui";
 import db from "../db.server";
@@ -33,6 +36,7 @@ import {
 import type { Comparison, DateRange, MetricId } from "../lib/analytics";
 import { formatBucket, formatChange, formatDay, formatMetric } from "../lib/analytics-format";
 import { TYPE_LABEL } from "../lib/offer-templates";
+import { recentOrders } from "../lib/recent-orders";
 import { shopCurrency } from "../services/billing-status.server";
 import { getOffers } from "../services/offers.server";
 import { logAndUse } from "../lib/fallback";
@@ -42,6 +46,8 @@ import { authenticate } from "../shopify.server";
 const ORDER_LIMIT = 5000;
 /** The most daily counter rows read: 100 offers for 200 days. */
 const TRAFFIC_LIMIT = 20_000;
+/** How often the page reads its data again while it is on screen, so a new order shows up by itself. */
+const LIVE_MS = 30_000;
 
 /** A card's hover hint. Fees are charged in dollars, so in another currency the Fees card says it shows them converted. */
 const hintFor = (id: MetricId, hint: string, currency: string): string =>
@@ -59,7 +65,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     db.billingEvent
       .findMany({
         where: { shop: session.shop },
-        select: { createdAt: true, bundleCents: true, orderCents: true, feeCents: true, creditedCents: true, byOffer: true, currency: true, rateToUsd: true },
+        select: { orderId: true, createdAt: true, bundleCents: true, orderCents: true, feeCents: true, creditedCents: true, byOffer: true, currency: true, rateToUsd: true },
         orderBy: { createdAt: "desc" },
         take: ORDER_LIMIT,
       })
@@ -95,6 +101,7 @@ function download(name: string, text: string) {
 
 export default function Analytics() {
   const data = useLoaderData<typeof loader>();
+  useLiveRefresh(LIVE_MS);
   const now = useMemo(() => new Date(data.now), [data.now]);
   const recorded = useMemo(() => prepareOrders(data.events), [data.events]);
   const days = useMemo(() => prepareTraffic(data.traffic), [data.traffic]);
@@ -125,8 +132,11 @@ export default function Analytics() {
   const compareLabels = earlier ? bucketStarts(earlier, compareUnit).map((start) => formatBucket(start, compareUnit)) : null;
   const hasTraffic = data.traffic.length > 0;
 
-  const titles = Object.fromEntries(data.offers.map((item) => [item.id, item.title]));
+  const titles = useMemo(() => Object.fromEntries(data.offers.map((item) => [item.id, item.title])), [data.offers]);
   const types = Object.fromEntries(data.offers.map((item) => [item.id, item.type]));
+  // The latest orders, whatever the date range or offer chosen above: a feed of what is happening now.
+  const feed = useMemo(() => recentOrders(data.events, titles), [data.events, titles]);
+  const arrived = useNewKeys(feed.map((row) => row.key));
   const offerOptions = [{ value: "all", label: "All bundle offers" }, ...data.offers.map((item) => ({ value: item.id, label: item.title }))];
 
   return (
@@ -188,13 +198,19 @@ export default function Analytics() {
       </Card>
 
       <Card index={1}>
+        <h2>Recent orders</h2>
+        <p className="bx-muted bx-an-note">The latest paid orders, newest first. This list updates by itself while the page is open.</p>
+        <RecentOrders rows={feed} now={now.getTime()} fresh={arrived} />
+      </Card>
+
+      <Card index={2}>
         <h2>Funnel</h2>
         <p className="bx-muted bx-an-note">From a shopper seeing an offer to a paid order with it. Counted anonymously: no cookies and no visitor identity, only how often each step happens.</p>
         <AnalyticsFunnel steps={funnelSteps(totals)} />
         {!hasTraffic && <p className="bx-muted bx-an-empty">Views start counting once your offers are on a live product page with the BundleBee app embed on. Turn it on from the Help page.</p>}
       </Card>
 
-      <Card index={2}>
+      <Card index={3}>
         <h2>Offers</h2>
         <div className="bx-log-scroll">
           <table className="bx-pl-table bx-log">
@@ -235,7 +251,7 @@ export default function Analytics() {
         </div>
       </Card>
 
-      <Card index={3}>
+      <Card index={4}>
         <h2>Offer types</h2>
         <div className="bx-log-scroll">
           <table className="bx-pl-table bx-log">

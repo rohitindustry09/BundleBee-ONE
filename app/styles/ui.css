@@ -2089,6 +2089,72 @@ body { background: #f3efe7; }
   margin-bottom: 14px;
 }
 
+/* Recent orders: a row per order, the time and the day first, then what it held. A new order fades in on top. */
+.bx-feed {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.bx-feed-row {
+  display: grid;
+  grid-template-columns: 7.5rem 5.5rem minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 12px;
+  padding: 12px 8px;
+  border-top: 1px solid var(--line);
+}
+
+.bx-feed-row:first-child {
+  border-top: 0;
+}
+
+.bx-feed-time {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.bx-feed-day {
+  color: var(--ink-2);
+}
+
+.bx-feed-what {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.bx-feed-row.is-new {
+  animation: bx-feed-in 0.9s ease-out both;
+}
+
+@keyframes bx-feed-in {
+  from {
+    opacity: 0;
+    background-color: var(--accent-soft);
+  }
+  40% {
+    opacity: 1;
+    background-color: var(--accent-soft);
+  }
+  to {
+    opacity: 1;
+    background-color: transparent;
+  }
+}
+
+@media (max-width: 520px) {
+  .bx-feed-row {
+    grid-template-columns: 1fr auto;
+    row-gap: 2px;
+  }
+
+  .bx-feed-what {
+    grid-column: 1 / -1;
+  }
+}
+
 .bx-an-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
