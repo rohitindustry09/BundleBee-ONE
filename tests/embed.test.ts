@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Liquid } from "liquidjs";
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const ext = resolve(__dirname, "../extensions/bundle-picker");
 const liquid = new Liquid({ root: [resolve(ext, "snippets")], extname: ".liquid", jsTruthy: false });
@@ -86,6 +86,25 @@ describe("the BundleBee app embed", () => {
       expect(html).not.toContain("bundlebee-core.js");
       expect(html).not.toContain("bundle-picker.css");
     }
+  });
+
+  test("the theme's own pickers are hidden by a few rules printed in the page, the same ones as the stylesheet's, so they go in the first paint", async () => {
+    const html = await embed([quantity]);
+    expect(html).toContain("data-bundlebee-early-css");
+    const css = readFileSync(resolve(ext, "assets/bundle-picker.css"), "utf8");
+    const rule = css.split("}").find((block) => block.includes("data-bundlebee-hide-theme-pickers"))!;
+    const list = /:is\(([^)]*)\)/.exec(rule)![1]!;
+    expect(html).toContain(`:is(${list})`);
+    expect(html.indexOf("data-bundlebee-early-css")).toBeLessThan(html.indexOf("data-bundlebee-auto"));
+    expect(await embed([gift], { page: "index" })).not.toContain("data-bundlebee-early-css");
+    expect((await embed([], {})).trim()).toBe("");
+  });
+
+  test("a press on Add to cart before the script is ready is held and carried out after: the early guard is in the page before the offers", async () => {
+    const html = await embed([quantity]);
+    expect(html).toContain("data-bundlebee-early");
+    expect(html.indexOf("data-bundlebee-early")).toBeLessThan(html.indexOf("data-bundlebee-auto"));
+    expect(await embed([gift], { page: "index" })).not.toContain("data-bundlebee-early");
   });
 
   test("never loads a script that restyles, groups or edits the theme's own cart: the theme's cart and drawer are left alone", async () => {
@@ -222,11 +241,12 @@ describe("the placement script", () => {
     document.body.innerHTML = "";
   });
 
-  async function place(extra = "") {
+  async function place(extra = "", cached = false) {
     const html = await embed([quantity]);
     const script = /<script>([\s\S]*?)<\/script>/.exec(html)![1]!;
     const markup = html.replace(/<script[\s\S]*?<\/script>/g, "");
     document.body.innerHTML = `<main><div id="wrap"><form action="/cart/add" method="post"><button type="submit">Add</button></form></div>${extra}</main>${markup}`;
+    if (cached) Object.defineProperty(document.querySelector('link[href*="bundle-picker.css"]')!, "sheet", { value: {} });
     (0, eval)(script);
     return document.getElementById("wrap")!;
   }
@@ -241,6 +261,38 @@ describe("the placement script", () => {
   test("steps aside when the merchant placed the block by hand", async () => {
     await place('<div data-bundlebee-slot></div>');
     expect(document.querySelector("[data-bundlebee-auto]")).toBeNull();
+  });
+
+  test("with the stylesheet not in yet, the offers' place is held by a placeholder until it loads, then the offers show", async () => {
+    const wrap = await place();
+    const slotNode = wrap.children[0]!;
+    expect(slotNode.hasAttribute("data-bundlebee-pending")).toBe(true);
+    document.querySelector('link[href*="bundle-picker.css"]')!.dispatchEvent(new Event("load"));
+    expect(slotNode.hasAttribute("data-bundlebee-pending")).toBe(false);
+  });
+
+  test("a stylesheet that is already in (cached) shows the offers at once, with no placeholder", async () => {
+    const wrap = await place("", true);
+    expect(wrap.children[0]!.hasAttribute("data-bundlebee-pending")).toBe(false);
+    expect(wrap.children[0]!.hasAttribute("hidden")).toBe(false);
+  });
+
+  test("a stylesheet that never answers does not keep the placeholder for ever", async () => {
+    vi.useFakeTimers();
+    try {
+      const wrap = await place();
+      expect(wrap.children[0]!.hasAttribute("data-bundlebee-pending")).toBe(true);
+      vi.advanceTimersByTime(3100);
+      expect(wrap.children[0]!.hasAttribute("data-bundlebee-pending")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("a stylesheet that fails to load shows the offers anyway", async () => {
+    const wrap = await place();
+    document.querySelector('link[href*="bundle-picker.css"]')!.dispatchEvent(new Event("error"));
+    expect(wrap.children[0]!.hasAttribute("data-bundlebee-pending")).toBe(false);
   });
 
   test("stays hidden when the page has no add-to-cart form to sit next to", async () => {

@@ -65,6 +65,29 @@
 {%- endif -%}
 
 {%- if has_offers -%}
+  {%- comment -%}
+    These few rules are printed here, not left to the stylesheet, which arrives a moment later: the theme's own size and
+    quantity pickers go in the first paint when an offer replaces them, and until the stylesheet is in, the offers' place is
+    held by a quiet placeholder, so the page never shows the theme's pickers first and unstyled offers after.
+  {%- endcomment -%}
+  <style data-bundlebee-early-css>
+    .shopify-section:has(.bundlebee-offer[data-bundlebee-hide-theme-pickers]) :is(variant-radios, variant-selects, variant-picker, .product-form__quantity, quantity-input, quantity-selector-component, .quantity-selector-wrapper) {
+      display: none !important;
+    }
+    .bundlebee-slot[data-bundlebee-auto][data-bundlebee-pending] {
+      position: relative;
+      height: 9rem;
+      margin: 16px 0;
+      overflow: hidden;
+      border-radius: 12px;
+      background: rgba(17, 24, 39, 0.05);
+    }
+    .bundlebee-slot[data-bundlebee-auto][data-bundlebee-pending] > * {
+      visibility: hidden;
+    }
+  </style>
+  {%- comment -%} Holds an Add to cart pressed before the script below is ready, so the theme never adds one size on its own. {%- endcomment -%}
+  {%- render 'bb_early' -%}
   <div class="bundlebee-slot" data-bundlebee-auto data-placement="{{ block.settings.placement }}" hidden>
     {{ content }}
   </div>
@@ -88,6 +111,19 @@
       if (!form) return;
       if (auto.getAttribute("data-placement") === "below") form.parentNode.insertBefore(auto, form.nextSibling);
       else form.parentNode.insertBefore(auto, form);
+      // The offers are shown when their styles are in: a cached stylesheet is, at once, and one on its way is waited for (three seconds at most).
+      var sheet = document.querySelector('link[href*="bundle-picker.css"]');
+      if (sheet && !sheet.sheet) {
+        var timer = 0;
+        var ready = function () {
+          window.clearTimeout(timer);
+          auto.removeAttribute("data-bundlebee-pending");
+        };
+        auto.setAttribute("data-bundlebee-pending", "");
+        timer = window.setTimeout(ready, 3000);
+        sheet.addEventListener("load", ready);
+        sheet.addEventListener("error", ready);
+      }
       auto.hidden = false;
     })();
   </script>

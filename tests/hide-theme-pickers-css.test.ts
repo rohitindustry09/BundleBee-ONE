@@ -12,7 +12,7 @@ describe("hiding the theme's own size and quantity pickers", () => {
   });
 
   test("the size pickers and the quantity box of the common themes are hidden, and nothing else", () => {
-    for (const name of ["variant-radios", "variant-selects", "variant-picker", ".product-form__quantity", "quantity-input", "quantity-selector-component"]) {
+    for (const name of ["variant-radios", "variant-selects", "variant-picker", ".product-form__quantity", "quantity-input", "quantity-selector-component", ".quantity-selector-wrapper"]) {
       expect(rule).toContain(name);
     }
     expect(rule).toMatch(/display:\s*none\s*!important/);

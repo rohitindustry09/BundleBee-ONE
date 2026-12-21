@@ -9,11 +9,11 @@ import { fetchActiveSubscription, forgetSubscription, partnerConfigured } from "
 import { shopGid } from "./shop-id.server";
 
 /**
- * Whether development (partner test) stores are always free. Off: with Shopify App Pricing a development store in
- * your own Partner organization picks any plan at no charge, so the plans and billing log can be tried end to end.
- * To make every development store free ("revert the development store free"), set this to true.
+ * Whether development (partner test) stores are always free. On (the default): every development store is free, with the
+ * plans and billing log still there to try end to end. Off: with Shopify App Pricing a development store in your own
+ * Partner organization picks any plan at no charge instead. Real stores are charged either way.
  */
-export const DEV_STORES_FREE = false;
+export const DEV_STORES_FREE = true;
 
 export type BillingStatus = "dev_free" | "pending" | "active" | "inactive";
 

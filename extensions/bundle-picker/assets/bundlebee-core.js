@@ -289,6 +289,7 @@ applyDefaultQuantities();
 each(document.querySelectorAll(QO), function (card) {
 card.setAttribute("data-bb-init", "1");
 });
+if (window.__bbEarly && window.__bbEarly.release) window.__bbEarly.release();
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
 else start();

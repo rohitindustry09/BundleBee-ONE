@@ -77,13 +77,32 @@ export function buildAll() {
   return out;
 }
 
+/**
+ * The pieces printed inside the page by the app embed, so they are there at once and need no request: the early guard. It is
+ * generated here so the source stays the one place to edit. (A theme app extension's Liquid may not pass 100 KB in all, so
+ * nothing big is printed this way: the stylesheet stays a file.)
+ */
+export function buildEarly() {
+  return `<script data-bundlebee-early>\n${tidy(read("early.js"))}\n</script>\n`;
+}
+
+export function buildSnippets() {
+  return { "bb_early.liquid": buildEarly() };
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const outputs = buildAll();
+  const snippets = buildSnippets();
   const dir = resolve(root, "extensions/bundle-picker/assets");
   mkdirSync(dir, { recursive: true });
   for (const [file, text] of Object.entries(outputs)) {
     writeFileSync(resolve(dir, file), text);
     const bytes = Buffer.byteLength(text);
     console.log(`${file}: ${bytes} bytes${bytes > MAX_BYTES ? "  (OVER THE LIMIT)" : ""}`);
+  }
+  const snippetDir = resolve(root, "extensions/bundle-picker/snippets");
+  for (const [file, text] of Object.entries(snippets)) {
+    writeFileSync(resolve(snippetDir, file), text);
+    console.log(`snippets/${file}: ${Buffer.byteLength(text)} bytes`);
   }
 }
