@@ -37,12 +37,6 @@
     assign on_accent = '#161616'
   endif
   assign content = ''
-  assign has_any = false
-  for candidate in offers.offers
-    if candidate.type != 'gift' and candidate.enabled != false
-      assign has_any = true
-    endif
-  endfor
 -%}
 {%- if request.page_type == 'product' and product -%}
   {%- capture content -%}
@@ -52,12 +46,6 @@
 {%- assign has_offers = false -%}
 {%- if content contains 'bundlebee-' -%}
   {%- assign has_offers = true -%}
-{%- endif -%}
-
-{%- if has_any -%}
-  {%- comment -%} Lines added together are drawn as one block in the theme's cart, and leave together. {%- endcomment -%}
-  <style>:root { --bb-primary: {{ accent }}; --bb-soft: {{ soft }}; --bb-on-primary: {{ on_accent }}; }</style>
-  <script src="{{ 'bundlebee-cart.js' | asset_url }}" data-bundlebee-cart data-label="{{ 'bundlebee.cart_group' | t | escape }}" defer></script>
 {%- endif -%}
 
 {%- if has_offers or has_gift -%}
