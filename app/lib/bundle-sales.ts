@@ -1,4 +1,5 @@
 import { toCents } from "./billing-fee";
+import { usdCents } from "./currency";
 
 /** The parts of an `orders/paid` (or `orders/updated`) payload that BundleBee reads: no customer fields. */
 export interface OrderPayload {
@@ -97,8 +98,15 @@ export function bundleSales(order: OrderPayload, known: KnownMessages = {}): Bun
   return { cents: total, byOffer, byLine };
 }
 
-/** BundleBee prices in US dollars only; any other store currency is not metered yet. */
-export const isUsd = (order: OrderPayload) => (order.currency ?? "USD").toUpperCase() === "USD";
+/**
+ * The same sales in US cents. `bundleSales` reads the store's own currency (the shop money of the order); billing works
+ * in dollars, so each amount is converted at the rate of the day. The total is converted on its own, so rounding the
+ * parts never moves it.
+ */
+export function scaleSales(sales: BundleSales, rate: number): BundleSales {
+  const scaleAll = (parts: Record<string, number>) => Object.fromEntries(Object.entries(parts).map(([key, cents]) => [key, usdCents(cents, rate)]));
+  return { cents: usdCents(sales.cents, rate), byOffer: scaleAll(sales.byOffer), byLine: scaleAll(sales.byLine) };
+}
 
 /** What the whole order came to, in cents (shop currency when both are given). */
 export const orderTotalCents = (order: OrderPayload) => money(order.total_price_set, order.total_price);

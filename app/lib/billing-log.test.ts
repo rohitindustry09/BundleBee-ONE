@@ -54,3 +54,20 @@ describe("logTotals", () => {
     expect(logTotals([])).toEqual({ bundleCents: 0, feeCents: 0, creditCents: 0, netFeeCents: 0 });
   });
 });
+
+describe("an order in another currency", () => {
+  test("carries the currency and the rate it was billed at, so its own amount can be shown", () => {
+    const [row] = billingLogRows([event({ currency: "INR", rateToUsd: 0.0108 })]);
+    expect(row).toMatchObject({ currency: "INR", rate: 0.0108, bundleCents: 10_000 });
+  });
+
+  test("an order saved before currencies were kept is a dollar order", () => {
+    const [row] = billingLogRows([event()]);
+    expect(row).toMatchObject({ currency: "USD", rate: 1 });
+  });
+
+  test("a rate that cannot be used counts as dollars, so no amount is ever shown at a wrong rate", () => {
+    const [row] = billingLogRows([event({ currency: "INR", rateToUsd: 0 })]);
+    expect(row).toMatchObject({ currency: "USD", rate: 1 });
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { bundleSales, isUsd } from "./bundle-sales";
+import { bundleSales, scaleSales } from "./bundle-sales";
 
 const apps = [{ title: "BundleBee offers" }, { title: "SUMMER10" }];
 
@@ -69,11 +69,25 @@ describe("bundleSales", () => {
   });
 });
 
-describe("isUsd", () => {
-  test("treats a missing currency as USD and others as not", () => {
-    expect(isUsd({})).toBe(true);
-    expect(isUsd({ currency: "usd" })).toBe(true);
-    expect(isUsd({ currency: "INR" })).toBe(false);
+describe("scaleSales", () => {
+  // A store that sells in rupees: 1,000 rupees paid for the bundle items, 600 of it on one line.
+  const rupees = { cents: 100_000, byOffer: { a: 60_000, other: 40_000 }, byLine: { "10": 60_000, "20": 40_000 } };
+
+  test("turns every amount into US cents at the rate, the total and each part", () => {
+    expect(scaleSales(rupees, 0.0108)).toEqual({ cents: 1_080, byOffer: { a: 648, other: 432 }, byLine: { "10": 648, "20": 432 } });
+  });
+
+  test("leaves a dollar store's sales exactly as they were", () => {
+    expect(scaleSales(rupees, 1)).toEqual(rupees);
+  });
+
+  test("scales the total on its own, so rounding the parts never moves it", () => {
+    const odd = { cents: 1_000, byOffer: { a: 333, b: 333, c: 334 }, byLine: {} };
+    expect(scaleSales(odd, 0.0155).cents).toBe(16);
+  });
+
+  test("an unusable rate turns everything into 0 rather than a wrong charge", () => {
+    expect(scaleSales(rupees, 0)).toEqual({ cents: 0, byOffer: { a: 0, other: 0 }, byLine: { "10": 0, "20": 0 } });
   });
 });
 
