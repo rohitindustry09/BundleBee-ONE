@@ -118,14 +118,7 @@ function holdForPartners(event, resume) {
 
   event.preventDefault();
   event.stopImmediatePropagation();
-  var gid = newGroup(others.length + 1);
-  others.forEach(function (item) {
-    withGroup(item, gid);
-  });
-  tagThemeForm(gid);
   fbtStatus(root, "", false);
-  // Until the theme's own add has started, the cart holds the set with one line missing.
-  var release = holdPending();
   addToCart(others)
     .then(function () {
       passing = true;
@@ -134,10 +127,8 @@ function holdForPartners(event, resume) {
       } finally {
         passing = false;
       }
-      window.setTimeout(release, 1500);
     })
     .catch(function () {
-      release();
       fbtStatus(root, root.getAttribute("data-failed") || "", true);
     });
 }

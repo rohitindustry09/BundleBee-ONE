@@ -128,14 +128,7 @@ function holdForMix(event, resume) {
 
   event.preventDefault();
   event.stopImmediatePropagation();
-  var gid = newGroup(others.length + (mine ? 1 : 0));
-  others.forEach(function (item) {
-    withGroup(item, gid);
-  });
-  if (mine) tagThemeForm(gid);
   mixStatus(root, "", false);
-  // Until the theme's own add has started, the cart holds the block with one line missing.
-  var release = holdPending();
   addToCart(others)
     .then(function () {
       if (mine) {
@@ -150,7 +143,6 @@ function holdForMix(event, resume) {
         window.setTimeout(function () {
           readCart(root);
         }, 900);
-        window.setTimeout(release, 1500);
         return null;
       }
       return announceCartChange()
@@ -158,11 +150,9 @@ function holdForMix(event, resume) {
           mixStatus(root, root.getAttribute("data-added") || "", false);
           clearMix(root);
           return readCart(root);
-        })
-        .then(release);
+        });
     })
     .catch(function () {
-      release();
       mixStatus(root, root.getAttribute("data-failed") || "", true);
     });
 }

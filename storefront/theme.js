@@ -22,18 +22,12 @@ function settle() {
   }, 350);
 }
 
-// Shared with the add-to-cart script: how many cart requests are on their way. Shopify's cart can lose an item when two
-// adds reach it together, so the other sizes of a pack wait until the theme's own add is done.
-window.__bbBusy = 0;
-
 function cartRequestStarted() {
   busy += 1;
-  window.__bbBusy = busy;
 }
 
 function cartRequestEnded() {
   busy = Math.max(0, busy - 1);
-  window.__bbBusy = busy;
   settle();
 }
 

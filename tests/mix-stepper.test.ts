@@ -173,10 +173,8 @@ describe("adding happens when the theme's Add to cart is pressed", () => {
     expect(addCalls()).toHaveLength(1);
     const items = addCalls()[0]!.body.items!;
     expect(items.map((item) => [item.id, item.quantity])).toEqual([[22, 1], [33, 2]]);
-    const tags = new Set(items.map((item) => item.properties?._bb_group));
-    expect(tags.size).toBe(1);
-    expect([...tags][0]).toMatch(/-3$/);
-    expect(themeRan).toEqual([{ quantity: "2", id: "11", group: [...tags][0]! }]);
+    expect(items.every((item) => item.properties?._bb_group === undefined)).toBe(true);
+    expect(themeRan).toEqual([{ quantity: "2", id: "11", group: null }]);
   });
 
   test("with only other products chosen, they are added and the theme's own add is skipped", async () => {

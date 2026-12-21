@@ -7,7 +7,6 @@ var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
 var ADD_TO_CART_FORM = /\/cart\/add(\.js)?(\?|$)/;
 var CART_CHANGE = /\/cart\/(add|change|update|clear)(\.js)?(\?|$)/;
 var REF = "_bb";
-var GROUP = "_bb_group";
 function each(list, run) {
 for (var i = 0; i < list.length; i += 1) run(list[i], i);
 }
@@ -49,24 +48,6 @@ function setThemeVariant(variantId) {
 themeFields("id").forEach(function (field) {
 setField(field, variantId);
 });
-}
-function newGroup(size) {
-try { window.localStorage.setItem("bb_g", "1"); } catch (e) {}
-return Math.random().toString(36).slice(2, 8) + "-" + size;
-}
-function withGroup(item, gid) {
-(item.properties = item.properties || {})[GROUP] = gid;
-return item;
-}
-function tagThemeForm(gid) {
-var field = themeFields("id")[0];
-if (!field) return;
-var input = document.createElement("input");
-input.type = "hidden";
-input.name = "properties[" + GROUP + "]";
-input.value = gid;
-field.form.appendChild(input);
-window.setTimeout(function () { input.remove(); }, 1500);
 }
 function post(url, body) {
 var send = nativeFetch || window.fetch;
@@ -160,15 +141,6 @@ if (Array.isArray(items)) extras = extras.concat(items);
 }
 });
 return extras;
-}
-function holdPending() {
-window.__bbPending = (window.__bbPending || 0) + 1;
-var done = false;
-return function () {
-if (done) return;
-done = true;
-window.__bbPending = Math.max(0, (window.__bbPending || 1) - 1);
-};
 }
 function applyDefaultQuantities() {
 each(document.querySelectorAll(QO), function (card) {
@@ -278,13 +250,7 @@ if (!extras.length) return false;
 event.preventDefault();
 event.stopImmediatePropagation();
 heldAt = Date.now();
-var gid = newGroup(extras.length + 1);
-extras.forEach(function (item) {
-withGroup(item, gid);
-});
-var release = holdPending();
-var carryOn = function (added) {
-if (added) tagThemeForm(gid);
+var carryOn = function () {
 passing = true;
 try {
 resume();
@@ -292,16 +258,8 @@ resume();
 passing = false;
 heldAt = 0;
 }
-window.setTimeout(release, 1500);
 };
-addToCart(extras).then(
-function () {
-carryOn(true);
-},
-function () {
-carryOn(false);
-},
-);
+addToCart(extras).then(carryOn, carryOn);
 return true;
 }
 document.addEventListener(

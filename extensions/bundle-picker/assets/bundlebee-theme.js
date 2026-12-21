@@ -7,7 +7,6 @@ var nativeFetch = window.fetch ? window.fetch.bind(window) : null;
 var ADD_TO_CART_FORM = /\/cart\/add(\.js)?(\?|$)/;
 var CART_CHANGE = /\/cart\/(add|change|update|clear)(\.js)?(\?|$)/;
 var REF = "_bb";
-var GROUP = "_bb_group";
 var DRAWER = "cart-drawer, #CartDrawer, #cart-drawer, .cart-drawer, [data-cart-drawer]";
 function refreshTheme() {
 var drawer = document.querySelector(DRAWER);
@@ -52,14 +51,11 @@ since = 0;
 refreshTheme();
 }, 350);
 }
-window.__bbBusy = 0;
 function cartRequestStarted() {
 busy += 1;
-window.__bbBusy = busy;
 }
 function cartRequestEnded() {
 busy = Math.max(0, busy - 1);
-window.__bbBusy = busy;
 settle();
 }
 if (window.fetch) {

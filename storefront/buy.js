@@ -55,13 +55,6 @@ function buyNow(form, button) {
     extras = extras.concat(addItemsExtras(card));
   });
   var main = formItem(form);
-  if (extras.length) {
-    var gid = newGroup(extras.length + 1);
-    main.properties[GROUP] = gid;
-    extras.forEach(function (item) {
-      withGroup(item, gid);
-    });
-  }
   buying = true;
   window.setTimeout(function () {
     buying = false;

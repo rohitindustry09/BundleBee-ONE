@@ -77,8 +77,9 @@ describe("Buy it now on a page with BundleBee offers or gifts", () => {
     const [first, second] = adds[0]!.items as [Item, Item];
     expect(first).toMatchObject({ id: M, quantity: 1, properties: { Note: "Hi" } });
     expect(second).toMatchObject({ id: S, quantity: 1 });
-    expect(first.properties._bb_group).toMatch(/-2$/);
-    expect(second.properties._bb_group).toBe(first.properties._bb_group);
+    // no private tag is added: the lines are the product's own, so Shopify merges them with the same variant as usual
+    expect(first.properties._bb_group).toBeUndefined();
+    expect(second.properties?._bb_group).toBeUndefined();
     expect(leaving).toEqual(["/checkout"]);
   });
 
