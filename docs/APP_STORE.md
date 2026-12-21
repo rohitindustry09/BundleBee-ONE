@@ -32,11 +32,24 @@ Words to use: **deal** or **bundle**, never "offer" in the listing. Do not menti
 | Feature 1 | 80 | Seven deal types from ready-made templates, with a live preview |
 | Feature 2 | 80 | Quantity breaks, bundles, BOGO, mix and match, and add-on tick boxes |
 | Feature 3 | 80 | Free gifts added and removed with the cart, with more gifts at higher totals |
-| Feature 4 | 80 | Works with any theme's own Add to cart, in any store currency |
-| Feature 5 | 80 | Free plan: 10 bundle orders a month, then pay only when bundles sell |
+| Feature 4 | 80 | Works with your theme's own Add to cart button, in your store's currency |
+| Feature 5 | 80 | Live preview on desktop and mobile before a deal goes live |
 
 **Pricing details:** list Free, Performance and Unlimited exactly as in "Plans" above. Say that prices are in US dollars and that
-Shopify converts each charge into the merchant's billing currency.
+Shopify converts each charge into the merchant's billing currency. **Prices go only here.** Shopify (4.2.2 and 4.2.3) rejects
+pricing in the introduction, details, feature list, icon or any image, so no "free plan" or dollar amount anywhere else.
+
+## Feature media
+
+Shopify's advice: a 2 to 3 minute promotional video is best; without one, a static image that shows the app's benefit.
+
+- **Feature image:** `docs/listing/feature-image.png` (1600 x 900, 16:9; source `docs/listing/feature-image.html`).
+  One focal point (the deal picker as shoppers see it), solid dark background, text contrast 5.2:1 or better.
+- **Alt text:** "A product page deal picker with 1 pack, 2 pack and 3 pack choices. The 3 pack is selected and marked Most popular."
+- **Image rules to keep:** no Shopify logo, no pricing or statistics, do not repeat the subtitle, not only a logo. Every image in the
+  listing must be different from the others, and screenshots must show the real app with no desktop or browser window around them.
+- **To re-render after an edit:**
+  `msedge --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1600,900 --screenshot=feature-image.png file:///.../feature-image.html`
 
 **Support:** the support email (`SUPPORT_EMAIL`) and the privacy policy URL above.
 
