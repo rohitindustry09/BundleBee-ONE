@@ -85,6 +85,10 @@ model BillingEvent {
   lines         String   @db.Text
   /// How much of the fee has been credited back for refunds so far, in cents.
   creditedCents Int      @default(0)
+  /// The store's currency, and how many US dollars one unit of it was worth when the order was recorded.
+  /// Refunds reuse this rate, so a credit is the same amount as the charge it takes back.
+  currency      String   @default("USD")
+  rateToUsd     Float    @default(1)
   createdAt     DateTime @default(now())
 
   @@unique([shop, orderId])

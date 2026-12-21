@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => {
     started.push(name);
     return new Promise<T>((resolve) => open.set(name, () => resolve(value)));
   };
-  return { started, open, gate, syncArgs: [] as unknown[][], planResult: { value: "pending" }, billingRead: vi.fn(), usageRead: vi.fn(), eventsRead: vi.fn() };
+  return { started, open, gate, syncArgs: [] as unknown[][], planResult: { value: "pending" }, currencyResult: { value: "USD" }, rateResult: { value: 1 as number | null }, rateAsked: [] as string[], billingRead: vi.fn(), usageRead: vi.fn(), eventsRead: vi.fn() };
 });
 
 vi.mock("../app/shopify.server", () => ({ authenticate: { admin: async () => ({ admin: {}, session: { shop: "a.myshopify.com" } }) } }));
@@ -23,7 +23,13 @@ vi.mock("../app/services/billing-status.server", () => ({
     mocks.syncArgs.push(args);
     return mocks.gate("plan", mocks.planResult.value);
   },
-  shopCurrency: () => mocks.gate("currency", "USD"),
+  shopCurrency: () => mocks.gate("currency", mocks.currencyResult.value),
+}));
+vi.mock("../app/services/exchange-rate.server", () => ({
+  tryRateToUsd: async (code: string) => {
+    mocks.rateAsked.push(code);
+    return mocks.rateResult.value;
+  },
 }));
 vi.mock("../app/services/offers.server", () => ({ getOffers: () => mocks.gate("offers", { v: 2, offers: [] }) }));
 
@@ -36,6 +42,9 @@ beforeEach(() => {
   mocks.started.length = 0;
   mocks.syncArgs.length = 0;
   mocks.planResult.value = "pending";
+  mocks.currencyResult.value = "USD";
+  mocks.rateResult.value = 1;
+  mocks.rateAsked.length = 0;
   mocks.open.clear();
   mocks.billingRead.mockReset().mockResolvedValue({ status: "pending", plan: "free", periodStart: null });
   mocks.usageRead.mockReset().mockResolvedValue({ orders: 2 });
@@ -60,7 +69,27 @@ describe("the Plans page loader", () => {
     expect(mocks.billingRead).toHaveBeenCalledTimes(1);
     expect(data.status).toBe("pending");
     expect(data.free).not.toBeNull();
-    expect(data.otherCurrency).toBeNull();
+    expect(data).toMatchObject({ currency: "USD", rate: 1 });
+    expect(mocks.rateAsked).toEqual([]);
+  });
+
+  test("for a store that sells in rupees, hands the page the currency and today's rate", async () => {
+    mocks.currencyResult.value = "inr";
+    mocks.rateResult.value = 0.0108;
+    const result = run();
+    await settle();
+    mocks.open.forEach((finish) => finish());
+    expect(await result).toMatchObject({ currency: "INR", rate: 0.0108 });
+    expect(mocks.rateAsked).toEqual(["INR"]);
+  });
+
+  test("still loads, with no rate, when the rate cannot be had", async () => {
+    mocks.currencyResult.value = "INR";
+    mocks.rateResult.value = null;
+    const result = run();
+    await settle();
+    mocks.open.forEach((finish) => finish());
+    expect(await result).toMatchObject({ currency: "INR", rate: null, status: "pending" });
   });
 
   test("reads the plan fresh only when the merchant has just come back from Shopify's plan page", async () => {

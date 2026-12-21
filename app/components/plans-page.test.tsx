@@ -1,0 +1,87 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { createStaticHandler, createStaticRouter, StaticRouterProvider } from "react-router";
+import type { StaticHandlerContext } from "react-router";
+import { describe, expect, test, vi } from "vitest";
+
+vi.mock("../shopify.server", () => ({ authenticate: { admin: async () => ({ admin: {}, session: { shop: "a.myshopify.com" } }) } }));
+vi.mock("@shopify/shopify-app-react-router/server", () => ({ boundary: { error: () => null, headers: () => ({}) } }));
+vi.mock("../db.server", () => ({ default: {} }));
+vi.mock("../services/billing-status.server", () => ({ DEV_STORES_FREE: false, syncBilling: async () => "pending", shopCurrency: async () => "USD" }));
+vi.mock("../services/exchange-rate.server", () => ({ tryRateToUsd: async () => 1 }));
+vi.mock("../services/offers.server", () => ({ getOffers: async () => ({ v: 2, offers: [] }) }));
+
+import Plans from "../routes/app.plans";
+
+const base = {
+  status: "active",
+  plan: "performance",
+  devStoresFree: false,
+  currency: "USD",
+  rate: 1 as number | null,
+  period: { feeCents: 1_200, capLeftCents: 3_700, capHit: false, freeLeft: 0 },
+  free: null,
+  ordersThisPeriod: 14,
+  bundleSalesThisPeriod: 120_000,
+  offers: [{ id: "q1", title: "Buy 4, save 20%", cents: 120_000, share: 1 }],
+};
+
+async function render(data: typeof base) {
+  const handler = createStaticHandler([{ path: "/", loader: () => data, Component: Plans }]);
+  const context = (await handler.query(new Request("http://localhost/"))) as StaticHandlerContext;
+  const router = createStaticRouter(handler.dataRoutes, context);
+  return renderToStaticMarkup(<StaticRouterProvider router={router} context={context} hydrate={false} />);
+}
+
+describe("the Plans page for a store selling in dollars", () => {
+  test("shows dollars only: no second currency and no notice about one", async () => {
+    const page = await render(base);
+    expect(page).not.toContain("about ");
+    expect(page).not.toContain("Your store sells in");
+    expect(page).not.toContain("ExchangeRate-API");
+    expect(page).toContain('value="3000"');
+    expect(page).toContain("$12.00");
+  });
+});
+
+describe("the Plans page for a store selling in rupees", () => {
+  // One rupee is $0.0108.
+  const inr = { ...base, currency: "INR", rate: 0.0108 };
+
+  test("explains that billing is in dollars and shows today's rate", async () => {
+    const page = await render(inr);
+    expect(page).toContain("Your store sells in INR");
+    expect(page).toContain("Every order counts, in any currency");
+    expect(page).toContain("1 INR is about $0.0108");
+  });
+
+  test("shows the amount in rupees next to the dollar figure, for money and for the limits", async () => {
+    const page = await render(inr);
+    // $1,200.00 of bundle sales is about 111,111 rupees; the $49 limit about 4,537; the $5 limit about 463.
+    expect(page).toContain("$1,200.00");
+    expect(page).toContain("about ₹1,11,111");
+    expect(page).toContain("about ₹4,537");
+    expect(page).toContain("about ₹463");
+  });
+
+  test("the estimate box is in rupees, in round numbers, with the rupee sign", async () => {
+    const page = await render(inr);
+    expect(page).toContain("₹</i>");
+    expect(page).toContain('value="200000"');
+    expect(page).toContain('step="50000"');
+  });
+
+  test("credits the exchange-rate sources, since the amounts depend on them", async () => {
+    expect(await render(inr)).toContain("European Central Bank and ExchangeRate-API");
+  });
+});
+
+describe("the Plans page when today's rate could not be loaded", () => {
+  test("still shows every dollar amount, says why there is no second currency, and invents nothing", async () => {
+    const page = await render({ ...base, currency: "INR", rate: null });
+    expect(page).toContain("Your store sells in INR");
+    expect(page).toContain("could not be loaded");
+    expect(page).toContain("$12.00");
+    expect(page).not.toContain("about ₹");
+    expect(page).toContain('value="3000"');
+  });
+});

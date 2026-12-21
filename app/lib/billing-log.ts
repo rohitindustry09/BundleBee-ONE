@@ -5,6 +5,9 @@ export interface LogEvent {
   feeCents: number;
   creditedCents: number;
   free: boolean;
+  /** The store's currency when the order was billed, and what one unit of it was worth in dollars then. */
+  currency?: string;
+  rateToUsd?: number;
 }
 
 export interface LogRow {
@@ -20,6 +23,9 @@ export interface LogRow {
   /** What the order costs after credits. */
   netFeeCents: number;
   free: boolean;
+  /** The currency the order was placed in, and the rate it was billed at: the amounts above are dollars. */
+  currency: string;
+  rate: number;
 }
 
 export interface LogTotals {
@@ -41,6 +47,8 @@ export function billingLogRows(events: readonly LogEvent[]): LogRow[] {
     .filter((event) => event.bundleCents > 0)
     .map((event) => {
       const credit = Math.min(Math.max(0, event.creditedCents), event.feeCents);
+      // An order with no usable rate is shown as dollars, so an amount is never worked out at a wrong rate.
+      const known = event.currency !== undefined && event.rateToUsd !== undefined && event.rateToUsd > 0;
       return {
         orderId: event.orderId,
         orderRef: orderRef(event.orderId),
@@ -50,6 +58,8 @@ export function billingLogRows(events: readonly LogEvent[]): LogRow[] {
         creditCents: credit,
         netFeeCents: event.feeCents - credit,
         free: event.free,
+        currency: known ? (event.currency ?? "USD") : "USD",
+        rate: known ? (event.rateToUsd ?? 1) : 1,
       };
     })
     .sort((a, b) => b.date.getTime() - a.date.getTime());

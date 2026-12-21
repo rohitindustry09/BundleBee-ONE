@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE `BillingEvent` ADD COLUMN `currency` VARCHAR(191) NOT NULL DEFAULT 'USD',
+    ADD COLUMN `rateToUsd` DOUBLE NOT NULL DEFAULT 1;

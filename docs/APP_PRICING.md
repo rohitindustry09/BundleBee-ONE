@@ -36,6 +36,20 @@ The app works out every fee itself (the free orders, the $5 order cap, the $49 c
 
 Each order is reported once under a key made from the shop and order, so a retried webhook is never billed twice. Shopify answers 202 even when it later rejects an event: check **Dev Dashboard > Logs > App Billing Event** after a test order.
 
+## Stores that sell in other currencies
+
+Plan prices are in US dollars only (a Shopify App Pricing rule), so billing is in dollars for every store. What changes by country is only how the app reads and shows money:
+
+- **Every order counts, in every currency.** The free orders and the pause after the 10th work the same for a store selling in rupees, euros or yen as for one selling in dollars.
+- **Orders are turned into dollars once.** The bundle amounts come from the order's shop money, and `app/services/exchange-rate.server.ts` converts them at the day's rate. The currency and the rate are saved on the order (`BillingEvent.currency` and `rateToUsd`), so a refund or a cancellation is credited at the same rate the order was billed at, not today's.
+- **The limits stay in dollars.** $5 on one order and $49 in one billing period are applied after the conversion, so a store anywhere is capped at the same point.
+- **The Plans page and the Billing log also show the store's own currency** ("about ₹4,537" next to "$49.00"), using today's rate, rounded and labelled as a guide. The dollar figure is the one on the Shopify invoice. If today's rate cannot be loaded in three seconds the page simply shows dollars.
+- **A missing rate never stops the app.** Offers, the storefront and the discount never use exchange rates. Only recording a paid order does. If no rate can be had, the paid-order webhook fails, Shopify retries it for hours, and nothing is saved or charged in the meantime, so no order is billed at a guessed rate.
+
+Rates come from two free public sources, asked in turn: the European Central Bank's daily rates through `api.frankfurter.dev` (30 currencies), then `open.er-api.com` (about 160). A rate is kept in memory for 6 hours, and the last good one is used for up to 7 days when both sources are down. Only a three-letter currency code is ever sent. The sources are named on the Plans page and in the privacy policy, as ExchangeRate-API asks for attribution.
+
+A host restart empties the in-memory rates, so the first non-dollar order after one asks the sources again.
+
 ## Set it up in the Partner Dashboard
 
 1. **App distribution > your app > Manage listing > Pricing details > Manage**. Choose **Shopify App Pricing** if it asks for the pricing method.

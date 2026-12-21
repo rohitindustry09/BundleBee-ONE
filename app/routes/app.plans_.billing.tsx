@@ -4,6 +4,7 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { Badge, Card, Notice, Page } from "../components/ui/ui";
 import db from "../db.server";
 import { formatUsd, PERIOD_CAP_CENTS } from "../lib/billing-fee";
+import { approxLocal } from "../lib/currency";
 import { billingLogRows, logTotals } from "../lib/billing-log";
 import { periodKeyFor } from "../lib/billing-period";
 import { periodSummary } from "../lib/billing-report";
@@ -21,7 +22,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     db.billingUsage.findUnique({ where: { shop_periodKey: { shop, periodKey } } }),
     db.billingEvent.findMany({
       where: { shop, periodKey, bundleCents: { gt: 0 } },
-      select: { orderId: true, createdAt: true, bundleCents: true, feeCents: true, creditedCents: true, free: true },
+      select: { orderId: true, createdAt: true, bundleCents: true, feeCents: true, creditedCents: true, free: true, currency: true, rateToUsd: true },
       orderBy: { createdAt: "desc" },
       take: LOG_LIMIT,
     }),
@@ -96,7 +97,10 @@ export default function BillingLog() {
                   <tr key={row.orderId}>
                     <td>#{row.orderRef}</td>
                     <td>{formatDate(row.date)}</td>
-                    <td className="is-num">{formatUsd(row.bundleCents)}</td>
+                    <td className="is-num">
+                      {formatUsd(row.bundleCents)}
+                      {row.currency !== "USD" && <small className="bx-local">{approxLocal(row.bundleCents, row.currency, row.rate)}</small>}
+                    </td>
                     <td className="is-num">{row.free ? <Badge tone="ok">Free</Badge> : formatUsd(row.feeCents)}</td>
                     <td className="is-num">{row.creditCents > 0 ? `-${formatUsd(row.creditCents)}` : "-"}</td>
                     <td className="is-num">
@@ -109,7 +113,7 @@ export default function BillingLog() {
           </div>
         )}
         <p className="bx-pl-foot">
-          Only the bundle items count. Fees and credits appear on your Shopify invoice. <Link to="/app/plans">See how fees are worked out</Link>
+          Only the bundle items count. Amounts are in US dollars, the way Shopify bills; for an order placed in another currency the amount in that currency is shown too. Fees and credits appear on your Shopify invoice. <Link to="/app/plans">See how fees are worked out</Link>
         </p>
       </Card>
     </Page>
