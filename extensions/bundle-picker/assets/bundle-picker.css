@@ -925,8 +925,9 @@ a.bundlebee-fbt__title:hover {
   color: var(--bb-ink);
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 8px 14px;
   padding: 12px 16px;
   border: 1.5px solid var(--bb-line);
   border-radius: var(--bb-radius);
@@ -951,7 +952,7 @@ a.bundlebee-fbt__title:hover {
 
 .bundlebee-upsell__text {
   display: flex;
-  flex: 1;
+  flex: 1 1 120px;
   flex-direction: column;
   min-width: 0;
 }
@@ -1365,6 +1366,21 @@ a.bundlebee-fbt__title:hover {
   min-width: 0;
 }
 
+/* Frequently bought together: when a row is too narrow for picture, name and price, the price drops to its own line
+   instead of squeezing the name and the variant dropdown to nothing. */
+.bundlebee-fbt .bundlebee-fbt__item {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+.bundlebee-fbt .bundlebee-fbt__info {
+  flex: 1 1 110px;
+}
+
+.bundlebee-fbt .bundlebee-fbt__price {
+  margin-left: auto;
+}
+
 .bundlebee-fbt__price {
   min-width: 64px;
   text-align: right;
@@ -1397,6 +1413,7 @@ a.bundlebee-fbt__title:hover {
 
 .bundlebee-upsell .bundlebee-offer__option-price {
   min-width: 64px;
+  margin-left: auto;
   text-align: right;
 }
 
@@ -1598,7 +1615,7 @@ a.bundlebee-fbt__title:hover {
   margin-left: auto;
 }
 
-@container (max-width: 400px) {
+@container (max-width: 540px) {
   .bundlebee-mix .bundlebee-fbt__item {
     flex-wrap: wrap;
     row-gap: 10px;
@@ -1612,5 +1629,49 @@ a.bundlebee-fbt__title:hover {
   .bundlebee-mix__buy {
     flex: 1 1 100%;
     justify-content: space-between;
+  }
+}
+
+/* A bundle's items need the room: in a narrow column its price drops under the name, in line with the text.
+   A grid of options is only this narrow once it has collapsed to one column, like a list. */
+@container (max-width: 400px) {
+  .bundlebee-layout--list .bundlebee-offer__option:has(.bundlebee-offer__items) {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  .bundlebee-layout--list .bundlebee-offer__option:has(.bundlebee-offer__items) .bundlebee-offer__option-main {
+    flex: 1 1 calc(100% - 36px);
+  }
+
+  .bundlebee-layout--list .bundlebee-offer__option:has(.bundlebee-offer__items) .bundlebee-offer__option-price {
+    flex: 1 1 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    padding-left: 32px;
+    text-align: left;
+  }
+}
+
+@container (max-width: 339px) {
+  .bundlebee-layout--grid .bundlebee-offer__option:has(.bundlebee-offer__items) {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  .bundlebee-layout--grid .bundlebee-offer__option:has(.bundlebee-offer__items) .bundlebee-offer__option-main {
+    flex: 1 1 calc(100% - 36px);
+  }
+
+  .bundlebee-layout--grid .bundlebee-offer__option:has(.bundlebee-offer__items) .bundlebee-offer__option-price {
+    flex: 1 1 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    padding-left: 32px;
+    text-align: left;
   }
 }
