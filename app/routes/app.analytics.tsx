@@ -43,6 +43,10 @@ const ORDER_LIMIT = 5000;
 /** The most daily counter rows read: 100 offers for 200 days. */
 const TRAFFIC_LIMIT = 20_000;
 
+/** A card's hover hint. Fees are charged in dollars, so in another currency the Fees card says it shows them converted. */
+const hintFor = (id: MetricId, hint: string, currency: string): string =>
+  id === "fees" && currency !== "USD" ? `${hint} Fees are charged in US dollars, so they are shown here converted to ${currency} at the rate of each order.` : hint;
+
 /** A currency code from Shopify, or dollars when it is missing or not a three-letter code. */
 const validCurrency = (code: string | null): string => {
   const upper = (code ?? "").trim().toUpperCase();
@@ -150,7 +154,6 @@ export default function Analytics() {
         )}
       </div>
 
-      {currency !== "USD" && <p className="bx-muted">{`Amounts are in ${currency}, as your store sold them. Fees are billed in US dollars and shown here at each order's rate.`}</p>}
       {storeCurrency === null && <p className="bx-muted">Your orders were placed in more than one currency, so amounts are shown in US dollars.</p>}
       {data.truncated && <p className="bx-muted">Showing your latest {data.events.length.toLocaleString("en-US")} orders.</p>}
 
@@ -161,7 +164,7 @@ export default function Analytics() {
             const value = metricValue(item.id, totals);
             const moved = earlierTotals ? formatChange(value, metricValue(item.id, earlierTotals)) : null;
             return (
-              <button key={item.id} type="button" className={`bx-an-card${item.id === metricId ? " is-on" : ""}`} aria-pressed={item.id === metricId} title={item.hint} onClick={() => setMetricId(item.id)}>
+              <button key={item.id} type="button" className={`bx-an-card${item.id === metricId ? " is-on" : ""}`} aria-pressed={item.id === metricId} title={hintFor(item.id, item.hint, currency)} onClick={() => setMetricId(item.id)}>
                 <span className="bx-an-label">{item.label}</span>
                 <strong className="bx-an-value">{formatMetric(item.kind, value, currency)}</strong>
                 {moved && <span className={`bx-an-delta bx-an-delta--${item.id === "fees" ? "flat" : moved.direction}`}>{moved.text}</span>}
