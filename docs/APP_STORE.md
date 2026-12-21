@@ -58,7 +58,7 @@ No account, payment or customer data is needed to review the app.
   applied by Shopify at checkout, so the price shoppers see is the price they pay.
 - **Features:**
   - Seven offer types from ready-made templates, with a live preview on desktop and mobile
-  - Quantity breaks with per-unit variant choice, badges and countdown
+  - Quantity breaks with per-unit variant choice and badges
   - Buy X get Y with free, percent, amount or fixed-price rewards
   - Fixed bundles, mix and match and frequently bought together (five layouts)
   - Free gifts added and removed automatically with the cart

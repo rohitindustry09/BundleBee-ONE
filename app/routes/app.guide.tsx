@@ -46,8 +46,8 @@ const FAQ: { question: string; answer: string }[] = [
     answer: "Open Billing log (from Plan & results, or See every charge on the Hive). It lists every charged order with its fee and any refund credit, and the total appears on your Shopify invoice.",
   },
   {
-    question: "Does the countdown timer end the discount?",
-    answer: "No, it is display only. Use a start and end date under Advanced for a real end.",
+    question: "Can an offer end on a date?",
+    answer: "Yes. Set a start and end date under Advanced, and the discount stops applying after the end date.",
   },
 ];
 

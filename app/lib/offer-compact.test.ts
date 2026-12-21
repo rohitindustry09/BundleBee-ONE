@@ -33,9 +33,8 @@ const everyType: Record<string, unknown>[] = [
 
 /** The fields the Function actually prices with: the packed form keeps these and drops display-only ones. */
 function pricing(offer: Offer): unknown {
-  const { badge, timerMinutes, combine, ...rest } = offer as Offer & { badge?: string; timerMinutes?: number };
+  const { badge, combine, ...rest } = offer as Offer & { badge?: string };
   void badge;
-  void timerMinutes;
   void combine;
   if (rest.type === "quantity") return { ...rest, tiers: rest.tiers.map((tier) => ({ ...tier, label: "" })) };
   if (rest.type === "checkbox_upsell") return { ...rest, label: rest.title };

@@ -249,3 +249,10 @@ describe("the texts an order records for a discount", () => {
     expect(messageIndex([])).toEqual({});
   });
 });
+
+describe("an offer saved with the old countdown", () => {
+  test("loses it when cleaned, so no fake expiry is kept or shown", () => {
+    const saved = { ...quantity(), timerMinutes: 15 };
+    expect(cleanOffer(saved)).not.toHaveProperty("timerMinutes");
+  });
+});

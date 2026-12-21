@@ -61,7 +61,7 @@ const rewards = [
   { kind: "fixed_price", value: 9 },
 ];
 const offers: [string, unknown][] = [
-  ["a quantity offer", { ...base, id: "q", type: "quantity", title: "Buy more", productIds: [P(1)], collectionIds: [], tiers: [{ quantity: 2, kind: "percent", value: 10, label: "" }], badge: "Most popular", badgeQuantity: 2, timerMinutes: 10, hideThemePickers: true }],
+  ["a quantity offer", { ...base, id: "q", type: "quantity", title: "Buy more", productIds: [P(1)], collectionIds: [], tiers: [{ quantity: 2, kind: "percent", value: 10, label: "" }], badge: "Most popular", badgeQuantity: 2, hideThemePickers: true }],
   ["a bundle", { ...base, id: "b", type: "bundle", title: "Bundle", anchorProductId: P(1), items: [{ productId: P(1), quantity: 1 }, { productId: P(2), quantity: 1 }], kind: "percent", value: 15 }],
   ["a mix and match", { ...base, id: "m", type: "mix_match", title: "Mix", productIds: [P(1), P(2), P(3)], choose: 3, kind: "percent", value: 15 }],
   ["a checkbox upsell", { ...base, id: "u", type: "checkbox_upsell", title: "Add", hostProductIds: [P(1)], productId: P(4), reward: { kind: "percent", value: 20 }, label: "Add a Tote" }],
