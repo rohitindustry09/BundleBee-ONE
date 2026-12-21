@@ -261,6 +261,7 @@
 
 .bundlebee-offer__ribbon {
   display: inline-block;
+  white-space: nowrap;
   padding: 3px 10px;
   border-radius: 999px;
   background: var(--bb-ink);
@@ -273,6 +274,7 @@
 
 .bundlebee-offer__pill {
   display: inline-block;
+  white-space: nowrap;
   margin-left: 8px;
   padding: 2px 9px;
   border-radius: 999px;
@@ -330,9 +332,8 @@
   display: none;
   flex-basis: 100%;
   flex-direction: column;
-  gap: 0;
-  margin-top: 10px;
-  border-top: 1px solid rgba(17, 24, 39, 0.08);
+  gap: 8px;
+  margin-top: 14px;
 }
 
 /* A quantity offer that lets the shopper choose sizes and how many itself: the theme's own size and quantity pickers in the
@@ -348,24 +349,25 @@
 
 .bundlebee-offer__unit {
   display: grid;
-  grid-template-columns: 26px minmax(0, 1fr);
-  align-items: center;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: start;
   column-gap: 12px;
-  padding: 9px 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(17, 24, 39, 0.08);
+  border-radius: 12px;
+  background: #fff;
 }
 
-.bundlebee-offer__unit + .bundlebee-offer__unit {
-  border-top: 1px dashed rgba(17, 24, 39, 0.1);
-}
-
-/* The unit's number, in a small round badge so every row starts on the same line. */
+/* The unit's number, in a small round badge level with the first line of buttons. */
 .bundlebee-offer__unit-number {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  align-self: start;
+  width: 24px;
+  height: 24px;
+  margin-top: 3px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--bb-soft);
   box-shadow: inset 0 0 0 1.5px var(--bb-primary);
   color: var(--bb-primary);
   font-size: 0.72em;
@@ -1483,12 +1485,15 @@ a.bundlebee-fbt__title:hover {
 .bundlebee-offer__option-price{text-align:right}
 
 /* ---- variant swatches: colours and sizes you click, instead of one list ---- */
-.bundlebee-swatches{display:none;min-width:0;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:12px;row-gap:8px}
+.bundlebee-swatches{display:none;min-width:0;grid-template-columns:44px minmax(0,1fr);align-items:center;column-gap:10px;row-gap:10px}
 .bb-sw .bundlebee-swatches{display:grid}
 .bb-sw .bundlebee-offer__unit-select{display:none}
 .bundlebee-swatch-group{display:contents}
-.bundlebee-swatch-label{min-width:40px;max-width:84px;overflow:hidden;color:rgba(17,24,39,.5);font-size:.68em;font-weight:700;letter-spacing:.07em;text-overflow:ellipsis;text-transform:uppercase;white-space:nowrap}
+.bundlebee-swatch-label{min-width:44px;max-width:84px;overflow:hidden;color:rgba(17,24,39,.5);font-size:.68em;font-weight:700;letter-spacing:.07em;text-overflow:ellipsis;text-transform:uppercase;white-space:nowrap}
 .bundlebee-swatch-values{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+/* Sizes and other word buttons share the panel's width evenly, like a segmented control; colour dots keep to the left. */
+.bundlebee-swatch-group:not(.is-colour) .bundlebee-swatch-values{display:grid;grid-template-columns:repeat(auto-fit,minmax(36px,1fr))}
+.bundlebee-swatch-group:not(.is-colour) .bundlebee-swatch{width:100%;min-width:0;padding:0 6px}
 .bundlebee-swatch{display:inline-grid;place-items:center;min-width:40px;height:36px;padding:0 12px;border:1.5px solid rgba(17,24,39,.14);border-radius:10px;background:#fff;color:var(--bb-ink);font:inherit;font-size:.84em;font-weight:600;line-height:1;cursor:pointer;transition:border-color .18s ease,background-color .18s ease,color .18s ease}
 .bundlebee-swatch:hover:not(:disabled){border-color:var(--bb-primary);background:var(--bb-soft)}
 .bundlebee-swatch[aria-pressed="true"]{border-color:var(--bb-primary);background:var(--bb-primary);color:var(--bb-on-primary, #fff)}
@@ -1497,13 +1502,25 @@ a.bundlebee-fbt__title:hover {
 .bundlebee-swatch.is-dot{width:30px;min-width:30px;height:30px;padding:0;border-radius:50%;font-size:0;border-color:rgba(17,24,39,.22)}
 .bundlebee-swatch.is-dot:hover:not(:disabled){background-color:inherit;border-color:var(--bb-primary)}
 .bundlebee-swatch.is-dot[aria-pressed="true"]{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--bb-primary)}
-/* With the size rows open the radio and the price line up with the pack's name, not the middle of a tall card. */
-.bundlebee-offer__option.is-selected:has(.bundlebee-offer__units){align-items:flex-start}
-.bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__radio{margin-top:1px}
-/* In a narrow column the option name sits above its buttons instead of beside them. */
+/* With the size rows open, the pack is a small grid: the radio, the name and the price on top, and the variant pickers across the
+   whole width underneath, instead of squeezed into the name's column beside the price. */
+.bundlebee-offer__option.is-selected:has(.bundlebee-offer__units){display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:start;column-gap:12px;row-gap:0;padding-bottom:14px}
+.bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__option-main{display:contents}
+.bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__radio{grid-column:1;grid-row:1;margin-top:1px}
+.bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__option-title{grid-column:2;grid-row:1}
+.bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__option-sub,
+.bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__badge-line{grid-column:2;grid-row:2}
+.bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__option-price{grid-column:3;grid-row:1 / span 2}
+.bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__units{grid-column:1 / -1;grid-row:3}
+/* In a narrow column the price drops under the name, and the pickers stack their label above the buttons. */
 @container (max-width: 330px){
-  .bundlebee-offer__option.is-selected:has(.bundlebee-offer__units){flex-wrap:wrap}
-  .bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__option-price{flex-basis:100%;align-items:flex-start;padding-left:32px;text-align:left}
+  .bundlebee-offer__option.is-selected:has(.bundlebee-offer__units){grid-template-columns:20px minmax(0,1fr)}
+  .bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__option-price{grid-column:2;grid-row:2;align-items:flex-start;text-align:left;margin-top:2px}
+  .bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__option-sub,
+  .bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__badge-line{grid-column:2;grid-row:3}
+  .bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__units{grid-row:4}
+  .bundlebee-offer__unit{padding:10px;column-gap:8px}
+  .bundlebee-swatch-group:not(.is-colour) .bundlebee-swatch-values{grid-template-columns:repeat(auto-fit,minmax(34px,1fr));gap:4px}
   .bundlebee-swatches{grid-template-columns:minmax(0,1fr);row-gap:4px}
   .bundlebee-swatch-label{max-width:none}
   .bundlebee-swatch-group + .bundlebee-swatch-group .bundlebee-swatch-label{margin-top:4px}
@@ -1512,6 +1529,20 @@ a.bundlebee-fbt__title:hover {
 /* ---- every arrangement adapts to the room it is given, with no setting to change ---- */
 .bundlebee-offer {
   container-type: inline-size;
+}
+
+/* In a narrow column the saving tag drops under the pack's name instead of running into the price. */
+@container (max-width: 330px) {
+  .bundlebee-badge--inline .bundlebee-offer__option-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+  }
+
+  .bundlebee-badge--inline .bundlebee-offer__pill {
+    margin-left: 0;
+  }
 }
 
 .bundlebee-layout--grid .bundlebee-offer__choices {
