@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ACCENT, ACCENT_SOFT, CheckMark, Frame, money, OptionRow, PriceField } from "./OfferPreview";
+import { useMoney } from "./currency-context";
+import { ACCENT, ACCENT_SOFT, CheckMark, Frame, OptionRow, PriceField } from "./OfferPreview";
 import type { PreviewDevice } from "./OfferPreview";
 import { asList, asRecord, asText } from "../lib/offer-form";
 import type { OfferInput, PickedProduct } from "../lib/offer-form";
@@ -38,7 +39,7 @@ function rewardEach(reward: Record<string, unknown>, unit: number): number {
   }
 }
 
-function rewardWords(reward: Record<string, unknown>): string {
+function rewardWords(reward: Record<string, unknown>, money: (cents: number) => string): string {
   switch (reward.kind) {
     case "free":
       return "free";
@@ -52,6 +53,7 @@ function rewardWords(reward: Record<string, unknown>): string {
 }
 
 export function BogoPreview({ input, lookup, device }: PreviewProps) {
+  const money = useMoney();
   const [unit, setUnit] = useState(2000);
   const buyIds = asList(input.buyProductIds);
   const getIds = asList(input.getProductIds);
@@ -61,7 +63,7 @@ export function BogoPreview({ input, lookup, device }: PreviewProps) {
   const first = { buy: Math.max(1, num(input.buyQuantity, 1)), get: Math.max(1, num(input.getQuantity, 1)), reward: asRecord(input.reward) };
   const extra = same && Array.isArray(input.deals) ? (input.deals as Record<string, unknown>[]).map((deal) => ({ buy: Math.max(1, num(deal.buyQuantity, 1)), get: Math.max(1, num(deal.getQuantity, 1)), reward: asRecord(deal.reward) })) : [];
   const deals = [first, ...extra];
-  const title = asText(input.title) || `Buy ${first.buy}, get ${first.get} ${rewardWords(first.reward)}`;
+  const title = asText(input.title) || `Buy ${first.buy}, get ${first.get} ${rewardWords(first.reward, money)}`;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -71,7 +73,7 @@ export function BogoPreview({ input, lookup, device }: PreviewProps) {
           <OptionRow title={`Buy ${first.buy}`} sub="Standard price" image={buyIds[0] ? lookup(buyIds[0])?.image : undefined} priceCents={unit * first.buy} />
           {deals.map((deal, index) => {
             const each = rewardEach(deal.reward, unit);
-            const words = rewardWords(deal.reward);
+            const words = rewardWords(deal.reward, money);
             const gross = same ? unit * (deal.buy + deal.get) : unit * deal.buy;
             const dealTotal = same ? unit * deal.buy + each * deal.get : unit * deal.buy;
             return same ? (
@@ -87,6 +89,7 @@ export function BogoPreview({ input, lookup, device }: PreviewProps) {
 }
 
 export function MixPreview({ input, lookup, device }: PreviewProps) {
+  const money = useMoney();
   const pool = asList(input.productIds);
   const choose = Math.max(2, num(input.choose, 3));
   if (pool.length < 2) return <Hint>Choose at least two products to mix from to see a preview.</Hint>;
@@ -151,6 +154,7 @@ function Thumb({ src, size, radius = 10 }: { src?: string; size: number; radius?
 const CARD_BORDER = "1.5px solid #E5E7EB";
 
 function FbtItems({ layout, ids, lookup, columns }: { layout: string; ids: string[]; lookup: PreviewProps["lookup"]; columns: number }) {
+  const money = useMoney();
   // Columns turn the classic row into a grid of that many columns (no plus signs); a number that already fits every product in one row changes nothing.
   const wrapped = columns > 0 && columns < ids.length;
   if (layout === "classic" && wrapped) layout = "grid";
@@ -239,6 +243,7 @@ function FbtItems({ layout, ids, lookup, columns }: { layout: string; ids: strin
 }
 
 export function FbtPreview({ input, lookup, device }: PreviewProps) {
+  const money = useMoney();
   const main = asText(input.mainProductId);
   const rest = asList(input.productIds);
   if (!main || rest.length === 0) return <Hint>Choose the main product and its suggestions to see a preview.</Hint>;
@@ -264,6 +269,7 @@ export function FbtPreview({ input, lookup, device }: PreviewProps) {
 }
 
 export function GiftPreview({ input, lookup, device }: PreviewProps) {
+  const money = useMoney();
   const gift = asText(input.giftProductId);
   if (!gift) return <Hint>Choose the gift product to see a preview.</Hint>;
   const trigger = asRecord(input.trigger);
@@ -298,6 +304,7 @@ export function GiftPreview({ input, lookup, device }: PreviewProps) {
 }
 
 export function UpsellPreview({ input, lookup, device }: PreviewProps) {
+  const money = useMoney();
   const product = asText(input.productId);
   if (!product) return <Hint>Choose the product to offer to see a preview.</Hint>;
   const reward = asRecord(input.reward);

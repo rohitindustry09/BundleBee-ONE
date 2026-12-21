@@ -13,6 +13,12 @@ const localeFor = (currency: string) => LOCALE[currency] ?? "en-US";
 /** A rate is how many US dollars one unit of the currency buys. Only a positive, finite number can be used. */
 const usable = (rate: number | null | undefined): rate is number => typeof rate === "number" && Number.isFinite(rate) && rate > 0;
 
+/** A currency code from Shopify, or dollars when it is missing or not a three-letter code. */
+export function validCurrency(code: string | null): string {
+  const upper = (code ?? "").trim().toUpperCase();
+  return /^[A-Z]{3}$/.test(upper) ? upper : "USD";
+}
+
 /** The currency an order was placed in, in capitals; an order that names none is in dollars. */
 export function currencyOf(order: { currency?: string | undefined }): string {
   const code = (order.currency ?? "").trim().toUpperCase();

@@ -8,9 +8,12 @@ import { iconOf } from "../lib/offer-icons";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { newOfferId } from "../lib/offer-form";
 import { TYPE_LABEL } from "../lib/offer-templates";
-import { LIMITS, tierLabel } from "../lib/offers";
+import { LIMITS } from "../lib/offers";
 import type { Offer, OfferType } from "../lib/offers";
 import { offerWarnings, overlapWarnings } from "../lib/offer-health";
+import { moneyIn, summary } from "../lib/offer-summary";
+import { validCurrency } from "../lib/currency";
+import { shopCurrency } from "../services/billing-status.server";
 import { fetchProductInfo, getOffers, saveOffers, storefrontProductIds } from "../services/offers.server";
 import { logAndUse } from "../lib/fallback";
 import { authenticate } from "../shopify.server";
@@ -20,7 +23,7 @@ type StatusFilter = "all" | "active" | "paused";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin } = await authenticate.admin(request);
-  const config = await getOffers(admin);
+  const [config, currency] = await Promise.all([getOffers(admin), shopCurrency(admin)]);
   const type = new URL(request.url).searchParams.get("type");
   const known = type !== null && type in TYPE_LABEL;
   // Products that are gone or out of stock quietly shrink or hide an offer: say so next to it.
@@ -31,7 +34,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const found = [...(info ? offerWarnings(offer, info) : []), ...(overlaps[offer.id] ?? [])];
     if (found.length > 0) warnings[offer.id] = found;
   }
-  return { offers: config.offers, warnings, initialType: (known ? type : "all") as TypeFilter };
+  return { offers: config.offers, warnings, initialType: (known ? type : "all") as TypeFilter, currency: validCurrency(currency) };
 };
 
 /** Applies one bulk or single change to the saved offers. */
@@ -72,35 +75,6 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   }
 };
 
-const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
-function discountWords(kind: string, value: number): string {
-  if (kind === "percent") return `${value}% off`;
-  if (kind === "amount") return `${value} off`;
-  if (kind === "fixed_price") return `for ${value}`;
-  return "no discount";
-}
-
-function summary(offer: Offer): string {
-  switch (offer.type) {
-    case "quantity":
-      return `${count(offer.productIds.length, "product")} · ${offer.tiers.map((tier) => tierLabel(tier)).join(", ")}`;
-    case "bundle":
-      return `Main product + ${offer.items.length - 1} more · ${discountWords(offer.kind, offer.value)}`;
-    case "bogo":
-      return `Buy ${offer.buyQuantity}, get ${offer.getQuantity} · ${offer.reward.kind === "free" ? "free" : discountWords(offer.reward.kind, offer.reward.value)}`;
-    case "mix_match":
-      return `Any ${offer.choose} of ${count(offer.productIds.length, "product")} · ${discountWords(offer.kind, offer.value)}`;
-    case "fbt":
-      return `Main product + ${offer.productIds.length} suggested · ${discountWords(offer.kind, offer.value)}`;
-    case "gift":
-      if (offer.trigger.kind === "subtotal") return `Free gift over ${offer.trigger.value}`;
-      return offer.trigger.value > 1 ? `Free gift with ${count(offer.trigger.value, "item")}` : "Free gift with any purchase";
-    case "checkbox_upsell":
-      return `Checkbox on ${count(offer.hostProductIds.length, "product")} · ${offer.reward.kind === "free" ? "free" : discountWords(offer.reward.kind, offer.reward.value)}`;
-  }
-}
-
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 type ViewMode = "list" | "cards" | "compact";
@@ -112,7 +86,8 @@ interface Job {
 }
 
 export default function Offers() {
-  const { offers, warnings, initialType } = useLoaderData<typeof loader>();
+  const { offers, warnings, initialType, currency } = useLoaderData<typeof loader>();
+  const money = moneyIn(currency);
   const fetcher = useFetcher<typeof action>();
   const error = fetcher.data && !fetcher.data.ok ? fetcher.data.message : null;
   const toast = useToast();
@@ -272,7 +247,7 @@ export default function Offers() {
                   {offer.title}
                 </Link>
                 <span className="bx-offer-sum">
-                  {TYPE_LABEL[offer.type]} · {summary(offer)}
+                  {TYPE_LABEL[offer.type]} · {summary(offer, money)}
                 </span>
                 {warnings[offer.id]?.map((warning) => (
                   <div className="bx-offer-warn" key={warning}>

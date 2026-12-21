@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { useAppBridge } from "@shopify/app-bridge-react";
+import { useCurrencySign } from "../currency-context";
 import { SCheckbox, SSelect } from "../ui/controls";
 import { ProductCard } from "../wizard/ProductCard";
 import { asText, pickedFromPicker } from "../../lib/offer-form";
@@ -231,6 +232,11 @@ interface DiscountFieldsProps {
   onValue: (value: string) => void;
 }
 
+/** Hands the store's currency sign to a label built in a plain function, where a hook cannot be called. */
+export function WithSign({ children }: { children: (sign: string) => ReactNode }) {
+  return <>{children(useCurrencySign())}</>;
+}
+
 /** A discount type and its number, with the number's label following the type. */
 export function DiscountFields({
   kind,
@@ -246,8 +252,10 @@ export function DiscountFields({
       : item === "fixed_price"
         ? `Fixed price for each ${unit}`
         : (KIND_LABEL[item] ?? item);
+  // Amounts are typed in the store's currency, so the label carries its sign.
+  const sign = useCurrencySign();
   const valueLabel =
-    kind === "percent" ? "Percent" : kind === "amount" ? "Amount off" : "Price";
+    kind === "percent" ? "Percent" : kind === "amount" ? `Amount off (${sign})` : `Price (${sign})`;
   const hasValue = kind !== "none" && kind !== "free";
   return (
     <s-grid gridTemplateColumns={hasValue ? "1fr 1fr" : "1fr"} gap="base">

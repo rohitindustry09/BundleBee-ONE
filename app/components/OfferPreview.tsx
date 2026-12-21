@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { DiscountKind } from "../lib/offers";
 import { badgedTier, cleanTiers } from "../lib/offers";
+import { useMoney } from "./currency-context";
 
 /** A tier as the form holds it: numbers may still be text. */
 export interface TierInput {
@@ -23,9 +24,9 @@ export interface PreviewPartner extends PreviewProduct {
 /**
  * A rough look-alike of the real storefront picker, built from the same numbers the storefront
  * would use. It never affects what gets saved — the price typed here is only for this preview,
- * so a merchant can see roughly what shoppers will see without needing real product prices.
+ * so a merchant can see roughly what shoppers will see without needing real product prices. Amounts are
+ * written in the store's currency (see `useMoney`).
  */
-export const money = (cents: number) => `$${(Math.max(0, cents) / 100).toFixed(2)}`;
 
 /** The default storefront look (the "Default" theme in the design settings). */
 /** The chosen colours reach the preview as CSS variables (see renderPreview); these are the defaults. */
@@ -158,6 +159,7 @@ export function CheckMark({ checked = true }: { checked?: boolean }) {
 }
 
 export function OptionRow({ title, sub, save, image, badge, chips, priceCents, wasCents, selected }: OptionRowProps) {
+  const money = useMoney();
   return (
     <div
       className="bxp-row"
@@ -275,6 +277,7 @@ export function QuantityOfferPreview({
   /** Set to show the preview inside a storefront-style card, at desktop or mobile width. */
   device?: PreviewDevice;
 }) {
+  const money = useMoney();
   const [unitCents, setUnitCents] = useState(2000);
   const clean = cleanTiers(tiers.map((tier) => ({ quantity: tier.quantity, kind: tier.kind, value: tier.value })));
   const badged = badgedTier(clean, badgeQuantity);
@@ -345,6 +348,7 @@ export function BundleOfferPreview({
   kind: DiscountKind;
   value: string;
 }) {
+  const money = useMoney();
   const [unitCents, setUnitCents] = useState(2000);
   const amount = Number(value);
   const validAmount = Number.isFinite(amount) && amount > 0;

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { approxLocal, currencyOf, currencySymbol, formatMoney, localCents, usdCents } from "./currency";
+import { approxLocal, currencyOf, currencySymbol, formatMoney, localCents, usdCents, validCurrency } from "./currency";
 
 describe("currencyOf", () => {
   test("is the order's currency in capitals, and dollars when the order names none", () => {
@@ -94,5 +94,19 @@ describe("currencySymbol", () => {
 
   test("is the code itself when the browser knows no sign for it", () => {
     expect(currencySymbol("ZZZ")).toBe("ZZZ");
+  });
+});
+
+describe("validCurrency", () => {
+  test("keeps a three-letter code, in capitals", () => {
+    expect(validCurrency("INR")).toBe("INR");
+    expect(validCurrency(" eur ")).toBe("EUR");
+  });
+
+  test("is dollars when Shopify gave nothing or something that is not a code", () => {
+    expect(validCurrency(null)).toBe("USD");
+    expect(validCurrency("")).toBe("USD");
+    expect(validCurrency("RUPEES")).toBe("USD");
+    expect(validCurrency("U$D")).toBe("USD");
   });
 });
