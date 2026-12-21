@@ -98,8 +98,8 @@ export default function BillingLog() {
                     <td>#{row.orderRef}</td>
                     <td>{formatDate(row.date)}</td>
                     <td className="is-num">
-                      {formatUsd(row.bundleCents)}
                       {row.currency !== "USD" && <small className="bx-local">{approxLocal(row.bundleCents, row.currency, row.rate)}</small>}
+                      {formatUsd(row.bundleCents)}
                     </td>
                     <td className="is-num">{row.free ? <Badge tone="ok">Free</Badge> : formatUsd(row.feeCents)}</td>
                     <td className="is-num">{row.creditCents > 0 ? `-${formatUsd(row.creditCents)}` : "-"}</td>

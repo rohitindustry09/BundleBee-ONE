@@ -223,8 +223,8 @@ export default function Plans() {
                   <tr key={rule}>
                     <td>{rule}</td>
                     <td className="is-num">
-                      <strong>{value}</strong>
                       {cents !== undefined && <Also usd={cents} local={local} />}
+                      <strong>{value}</strong>
                     </td>
                   </tr>
                 ))}
@@ -270,7 +270,7 @@ export default function Plans() {
                 <div className="bx-pl-offer-row">
                   <span>{offer.title}</span>
                   <span>
-                    <strong>{formatUsd(offer.cents)}</strong> <Also usd={offer.cents} local={local} /> <em>{Math.round(offer.share * 100)}%</em>
+                    <Also usd={offer.cents} local={local} /> <strong>{formatUsd(offer.cents)}</strong> <em>{Math.round(offer.share * 100)}%</em>
                   </span>
                 </div>
                 <div className="bx-pl-bar" role="presentation">
@@ -323,10 +323,10 @@ export default function Plans() {
             {EXAMPLES.map((amount) => (
               <tr key={amount} className={amount === highlighted ? "is-on" : undefined}>
                 <td>
-                  {formatUsd(amount * 100)} <Also usd={amount * 100} local={local} />
+                  <Also usd={amount * 100} local={local} /> {formatUsd(amount * 100)}
                 </td>
                 <td className="is-num">
-                  <strong>{formatUsd(estimateMonth(amount * 100).final)}</strong> <Also usd={estimateMonth(amount * 100).final} local={local} />
+                  <Also usd={estimateMonth(amount * 100).final} local={local} /> <strong>{formatUsd(estimateMonth(amount * 100).final)}</strong>
                 </td>
               </tr>
             ))}

@@ -51,17 +51,15 @@ export function currencySymbol(currency: string): string {
 }
 
 /**
- * "about ₹4,537" for a dollar figure, in the store's own currency, or an empty string when the store sells in dollars or no
- * rate is known: nothing is guessed. Whole units, except for a very small amount, which keeps its decimals.
+ * "about ₹4,537.04" for a dollar figure, in the store's own currency, or an empty string when the store sells in dollars or no
+ * rate is known: nothing is guessed. It keeps the currency's own decimals (paise, cents), none for a currency that has none (yen).
  */
 export function approxLocal(usd: number, currency: string, rate: number | null): string {
   if (currency === "USD" || !usable(rate)) return "";
   const local = localCents(usd, rate);
   try {
-    const whole = Math.abs(local) >= 100;
-    const text = new Intl.NumberFormat(localeFor(currency), { style: "currency", currency, maximumFractionDigits: whole ? 0 : 2, minimumFractionDigits: whole ? 0 : 2 }).format(local / 100);
-    return `about ${text}`;
+    return `about ${new Intl.NumberFormat(localeFor(currency), { style: "currency", currency }).format(local / 100)}`;
   } catch {
-    return `about ${currency} ${(local / 100).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+    return `about ${currency} ${(local / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
 }

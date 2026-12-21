@@ -1754,7 +1754,7 @@ body { background: #f3efe7; }
 
 /* The same amount in the store's own currency, next to a dollar figure. */
 .bx-local {
-  margin-left: 6px;
+  margin-right: 6px;
   font-size: 12px;
   font-weight: 400;
   color: var(--ink-2);
