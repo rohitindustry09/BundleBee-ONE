@@ -174,6 +174,7 @@ export function OptionRow({ title, sub, save, image, badge, chips, priceCents, w
         border: selected ? `2px solid ${ACCENT}` : "1px solid #E5E7EB",
         borderRadius: "var(--bb-radius, 12px)",
         background: selected ? ACCENT_SOFT : "#fff",
+        marginTop: badge ? 8 : undefined,
       }}
     >
       <span
@@ -233,11 +234,6 @@ export function OptionRow({ title, sub, save, image, badge, chips, priceCents, w
             ))}
           </span>
         )}
-        {badge && (
-          <span className="bxp-badge" style={{ display: "block", marginTop: 6 }}>
-            <span style={{ display: "inline-block", padding: "1px 8px", borderRadius: 6, background: INK, color: "#fff", fontSize: 11 }}>{badge}</span>
-          </span>
-        )}
       </span>
       <span style={{ flex: "none", textAlign: "right", fontWeight: 600 }}>
         {money(priceCents)}
@@ -247,6 +243,28 @@ export function OptionRow({ title, sub, save, image, badge, chips, priceCents, w
           </span>
         )}
       </span>
+      {badge && (
+        <span
+          className="bxp-badge"
+          style={{
+            position: "absolute",
+            top: -10,
+            left: 12,
+            zIndex: 1,
+            whiteSpace: "nowrap",
+            padding: "2px 10px",
+            borderRadius: 999,
+            background: INK,
+            color: "#fff",
+            fontSize: 11,
+            fontWeight: 700,
+            lineHeight: 1.2,
+            boxShadow: "0 0 0 2px #fff",
+          }}
+        >
+          {badge}
+        </span>
+      )}
     </div>
   );
 }

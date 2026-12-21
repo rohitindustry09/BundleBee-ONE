@@ -126,9 +126,6 @@
             {%- if has_variants -%}
               {%- render 'bb_units', count: tier.quantity, product: product, selected_variant_id: selected_variant_id -%}
             {%- endif -%}
-            {%- if pack_badge != blank -%}
-              <span class="bundlebee-offer__badge-line"><span class="bundlebee-offer__ribbon">{{ pack_badge | escape }}</span></span>
-            {%- endif -%}
           </span>
           <span class="bundlebee-offer__option-price">
             {{ total_cents | money }}
@@ -137,6 +134,9 @@
               <span class="bundlebee-offer__saved">{{ 'bundlebee.you_save' | t }} {{ off_cents | money }}</span>
             {%- endif -%}
           </span>
+          {%- if pack_badge != blank -%}
+            <span class="bundlebee-offer__badge-line"><span class="bundlebee-offer__ribbon">{{ pack_badge | escape }}</span></span>
+          {%- endif -%}
         </label>
       {%- endfor -%}
     </div>

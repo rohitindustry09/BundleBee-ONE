@@ -125,14 +125,15 @@ describe("the preview's badge", () => {
     }
   });
 
-  test("sits on a line of its own under the pack's name, never beside it", () => {
+  test("floats on the pack's top edge at the left, as a pill, outside the pack's text", () => {
     const html = row(rows({ badgeQuantity: 2 }), 2);
-    const title = html.indexOf("2 pack");
-    const badgeLine = html.indexOf('class="bxp-badge"');
-    expect(badgeLine).toBeGreaterThan(title);
-    // the name's own element closes before the badge starts, and the badge's line is a block
-    expect(html.slice(title, badgeLine)).toContain("</span>");
-    expect(html.slice(badgeLine, badgeLine + 80)).toContain("display:block");
+    const badge = html.indexOf('class="bxp-badge"');
+    expect(badge).toBeGreaterThan(html.indexOf("2 pack"));
+    const style = html.slice(badge, badge + 260);
+    expect(style).toContain("position:absolute");
+    expect(style).toMatch(/top:-\d+px/);
+    expect(style).toMatch(/left:\d+px/);
+    expect(style).toContain("border-radius:999px");
   });
 
   test("is left out when there is no badge text", () => {
