@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import type {
   CSSProperties,
   KeyboardEvent as ReactKeyboardEvent,
@@ -299,7 +300,12 @@ export function SSelect<T extends string>({
   useEffect(() => {
     if (!open) return;
     const close = (event: Event) => {
-      if (root.current && !root.current.contains(event.target as Node))
+      const target = event.target as Node;
+      if (
+        root.current &&
+        !root.current.contains(target) &&
+        !list.current?.contains(target)
+      )
         setOpen(false);
     };
     document.addEventListener("pointerdown", close);
@@ -311,7 +317,9 @@ export function SSelect<T extends string>({
     const chosen = list.current?.querySelector<HTMLElement>(
       '[aria-selected="true"]',
     );
-    (chosen ?? list.current?.querySelector<HTMLElement>("[role=option]"))?.focus();
+    (
+      chosen ?? list.current?.querySelector<HTMLElement>("[role=option]")
+    )?.focus();
   }, [open]);
   // As a form field the list is placed on the screen from the button's position, so no card edge can cut it off.
   const [spot, setSpot] = useState<CSSProperties | null>(null);
@@ -375,8 +383,57 @@ export function SSelect<T extends string>({
     focusOnOpen.current = "chosen";
     setOpen(true);
   };
+  // As a form field the list is drawn at the app's root, outside every card: a card's blur makes a fixed list measure from the
+  // card's corner instead of the screen, which moved it away from its field.
+  const host =
+    block && open ? (root.current?.closest(".bx") ?? document.body) : null;
+  const menu = (
+    <ul
+      ref={list}
+      className={
+        block ? "bx-select-list bx-select-list--float" : "bx-select-list"
+      }
+      role="listbox"
+      aria-label={label}
+      style={block ? (spot ?? undefined) : undefined}
+      onKeyDown={walk}
+    >
+      {options.map((option) => (
+        <li key={option.value} role="presentation">
+          <button
+            type="button"
+            role="option"
+            aria-selected={option.value === value}
+            className="bx-select-opt"
+            data-selected={option.value === value}
+            onClick={() => pick(option.value)}
+          >
+            <span>{option.label}</span>
+            {option.value === value && (
+              <svg
+                viewBox="0 0 12 12"
+                width="12"
+                height="12"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M2.5 6.5l2.2 2.2 4.8-5" />
+              </svg>
+            )}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
   return (
-    <div className={block ? "bx-select bx-select--field" : "bx-select"} ref={root}>
+    <div
+      className={block ? "bx-select bx-select--field" : "bx-select"}
+      ref={root}
+    >
       {title && <span className="bx-select-title">{title}</span>}
       <div className="bx-select-box">
         <button
@@ -404,46 +461,7 @@ export function SSelect<T extends string>({
             <path d="M3 4.5l3 3 3-3" />
           </svg>
         </button>
-        {open && (
-          <ul
-            ref={list}
-            className="bx-select-list"
-            role="listbox"
-            aria-label={label}
-            style={block ? (spot ?? undefined) : undefined}
-            onKeyDown={walk}
-          >
-            {options.map((option) => (
-              <li key={option.value} role="presentation">
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={option.value === value}
-                  className="bx-select-opt"
-                  data-selected={option.value === value}
-                  onClick={() => pick(option.value)}
-                >
-                  <span>{option.label}</span>
-                  {option.value === value && (
-                    <svg
-                      viewBox="0 0 12 12"
-                      width="12"
-                      height="12"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M2.5 6.5l2.2 2.2 4.8-5" />
-                    </svg>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        {open && (host ? createPortal(menu, host) : menu)}
       </div>
       {details && <span className="bx-select-details">{details}</span>}
     </div>

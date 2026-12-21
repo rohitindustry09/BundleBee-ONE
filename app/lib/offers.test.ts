@@ -52,15 +52,25 @@ describe("cleanTiers", () => {
       "nope",
     ]);
     expect(tiers).toEqual([
-      { quantity: 2, kind: "percent", value: 8, label: "" },
-      { quantity: 5, kind: "percent", value: 20, label: "" },
+      { quantity: 2, kind: "percent", value: 8, label: "", badge: "" },
+      { quantity: 5, kind: "percent", value: 20, label: "", badge: "" },
     ]);
   });
 
   test("an amount keeps its cents, and a number typed as text still counts", () => {
     expect(cleanTiers([{ quantity: "3", kind: "amount", value: "2.499" }])).toEqual([
-      { quantity: 3, kind: "amount", value: 2.5, label: "" },
+      { quantity: 3, kind: "amount", value: 2.5, label: "", badge: "" },
     ]);
+  });
+
+  test("a pack keeps its own badge text, trimmed and cut to the badge length; no text means no badge", () => {
+    const tiers = cleanTiers([
+      { quantity: 2, kind: "percent", value: 10, badge: "  Most popular " },
+      { quantity: 3, kind: "percent", value: 15, badge: "x".repeat(LIMITS.badge + 20) },
+      { quantity: 4, kind: "percent", value: 20, badge: 42 },
+      { quantity: 5, kind: "percent", value: 25 },
+    ]);
+    expect(tiers.map((tier) => tier.badge)).toEqual(["Most popular", "x".repeat(LIMITS.badge), "", ""]);
   });
 
   test("never more than the top number of tiers", () => {
@@ -217,8 +227,8 @@ describe("bestTier", () => {
 
 describe("tierLabel and productNumber", () => {
   test("words for a tier", () => {
-    expect(tierLabel({ quantity: 3, kind: "percent", value: 15, label: "" })).toBe("Buy 3, save 15%");
-    expect(tierLabel({ quantity: 2, kind: "amount", value: 5, label: "" }, (n) => `$${n.toFixed(2)}`)).toBe(
+    expect(tierLabel({ quantity: 3, kind: "percent", value: 15, label: "", badge: "" })).toBe("Buy 3, save 15%");
+    expect(tierLabel({ quantity: 2, kind: "amount", value: 5, label: "", badge: "" }, (n) => `$${n.toFixed(2)}`)).toBe(
       "Buy 2, save $5.00 each",
     );
   });

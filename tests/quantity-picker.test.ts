@@ -103,6 +103,44 @@ describe("the quantity offer block", () => {
       expect(rowOf(html, 4)).toMatch(/data-bundlebee-quantity="4"\s+checked/);
     });
 
+    test("a pack's own badge shows on that pack, next to the offer's main badge on its pack", async () => {
+      const tiers = [
+        { quantity: 2, kind: "percent", value: 10 },
+        { quantity: 3, kind: "percent", value: 20 },
+        { quantity: 4, kind: "percent", value: 30, badge: "Best value" },
+      ];
+      const html = await render(singleVariantProduct, { offers: [quantityOffer({ tiers, badge: "Most popular", badgeQuantity: 3 })] });
+      expect(rowOf(html, 3)).toContain("Most popular");
+      expect(rowOf(html, 4)).toContain("Best value");
+      expect(rowOf(html, 4)).not.toContain("Most popular");
+      expect(rowOf(html, 3)).not.toContain("Best value");
+      expect(html.match(/bundlebee-offer__ribbon"/g)).toHaveLength(2);
+      // the main badge's pack is still the one chosen when the page opens
+      expect(rowOf(html, 3)).toMatch(/data-bundlebee-quantity="3"\s+checked/);
+      expect(rowOf(html, 4)).not.toContain("checked");
+    });
+
+    test("a pack's own badge wins over the main badge when both land on that pack", async () => {
+      const tiers = [
+        { quantity: 2, kind: "percent", value: 10 },
+        { quantity: 3, kind: "percent", value: 20, badge: "Best value" },
+      ];
+      const html = await render(singleVariantProduct, { offers: [quantityOffer({ tiers, badge: "Most popular", badgeQuantity: 3 })] });
+      expect(rowOf(html, 3)).toContain("Best value");
+      expect(rowOf(html, 3)).not.toContain("Most popular");
+      expect(html.match(/bundlebee-offer__ribbon"/g)).toHaveLength(1);
+    });
+
+    test("a pack's own badge shows even when the main badge text is empty", async () => {
+      const tiers = [
+        { quantity: 2, kind: "percent", value: 10, badge: "Starter" },
+        { quantity: 3, kind: "percent", value: 20 },
+      ];
+      const html = await render(singleVariantProduct, { offers: [quantityOffer({ tiers, badge: "" })] });
+      expect(rowOf(html, 2)).toContain("Starter");
+      expect(html.match(/bundlebee-offer__ribbon"/g)).toHaveLength(1);
+    });
+
     test("falls back to the last pack when the chosen pack no longer exists", async () => {
       const html = await render(singleVariantProduct, { offers: [quantityOffer({ tiers: threeTiers, badgeQuantity: 9 })] });
       expect(rowOf(html, 4)).toContain("bundlebee-offer__ribbon");
