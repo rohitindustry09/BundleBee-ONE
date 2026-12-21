@@ -114,16 +114,36 @@ export interface RawEvent {
   creditedCents: number;
   /** JSON: {"<offer id>": cents}. */
   byOffer: string;
+  /** The currency the order was placed in. Orders recorded before other currencies existed have none, and are dollars. */
+  currency?: string;
+  /** How many US dollars one unit of that currency was worth when the order came in. */
+  rateToUsd?: number;
 }
 
 export interface Order {
   at: number;
+  /** All amounts are in US cents. */
   bundle: number;
   total: number;
   /** The fee after refund credits. */
   fee: number;
   /** Bundle sales per offer id. */
   offers: Record<string, number>;
+  /** The currency the order was placed in, in capitals. */
+  currency: string;
+  /** US dollars per unit of that currency at the time of the order: 1 for dollars. */
+  rate: number;
+}
+
+/**
+ * The currency and rate an order was recorded with. A rate that cannot be used leaves the order in dollars, which is what its
+ * amounts are either way: they were already turned into dollars when it was recorded.
+ */
+function currencyOfEvent(event: RawEvent): { currency: string; rate: number } {
+  const code = (event.currency ?? "").trim().toUpperCase();
+  const rate = event.rateToUsd;
+  if (code === "" || code === "USD" || typeof rate !== "number" || !Number.isFinite(rate) || rate <= 0) return { currency: "USD", rate: 1 };
+  return { currency: code, rate };
 }
 
 /** The orders in a shape that is quick to add up. Unreadable offer data counts as no offers. */
@@ -144,8 +164,31 @@ export function prepareOrders(raw: readonly RawEvent[]): Order[] {
       total: event.orderCents,
       fee: Math.max(0, event.feeCents - Math.min(event.creditedCents, event.feeCents)),
       offers,
+      ...currencyOfEvent(event),
     };
   });
+}
+
+/**
+ * The orders with every amount back in the currency they were sold in: each one at the rate it was billed at, so these are the
+ * figures the store itself saw (up to a cent of rounding), not a conversion at today's rate. Nothing is changed in the input.
+ */
+export function inStoreCurrency(orders: readonly Order[]): Order[] {
+  return orders.map((order) => {
+    if (order.currency === "USD" || order.rate === 1) return order;
+    const back = (cents: number) => Math.round(cents / order.rate);
+    return { ...order, bundle: back(order.bundle), total: back(order.total), fee: back(order.fee), offers: Object.fromEntries(Object.entries(order.offers).map(([id, cents]) => [id, back(cents)])) };
+  });
+}
+
+/**
+ * The one currency every order was placed in, the store's own when there are no orders yet, or null when they were placed in more
+ * than one, because amounts in different currencies cannot be added up.
+ */
+export function singleCurrency(orders: readonly Order[], storeCurrency: string): string | null {
+  const first = orders[0];
+  if (!first) return storeCurrency;
+  return orders.every((order) => order.currency === first.currency) ? first.currency : null;
 }
 
 // ---- the storefront counters ------------------------------------------------------------------
@@ -433,15 +476,18 @@ const csvCell = (value: string | number): string => {
   return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 
-/** The chart's numbers as a CSV: a date per row and a column for each metric. All values are numbers or dates. */
-export function analyticsCsv(orders: readonly Order[], range: DateRange, offerId: string | null, traffic: readonly TrafficDay[] = []): string {
+/**
+ * The chart's numbers as a CSV: a date per row and a column for each metric. All values are numbers or dates. The orders are
+ * in whatever currency they were given in, and the money columns say which.
+ */
+export function analyticsCsv(orders: readonly Order[], range: DateRange, offerId: string | null, traffic: readonly TrafficDay[] = [], currency = "USD"): string {
   // The counters are daily, so a one- or two-day range is exported by day rather than by hour.
   const unit = bucketUnit(range) === "hour" ? "day" : bucketUnit(range);
   const starts = bucketStarts(range, unit);
   const columns = METRICS.map((metric) => ({ metric, values: series(orders, range, metric.id, offerId, traffic, unit) }));
   const money = (cents: number) => (cents / 100).toFixed(2);
   const cell = (kind: MetricKind, value: number) => (kind === "money" ? money(value) : kind === "percent" ? (value * 100).toFixed(1) : String(value));
-  const header = [unit === "hour" ? "Hour (UTC)" : unit === "week" ? "Week starting (UTC)" : "Date (UTC)", ...METRICS.map((metric) => (metric.kind === "money" ? `${metric.label} (USD)` : metric.kind === "percent" ? `${metric.label} (%)` : metric.label))];
+  const header = [unit === "hour" ? "Hour (UTC)" : unit === "week" ? "Week starting (UTC)" : "Date (UTC)", ...METRICS.map((metric) => (metric.kind === "money" ? `${metric.label} (${currency})` : metric.kind === "percent" ? `${metric.label} (%)` : metric.label))];
   const rows = starts.map((start, index) => [unit === "hour" ? start.toISOString().slice(0, 13) + ":00" : start.toISOString().slice(0, 10), ...columns.map((column) => cell(column.metric.kind, column.values[index] ?? 0))]);
   return [header, ...rows].map((row) => row.map(csvCell).join(",")).join("\n") + "\n";
 }

@@ -1,20 +1,20 @@
 import { change } from "./analytics";
 import type { BucketUnit, MetricKind } from "./analytics";
-import { formatUsd } from "./billing-fee";
+import { currencySymbol, formatMoney } from "./currency";
 
-/** A metric's number as text: dollars, a count or a percentage. A missing number shows a dash. */
-export function formatMetric(kind: MetricKind, value: number | null): string {
+/** A metric's number as text: money in the given currency (dollars unless told otherwise), a count or a percentage. A missing number shows a dash. */
+export function formatMetric(kind: MetricKind, value: number | null, currency = "USD"): string {
   if (value === null) return "–";
-  if (kind === "money") return formatUsd(value);
+  if (kind === "money") return formatMoney(value, currency);
   if (kind === "percent") return `${(value * 100).toFixed(value > 0 && value < 0.1 ? 1 : 0)}%`;
   return new Intl.NumberFormat("en-US").format(value);
 }
 
-/** The chart's side numbers, short: $1.2k instead of $1,200.00. */
-export function formatAxis(kind: MetricKind, value: number): string {
+/** The chart's side numbers, short: $1.2k instead of $1,200.00, or ₹1.2k for a store that sells in rupees. */
+export function formatAxis(kind: MetricKind, value: number, currency = "USD"): string {
   if (kind === "percent") return `${Math.round(value * 100)}%`;
   const amount = kind === "money" ? value / 100 : value;
-  const prefix = kind === "money" ? "$" : "";
+  const prefix = kind === "money" ? currencySymbol(currency) : "";
   if (amount >= 1_000_000) return `${prefix}${+(amount / 1_000_000).toFixed(1)}m`;
   if (amount >= 10_000) return `${prefix}${Math.round(amount / 1_000)}k`;
   if (amount >= 1_000) return `${prefix}${+(amount / 1_000).toFixed(1)}k`;

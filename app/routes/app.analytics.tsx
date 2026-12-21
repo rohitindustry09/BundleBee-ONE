@@ -18,6 +18,7 @@ import {
   comparisonRange,
   featureRows,
   funnelSteps,
+  inStoreCurrency,
   METRICS,
   metricValue,
   offerRows,
@@ -26,12 +27,13 @@ import {
   prepareTraffic,
   resolveRange,
   series,
+  singleCurrency,
   trafficIn,
 } from "../lib/analytics";
 import type { Comparison, DateRange, MetricId } from "../lib/analytics";
 import { formatBucket, formatChange, formatDay, formatMetric } from "../lib/analytics-format";
-import { formatUsd } from "../lib/billing-fee";
 import { TYPE_LABEL } from "../lib/offer-templates";
+import { shopCurrency } from "../services/billing-status.server";
 import { getOffers } from "../services/offers.server";
 import { logAndUse } from "../lib/fallback";
 import { authenticate } from "../shopify.server";
@@ -41,13 +43,19 @@ const ORDER_LIMIT = 5000;
 /** The most daily counter rows read: 100 offers for 200 days. */
 const TRAFFIC_LIMIT = 20_000;
 
+/** A currency code from Shopify, or dollars when it is missing or not a three-letter code. */
+const validCurrency = (code: string | null): string => {
+  const upper = (code ?? "").trim().toUpperCase();
+  return /^[A-Z]{3}$/.test(upper) ? upper : "USD";
+};
+
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
-  const [rows, counters, config] = await Promise.all([
+  const [rows, counters, config, currency] = await Promise.all([
     db.billingEvent
       .findMany({
         where: { shop: session.shop },
-        select: { createdAt: true, bundleCents: true, orderCents: true, feeCents: true, creditedCents: true, byOffer: true },
+        select: { createdAt: true, bundleCents: true, orderCents: true, feeCents: true, creditedCents: true, byOffer: true, currency: true, rateToUsd: true },
         orderBy: { createdAt: "desc" },
         take: ORDER_LIMIT,
       })
@@ -56,6 +64,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       .findMany({ where: { shop: session.shop }, select: { offerId: true, day: true, views: true, interacts: true, adds: true }, orderBy: { day: "desc" }, take: TRAFFIC_LIMIT })
       .catch(logAndUse(`Could not read the offer counters for ${session.shop}`, [])),
     getOffers(admin).catch(logAndUse(`Could not read the offers for ${session.shop}`, null)),
+    shopCurrency(admin),
   ]);
   return {
     now: new Date().toISOString(),
@@ -63,6 +72,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     traffic: counters,
     events: rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })),
     offers: (config?.offers ?? []).map((offer) => ({ id: offer.id, title: offer.title, type: offer.type })),
+    /** The currency the store sells in, for a store with no orders yet. */
+    currency: validCurrency(currency),
   };
 };
 
@@ -81,12 +92,20 @@ function download(name: string, text: string) {
 export default function Analytics() {
   const data = useLoaderData<typeof loader>();
   const now = useMemo(() => new Date(data.now), [data.now]);
-  const orders = useMemo(() => prepareOrders(data.events), [data.events]);
+  const recorded = useMemo(() => prepareOrders(data.events), [data.events]);
   const days = useMemo(() => prepareTraffic(data.traffic), [data.traffic]);
   const [choice, setChoice] = useState<RangeChoice>({ preset: "30d", custom: null });
   const [comparison, setComparison] = useState<Comparison>("previous");
   const [offerId, setOfferId] = useState("all");
   const [metricId, setMetricId] = useState<MetricId>("bundleSales");
+  const [view, setView] = useState<"store" | "usd">("store");
+
+  // Orders are kept in dollars. A store that sells in another currency can see them back in it, each at the rate it was billed at,
+  // but only when every order was placed in that one currency: amounts in different currencies cannot be added up.
+  const storeCurrency = singleCurrency(recorded, data.currency);
+  const canSwitch = storeCurrency !== null && storeCurrency !== "USD";
+  const currency = storeCurrency !== null && storeCurrency !== "USD" && view === "store" ? storeCurrency : "USD";
+  const orders = useMemo(() => (currency === "USD" ? recorded : inStoreCurrency(recorded)), [recorded, currency]);
 
   const offer = offerId === "all" ? null : offerId;
   const range = resolveRange(choice.preset, now, choice.custom ?? undefined);
@@ -111,15 +130,28 @@ export default function Analytics() {
       title="Analytics"
       subtitle="How your bundle offers are seen and how they sell. Orders come from every paid order; views from the storefront. All in UTC days."
       actions={
-        <Button onClick={() => download(`bundlebee-analytics-${range.start.toISOString().slice(0, 10)}.csv`, analyticsCsv(orders, range, offer, days))}>Export as CSV</Button>
+        <Button onClick={() => download(`bundlebee-analytics-${range.start.toISOString().slice(0, 10)}.csv`, analyticsCsv(orders, range, offer, days, currency))}>Export as CSV</Button>
       }
     >
       <div className="bx-an-filters">
         <SSelect label="Offer" value={offerId} options={offerOptions} onChange={setOfferId} />
         <DateRangePicker value={choice} now={now} onApply={setChoice} />
         <SSelect label="Compare with" value={comparison} options={COMPARISONS.map((item) => ({ value: item.id, label: item.label }))} onChange={(next) => setComparison(next)} />
+        {canSwitch && (
+          <SSelect
+            label="Show amounts in"
+            value={view}
+            options={[
+              { value: "store", label: `Store currency (${storeCurrency})` },
+              { value: "usd", label: "US dollars (USD)" },
+            ]}
+            onChange={setView}
+          />
+        )}
       </div>
 
+      {currency !== "USD" && <p className="bx-muted">{`Amounts are in ${currency}, as your store sold them. Fees are billed in US dollars and shown here at each order's rate.`}</p>}
+      {storeCurrency === null && <p className="bx-muted">Your orders were placed in more than one currency, so amounts are shown in US dollars.</p>}
       {data.truncated && <p className="bx-muted">Showing your latest {data.events.length.toLocaleString("en-US")} orders.</p>}
 
       <Card index={0}>
@@ -131,7 +163,7 @@ export default function Analytics() {
             return (
               <button key={item.id} type="button" className={`bx-an-card${item.id === metricId ? " is-on" : ""}`} aria-pressed={item.id === metricId} title={item.hint} onClick={() => setMetricId(item.id)}>
                 <span className="bx-an-label">{item.label}</span>
-                <strong className="bx-an-value">{formatMetric(item.kind, value)}</strong>
+                <strong className="bx-an-value">{formatMetric(item.kind, value, currency)}</strong>
                 {moved && <span className={`bx-an-delta bx-an-delta--${item.id === "fees" ? "flat" : moved.direction}`}>{moved.text}</span>}
               </button>
             );
@@ -146,6 +178,7 @@ export default function Analytics() {
           compareLabels={compareLabels}
           currentName={spanLabel(range)}
           compareName={earlier ? spanLabel(earlier) : null}
+          currency={currency}
         />
         {inRange.length === 0 && !hasTraffic && <p className="bx-muted bx-an-empty">Nothing in this period yet. Views appear as shoppers see your offers, and paid orders as they come in.</p>}
         {inRange.length === 0 && hasTraffic && totals.views === 0 && <p className="bx-muted bx-an-empty">No offer views or orders in this period.</p>}
@@ -181,9 +214,9 @@ export default function Analytics() {
                   <td className="is-num">{formatMetric("count", row.views)}</td>
                   <td className="is-num">{formatMetric("count", row.adds)}</td>
                   <td className="is-num">{formatMetric("percent", row.conversion)}</td>
-                  <td className="is-num">{formatUsd(row.sales)}</td>
+                  <td className="is-num">{formatMetric("money", row.sales, currency)}</td>
                   <td className="is-num">{row.bundleOrders}</td>
-                  <td className="is-num">{formatMetric("money", row.aov)}</td>
+                  <td className="is-num">{formatMetric("money", row.aov, currency)}</td>
                   <td className="is-num">{formatMetric("percent", row.share)}</td>
                 </tr>
               ))}
@@ -218,8 +251,8 @@ export default function Analytics() {
                   <td>{row.label}</td>
                   <td className="is-num">{row.ordersWith}</td>
                   <td className="is-num">{formatMetric("percent", row.shareOfOrders)}</td>
-                  <td className="is-num">{formatUsd(row.sales)}</td>
-                  <td className="is-num">{formatMetric("money", row.aov)}</td>
+                  <td className="is-num">{formatMetric("money", row.sales, currency)}</td>
+                  <td className="is-num">{formatMetric("money", row.aov, currency)}</td>
                 </tr>
               ))}
             </tbody>

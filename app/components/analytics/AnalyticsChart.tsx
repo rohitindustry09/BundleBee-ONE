@@ -13,6 +13,8 @@ interface Props {
   compareLabels: readonly string[] | null;
   currentName: string;
   compareName: string | null;
+  /** The currency a money metric is in; dollars when not given. */
+  currency?: string;
 }
 
 const W = 800;
@@ -25,7 +27,7 @@ const TICKS = 4;
 const X_LABELS = 8;
 
 /** A line chart of one metric over time, with the comparison period as a dashed line. */
-export function AnalyticsChart({ kind, label, current, compare, labels, compareLabels, currentName, compareName }: Props) {
+export function AnalyticsChart({ kind, label, current, compare, labels, compareLabels, currentName, compareName, currency = "USD" }: Props) {
   const [hover, setHover] = useState<number | null>(null);
   const count = Math.max(current.length, 1);
   const top = niceMax(Math.max(0, ...current, ...(compare ?? [])), kind);
@@ -50,7 +52,7 @@ export function AnalyticsChart({ kind, label, current, compare, labels, compareL
             <g key={tick}>
               <line className="bx-chart-grid" x1={LEFT} x2={W - RIGHT} y1={y(value)} y2={y(value)} />
               <text className="bx-chart-tick" x={LEFT - 8} y={y(value) + 4} textAnchor="end">
-                {formatAxis(kind, value)}
+                {formatAxis(kind, value, currency)}
               </text>
             </g>
           );
@@ -77,12 +79,12 @@ export function AnalyticsChart({ kind, label, current, compare, labels, compareL
         <div className="bx-chart-tip" style={{ left: `${(x(hover) / W) * 100}%` }} role="status">
           <strong>{labels[hover]}</strong>
           <span>
-            <i className="bx-chart-key" /> {currentName}: {formatMetric(kind, current[hover] ?? 0)}
+            <i className="bx-chart-key" /> {currentName}: {formatMetric(kind, current[hover] ?? 0, currency)}
           </span>
           {compare && compareName && (
             <span>
               <i className="bx-chart-key bx-chart-key--compare" /> {compareName}
-              {compareLabels?.[hover] ? ` (${compareLabels[hover]})` : ""}: {formatMetric(kind, compare[hover] ?? 0)}
+              {compareLabels?.[hover] ? ` (${compareLabels[hover]})` : ""}: {formatMetric(kind, compare[hover] ?? 0, currency)}
             </span>
           )}
         </div>
