@@ -57,11 +57,18 @@ describe("the Plans page for a store selling in rupees", () => {
 
   test("shows the amount in rupees next to the dollar figure, for money and for the limits", async () => {
     const page = await render(inr);
-    // $1,200.00 of bundle sales is about 111,111 rupees; the $49 limit about 4,537; the $5 limit about 463.
+    // $1,200.00 of bundle sales is about 111,111.11 rupees; the $49 limit about 4,537.04; the $5 limit about 462.96.
     expect(page).toContain("$1,200.00");
-    expect(page).toContain("about ₹1,11,111");
-    expect(page).toContain("about ₹4,537");
-    expect(page).toContain("about ₹463");
+    expect(page).toContain("about ₹1,11,111.11");
+    expect(page).toContain("about ₹4,537.04");
+    expect(page).toContain("about ₹462.96");
+  });
+
+  test("puts the rupee amount first and the dollar price after it, in the price table", async () => {
+    const page = await render(inr);
+    expect(page.indexOf("about ₹462.96")).toBeGreaterThan(-1);
+    expect(page.indexOf("about ₹462.96")).toBeLessThan(page.indexOf("$5.00"));
+    expect(page.indexOf("about ₹4,537.04")).toBeLessThan(page.indexOf("$49.00"));
   });
 
   test("the estimate box is in rupees, in round numbers, with the rupee sign", async () => {

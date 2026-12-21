@@ -63,10 +63,15 @@ describe("formatMoney", () => {
 });
 
 describe("approxLocal", () => {
-  test("gives the store's amount for a dollar figure, rounded to whole units", () => {
+  test("gives the store's amount for a dollar figure, with its paise", () => {
     const text = approxLocal(4_900, "INR", 0.0108);
     expect(text).toMatch(/^about /);
-    expect(text).toContain("₹4,537");
+    expect(text).toContain("₹4,537.04");
+    expect(approxLocal(500, "INR", 0.0108)).toBe("about ₹462.96");
+  });
+
+  test("keeps only the decimals the currency has: none for yen", () => {
+    expect(approxLocal(4_900, "JPY", 0.0061919)).toBe("about ¥7,914");
   });
 
   test("says nothing for a dollar store, or when no rate is known, so nothing is guessed", () => {
@@ -74,7 +79,7 @@ describe("approxLocal", () => {
     expect(approxLocal(4_900, "INR", null)).toBe("");
   });
 
-  test("keeps the cents on a very small amount", () => {
+  test("keeps the cents on a very small amount too", () => {
     expect(approxLocal(5, "EUR", 1.1)).toContain("0.05");
   });
 });
