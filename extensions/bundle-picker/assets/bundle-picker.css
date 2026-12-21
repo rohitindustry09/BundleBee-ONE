@@ -252,11 +252,22 @@
   text-decoration: line-through;
 }
 
-/* The tag on the chosen pack, like "Most popular": always on a line of its own at the bottom of the pack's text,
-   never beside the title, so it needs no room of its own and wraps nowhere. */
-.bundlebee-offer__badge-line {
-  flex-basis: 100%;
-  margin-top: 4px;
+/* The badge on a pack, like "Most popular": a pill floating on the pack's top edge at the left, half outside the border.
+   It is the pack's own child, so it takes no room in the text and wraps nowhere; a pack that has one leaves room above it. */
+.bundlebee-offer__option > .bundlebee-offer__badge-line {
+  position: absolute;
+  top: -10px;
+  left: 14px;
+  z-index: 1;
+  margin: 0;
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px #fff;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.bundlebee-layout--list .bundlebee-offer__option:has(> .bundlebee-offer__badge-line) {
+  margin-top: 8px;
 }
 
 .bundlebee-offer__ribbon {
@@ -1529,16 +1540,14 @@ a.bundlebee-fbt__title:hover {
 .bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__option-main{display:contents}
 .bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__radio{grid-column:1;grid-row:1;margin-top:1px}
 .bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__option-title{grid-column:2;grid-row:1}
-.bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__option-sub,
-.bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__badge-line{grid-column:2;grid-row:2}
+.bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__option-sub{grid-column:2;grid-row:2}
 .bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__option-price{grid-column:3;grid-row:1 / span 2}
 .bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__units{grid-column:1 / -1;grid-row:3}
 /* In a narrow column the price drops under the name, and the pickers stack their label above the buttons. */
 @container (max-width: 330px){
   .bundlebee-offer__option.is-selected:has(.bundlebee-offer__units){grid-template-columns:20px minmax(0,1fr)}
   .bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__option-price{grid-column:2;grid-row:2;align-items:flex-start;text-align:left;margin-top:2px}
-  .bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__option-sub,
-  .bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__badge-line{grid-column:2;grid-row:3}
+  .bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__option-sub{grid-column:2;grid-row:3}
   .bundlebee-offer__option.is-selected:has(.bundlebee-offer__units) .bundlebee-offer__units{grid-row:4}
   .bundlebee-offer__unit{padding:16px 10px 10px}
   .bundlebee-swatch-group:not(.is-colour) .bundlebee-swatch-values{grid-template-columns:repeat(auto-fit,minmax(34px,1fr));gap:4px}

@@ -146,15 +146,13 @@ describe("the quantity offer block", () => {
       expect(rowOf(html, 4)).toContain("bundlebee-offer__ribbon");
     });
 
-    test("sits on a line of its own at the bottom of the pack's text, after the title, the save tag and the size pickers", async () => {
+    test("is the pack's own child, after its text and its price, so it can float on the pack's top edge", async () => {
       const html = await render(multiVariantProduct, { offers: [quantityOffer({ tiers: threeTiers, badgeQuantity: 2 })] });
       const row = rowOf(html, 2);
       const at = (needle: string) => row.indexOf(needle);
-      expect(at("bundlebee-offer__badge-line")).toBeGreaterThan(at("bundlebee-offer__option-title"));
-      expect(at("bundlebee-offer__badge-line")).toBeGreaterThan(at("bundlebee-offer__pill"));
-      expect(at("bundlebee-offer__badge-line")).toBeGreaterThan(at("data-bundlebee-units"));
-      // inside the pack's text, so it is never laid out beside the title and never floats over the border
-      expect(at("bundlebee-offer__badge-line")).toBeLessThan(at("bundlebee-offer__option-price"));
+      expect(at("bundlebee-offer__badge-line")).toBeGreaterThan(at("bundlebee-offer__option-price"));
+      // never inside the text column, where it would be laid out beside the title or the size pickers
+      expect(row.slice(at("bundlebee-offer__option-main"), at("bundlebee-offer__option-price"))).not.toContain("bundlebee-offer__badge-line");
       expect(row.slice(0, at("bundlebee-offer__option-main"))).not.toContain("bundlebee-offer__ribbon");
     });
   });
