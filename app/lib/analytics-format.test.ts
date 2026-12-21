@@ -13,6 +13,18 @@ describe("formatMetric", () => {
   test("a missing number is a dash", () => {
     expect(formatMetric("money", null)).toBe("–");
   });
+
+  test("money in the store's currency, written the way its country writes it", () => {
+    expect(formatMetric("money", 45_370_400, "INR")).toBe("₹4,53,704.00");
+    expect(formatMetric("money", 12_345, "EUR")).toBe("€123.45");
+    expect(formatMetric("money", 1_500_000, "JPY")).toBe("¥15,000");
+    expect(formatMetric("money", 12_345, "USD")).toBe("$123.45");
+  });
+
+  test("counts and percentages do not change with the currency", () => {
+    expect(formatMetric("count", 1_234, "INR")).toBe("1,234");
+    expect(formatMetric("percent", 0.256, "INR")).toBe("26%");
+  });
 });
 
 describe("formatAxis", () => {
@@ -22,6 +34,13 @@ describe("formatAxis", () => {
     expect(formatAxis("money", 2_500_000)).toBe("$25k");
     expect(formatAxis("count", 7)).toBe("7");
     expect(formatAxis("percent", 0.5)).toBe("50%");
+  });
+
+  test("puts the store currency's own sign in front of money", () => {
+    expect(formatAxis("money", 100, "INR")).toBe("₹1");
+    expect(formatAxis("money", 120_000, "INR")).toBe("₹1.2k");
+    expect(formatAxis("money", 250_000, "EUR")).toBe("€2.5k");
+    expect(formatAxis("count", 7, "INR")).toBe("7");
   });
 });
 

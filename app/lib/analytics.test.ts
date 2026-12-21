@@ -8,6 +8,7 @@ import {
   comparisonRange,
   featureRows,
   funnelSteps,
+  inStoreCurrency,
   metricValue,
   monthGrid,
   offerRows,
@@ -15,6 +16,7 @@ import {
   prepareTraffic,
   resolveRange,
   series,
+  singleCurrency,
   trafficIn,
 } from "./analytics";
 import type { RawEvent, TrafficRow } from "./analytics";
@@ -144,6 +146,86 @@ describe("prepareOrders", () => {
   });
 });
 
+describe("an order's currency", () => {
+  // One rupee is $0.0108, so $49.00 of bundle sales was ₹4,537.04 when the order came in.
+  const inr = (over: Partial<RawEvent> = {}) => raw({ at: "2026-12-05T10:00:00Z", currency: "inr", rateToUsd: 0.0108, bundleCents: 4_900, orderCents: 10_800, feeCents: 49, byOffer: '{"a":4900}', ...over });
+
+  test("is kept with the order, in capitals, with the rate it was billed at", () => {
+    const [order] = prepareOrders([inr()]);
+    expect(order?.currency).toBe("INR");
+    expect(order?.rate).toBe(0.0108);
+  });
+
+  test("is dollars when the order names none, which is how every order was recorded before other currencies", () => {
+    const [order] = prepareOrders([raw({ at: "2026-12-05T10:00:00Z" })]);
+    expect(order?.currency).toBe("USD");
+    expect(order?.rate).toBe(1);
+  });
+
+  test("is dollars when its rate cannot be used, because the amounts are dollars either way", () => {
+    for (const rateToUsd of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const [order] = prepareOrders([inr({ rateToUsd })]);
+      expect(order?.currency).toBe("USD");
+      expect(order?.rate).toBe(1);
+    }
+  });
+});
+
+describe("inStoreCurrency", () => {
+  const dollars = prepareOrders([
+    raw({ at: "2026-12-05T10:00:00Z", currency: "INR", rateToUsd: 0.0108, bundleCents: 4_900, orderCents: 10_800, feeCents: 49, creditedCents: 9, byOffer: '{"a":3000,"b":1900}' }),
+  ]);
+
+  test("turns every amount of an order back into the currency it was sold in, at the rate it was billed at", () => {
+    const [order] = inStoreCurrency(dollars);
+    expect(order?.bundle).toBe(453_704);
+    expect(order?.total).toBe(1_000_000);
+    expect(order?.offers).toEqual({ a: 277_778, b: 175_926 });
+    // The fee after its refund credit, 40 cents, at the same rate.
+    expect(order?.fee).toBe(3_704);
+  });
+
+  test("leaves the dollar orders as they were and changes nothing in them", () => {
+    const before = JSON.stringify(dollars);
+    const converted = inStoreCurrency(dollars);
+    expect(JSON.stringify(dollars)).toBe(before);
+    expect(converted[0]).not.toBe(dollars[0]);
+    expect(dollars[0]?.bundle).toBe(4_900);
+  });
+
+  test("leaves a dollar order exactly as it is", () => {
+    const orders = prepareOrders([raw({ at: "2026-12-05T10:00:00Z", bundleCents: 2_500, orderCents: 10_000, feeCents: 25, byOffer: '{"a":2500}' })]);
+    expect(inStoreCurrency(orders)).toEqual(orders);
+  });
+
+  test("feeds the same totals and chart as dollars would, in the store's currency", () => {
+    const range = resolveRange("30d", NOW);
+    const totals = addUp(inStoreCurrency(dollars), null);
+    expect(totals.bundleSales).toBe(453_704);
+    expect(totals.orderValue).toBe(1_000_000);
+    expect(metricValue("aov", totals)).toBe(1_000_000);
+    expect(series(inStoreCurrency(dollars), range, "bundleSales", null).reduce((sum, value) => sum + value, 0)).toBe(453_704);
+  });
+});
+
+describe("singleCurrency", () => {
+  const order = (currency: string) => prepareOrders([raw({ at: "2026-12-05T10:00:00Z", currency, rateToUsd: currency === "USD" ? 1 : 0.0108 })])[0]!;
+
+  test("is the store's own currency when there are no orders yet", () => {
+    expect(singleCurrency([], "INR")).toBe("INR");
+  });
+
+  test("is the one currency every order shares", () => {
+    expect(singleCurrency([order("INR"), order("INR")], "INR")).toBe("INR");
+    expect(singleCurrency([order("USD")], "INR")).toBe("USD");
+  });
+
+  test("is null when orders were placed in more than one currency, so nothing is added up across them", () => {
+    expect(singleCurrency([order("INR"), order("USD")], "INR")).toBeNull();
+    expect(singleCurrency([order("INR"), order("EUR")], "INR")).toBeNull();
+  });
+});
+
 describe("change", () => {
   test("is the fraction the number moved", () => {
     expect(change(150, 100)).toBeCloseTo(0.5);
@@ -228,6 +310,15 @@ describe("analyticsCsv", () => {
     );
     expect(lines[7]).toBe("2026-12-09,25.00,0,0,0.0,0.0,0.00,1,1,100.00,100.0,25.0,0.25");
     expect(lines[1]).toBe("2026-12-03,0.00,0,0,0.0,0.0,0.00,0,0,0.00,0.0,0.0,0.00");
+  });
+
+  test("names the currency in the money columns and writes the amounts in it", () => {
+    const orders = inStoreCurrency(prepareOrders([raw({ at: "2026-12-09T09:00:00Z", currency: "INR", rateToUsd: 0.0108, bundleCents: 4_900, orderCents: 10_800, feeCents: 49 })]));
+    const lines = analyticsCsv(orders, resolveRange("today", NOW), null, [], "INR").trim().split("\n");
+    expect(lines[0]).toBe(
+      "Date (UTC),Bundle sales (INR),Offer views,Added to cart,Add-to-cart rate (%),Conversion (%),Sales per view (INR),Orders,Bundle orders,AOV (INR),Orders with bundles (%),Share of revenue (%),Fees (INR)",
+    );
+    expect(lines[1]).toBe("2026-12-09,4537.04,0,0,0.0,0.0,0.00,1,1,10000.00,100.0,45.4,45.37");
   });
 
   test("carries the storefront counters, and exports a single day by day, not by hour", () => {
