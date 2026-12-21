@@ -37,11 +37,18 @@ async function render(data: typeof base) {
 }
 
 describe("the Analytics page for a store selling in rupees", () => {
-  test("shows the sales in rupees, as the store sold them, and says so", async () => {
+  test("shows the sales in rupees, as the store sold them, with no line about it on the page", async () => {
     const page = await render(base);
     expect(page).toContain("₹4,537.04");
     expect(page).not.toContain("$49.00");
-    expect(page).toContain("Amounts are in INR, as your store sold them");
+    expect(page).not.toContain("Amounts are in INR");
+  });
+
+  test("explains the fees in the Fees card's hint, where someone who wonders will look", async () => {
+    const page = await render(base);
+    expect(page).toContain(
+      'title="What BundleBee charged for these orders, after refund credits. Fees are charged in US dollars, so they are shown here converted to INR at the rate of each order."',
+    );
   });
 
   test("offers a switch for the amounts, set to the store's currency to begin with", async () => {
@@ -79,12 +86,14 @@ describe("switching the amounts", () => {
     fireEvent.click(screen.getByRole("option", { name: "US dollars (USD)" }));
     expect(screen.queryAllByText("₹4,537.04")).toHaveLength(0);
     expect(screen.getAllByText("$49.00").length).toBeGreaterThan(0);
-    expect(screen.queryByText(/Amounts are in INR/)).toBeNull();
+    // Fees are in dollars already, so there is nothing to explain.
+    expect(screen.queryByTitle(/Fees are charged in US dollars/)).toBeNull();
 
     open();
     fireEvent.click(screen.getByRole("option", { name: "Store currency (INR)" }));
     expect(screen.getAllByText("₹4,537.04").length).toBeGreaterThan(0);
     expect(screen.queryAllByText("$49.00")).toHaveLength(0);
+    expect(screen.getByTitle(/Fees are charged in US dollars/)).toBeTruthy();
   });
 });
 
@@ -94,6 +103,7 @@ describe("the Analytics page for a store selling in dollars", () => {
     expect(page).toContain("$49.00");
     expect(page).not.toContain("Show amounts in");
     expect(page).not.toContain("Amounts are in");
+    expect(page).not.toContain("Fees are charged in US dollars");
   });
 });
 
