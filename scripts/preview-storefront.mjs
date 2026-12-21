@@ -53,7 +53,7 @@ const ctx = {
   products,
 };
 const liquid = new Liquid({ root: [resolve(ext, "snippets")], extname: ".liquid", jsTruthy: false, globals: { all_products: ctx.all_products, shop: ctx.shop } });
-liquid.registerFilter("t", (key) => ({ "bundlebee.cart_group": "Bundle" })[key] ?? key.split(".").pop().replace(/_/g, " "));
+liquid.registerFilter("t", (key) => key.split(".").pop().replace(/_/g, " "));
 liquid.registerFilter("money", (cents) => `$${(cents / 100).toFixed(2)}`);
 liquid.registerFilter("image_url", (image) => String(image));
 const html = [];
@@ -62,7 +62,6 @@ for (const [index, offer] of offers.entries()) {
 }
 
 const js = (file) => readFileSync(resolve(ext, "assets", file), "utf8");
-const cartCss = new Function(`${/var CSS =[\s\S]*?;\n/.exec(js("bundlebee-cart.js"))[0]} return CSS;`)();
 const css = readFileSync(resolve(ext, "assets/bundle-picker.css"), "utf8");
 mkdirSync(resolve(root, ".preview"), { recursive: true });
 writeFileSync(
@@ -78,14 +77,14 @@ h1{font-weight:400;margin:0 0 8px}
 .drawer{margin-top:40px;border:1px solid #ddd;max-width:420px;background:#faf8f3}
 .drawer table{width:100%;border-collapse:collapse}.drawer td{padding:16px;border-bottom:1px solid #e5e0d4;vertical-align:top}
 @media(max-width:800px){.page{grid-template-columns:1fr}}
-</style><style>${css}</style><style>${cartCss}</style></head><body>
+</style><style>${css}</style></head><body>
 <div class="page"><div class="shot"></div><div>
 <h1>${names[0]}</h1><p>$309.00</p>
 <div class="bundlebee-slot">${html.join("\n")}</div>
 <form action="/cart/add" method="post"><input type="hidden" name="id" value="10"><button class="button" type="submit" name="add">Add to cart</button></form>
 <div class="drawer"><table>
-<tr class="cart-item bb-g" id="CartDrawer-Item-1"><td><span class="bb-g-tag">Bundle · 2</span><a href="/products/p1">Gold Solitaire Ring</a><br>$278.10</td></tr>
-<tr class="cart-item bb-g" id="CartDrawer-Item-2"><td><a href="/products/p2">Gold Coin Pendant</a><br>$110.70</td></tr>
+<tr class="cart-item" id="CartDrawer-Item-1"><td><a href="/products/p1">Gold Solitaire Ring</a><br>$278.10</td></tr>
+<tr class="cart-item" id="CartDrawer-Item-2"><td><a href="/products/p2">Gold Coin Pendant</a><br>$110.70</td></tr>
 <tr class="cart-item" id="CartDrawer-Item-3"><td><a href="/products/p4">Gold Stud Earrings</a><br>$99.00</td></tr>
 </table></div>
 </div></div><script>${js("bundlebee-core.js")}</script><script>${js("bundlebee-fbt.js")}</script><script>${js("bundlebee-mix.js")}</script><script>${js("bundlebee-dropdown.js")}</script></body></html>`,

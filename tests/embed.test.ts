@@ -80,12 +80,24 @@ describe("the BundleBee app embed", () => {
     expect(html).toContain("data-bundlebee-fbt");
   });
 
-  test("loads no offer UI on a page with no offer and no gift, only the cart script that groups lines", async () => {
+  test("loads no offer UI on a page with no offer and no gift", async () => {
     expect((await embed([], {})).trim()).toBe("");
     for (const html of [await embed([quantity], { productId: 5 }), await embed([quantity], { page: "index" })]) {
       expect(html).not.toContain("bundlebee-core.js");
       expect(html).not.toContain("bundle-picker.css");
-      expect(html).toContain("bundlebee-cart.js");
+    }
+  });
+
+  test("never loads a script that restyles, groups or edits the theme's own cart: the theme's cart and drawer are left alone", async () => {
+    for (const html of [
+      await embed([quantity], { productId: 5 }),
+      await embed([quantity, fbt()]),
+      await embed([quantity], { page: "index" }),
+      await embed([quantity], { page: "cart" }),
+      await embed([gift], { page: "index" }),
+    ]) {
+      expect(html).not.toContain("bundlebee-cart.js");
+      expect(html).not.toContain("data-bundlebee-cart");
     }
   });
 
