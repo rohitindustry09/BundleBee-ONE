@@ -11,6 +11,8 @@ import type { OfferType } from "../../lib/offers";
 /** Merges values into one nested part of the offer, such as its reward or its schedule. */
 const nested = (api: FormApi, key: string, patch: Record<string, unknown>) => api.set({ [key]: { ...asRecord(api.input[key]), ...patch } });
 
+/** What a badge pill looks like with no colour chosen: the dark default of the storefront. */
+const BADGE_DEFAULT_COLOUR = "#111827";
 const SET_KINDS = ["percent", "amount", "fixed_price", "none"];
 const REWARD_KINDS = ["free", "percent", "amount", "fixed_price"];
 
@@ -115,7 +117,17 @@ function quantitySteps(api: FormApi): WizardStep[] {
                   <s-number-field label="Buy at least" min={2} step={1} value={asText(tier.quantity)} onInput={(event) => setTier(index, { quantity: event.currentTarget.value })} />
                   <s-text-field label="Row label (optional)" details="For example: Duo" value={asText(tier.label)} maxLength={LIMITS.label} onInput={(event) => setTier(index, { label: event.currentTarget.value })} />
                 </s-grid>
-                <s-text-field label="Badge on this pack (optional)" details="For example: Best value. Shown on this pack only, next to the main badge." value={asText(tier.badge)} maxLength={LIMITS.badge} onInput={(event) => setTier(index, { badge: event.currentTarget.value })} />
+                <s-grid gridTemplateColumns="2fr 1fr" gap="base">
+                  <s-text-field label="Badge on this pack (optional)" details="For example: Best value. Shown on this pack only, next to the main badge." value={asText(tier.badge)} maxLength={LIMITS.badge} onInput={(event) => setTier(index, { badge: event.currentTarget.value })} />
+                  <s-color-field label="Badge colour" value={asText(tier.badgeColor) || BADGE_DEFAULT_COLOUR} onChange={(event) => setTier(index, { badgeColor: event.currentTarget.value })} />
+                </s-grid>
+                {asText(tier.badgeColor) !== "" && (
+                  <s-stack direction="inline">
+                    <s-button variant="tertiary" onClick={() => setTier(index, { badgeColor: "" })}>
+                      Use the default badge colour
+                    </s-button>
+                  </s-stack>
+                )}
                 <DiscountFields kind={asText(tier.kind)} value={tier.value} kinds={SET_KINDS} unit="group of this size" onKind={(kind) => setTier(index, { kind, value: kind === "none" ? 0 : tier.value })} onValue={(value) => setTier(index, { value })} />
                 <s-stack direction="inline">
                   <s-button variant="tertiary" tone="critical" disabled={tiers.length <= 1} onClick={() => api.set({ tiers: tiers.filter((_, at) => at !== index) })}>
@@ -126,7 +138,7 @@ function quantitySteps(api: FormApi): WizardStep[] {
             </s-box>
           ))}
           <s-stack direction="inline" gap="base" alignItems="center">
-            <s-button disabled={tiers.length >= LIMITS.tiers} onClick={() => api.set({ tiers: [...tiers, { quantity: 2 + tiers.length * 2, kind: "percent", value: 10, label: "", badge: "" }] })}>
+            <s-button disabled={tiers.length >= LIMITS.tiers} onClick={() => api.set({ tiers: [...tiers, { quantity: 2 + tiers.length * 2, kind: "percent", value: 10, label: "", badge: "", badgeColor: "" }] })}>
               Add a tier
             </s-button>
             {tiers.length >= LIMITS.tiers && <s-text color="subdued">The most is {LIMITS.tiers} tiers.</s-text>}
@@ -145,6 +157,15 @@ function quantitySteps(api: FormApi): WizardStep[] {
           </s-stack>
           <s-text-field label="Badge text" details="For example: Most popular. Leave empty for none. Each pack can also have its own badge under Discount." value={asText(api.input.badge)} maxLength={LIMITS.badge} onInput={(event) => api.set({ badge: event.currentTarget.value })} />
           {asText(api.input.badge) !== "" && (
+            <>
+              <s-color-field label="Badge colour" value={asText(api.input.badgeColor) || BADGE_DEFAULT_COLOUR} onChange={(event) => api.set({ badgeColor: event.currentTarget.value })} />
+              {asText(api.input.badgeColor) !== "" && (
+                <s-stack direction="inline">
+                  <s-button variant="tertiary" onClick={() => api.set({ badgeColor: "" })}>
+                    Use the default badge colour
+                  </s-button>
+                </s-stack>
+              )}
             <SSelect
               block
               title="Pack with the badge"
@@ -160,6 +181,7 @@ function quantitySteps(api: FormApi): WizardStep[] {
                 })),
               ]}
             />
+            </>
           )}
           <s-stack gap="small-200">
             <SCheckbox checked={api.input.hideThemePickers === true} onChange={(next) => api.set({ hideThemePickers: next })}>

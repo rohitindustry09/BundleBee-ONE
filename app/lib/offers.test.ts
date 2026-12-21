@@ -52,14 +52,14 @@ describe("cleanTiers", () => {
       "nope",
     ]);
     expect(tiers).toEqual([
-      { quantity: 2, kind: "percent", value: 8, label: "", badge: "" },
-      { quantity: 5, kind: "percent", value: 20, label: "", badge: "" },
+      { quantity: 2, kind: "percent", value: 8, label: "", badge: "", badgeColor: "" },
+      { quantity: 5, kind: "percent", value: 20, label: "", badge: "", badgeColor: "" },
     ]);
   });
 
   test("an amount keeps its cents, and a number typed as text still counts", () => {
     expect(cleanTiers([{ quantity: "3", kind: "amount", value: "2.499" }])).toEqual([
-      { quantity: 3, kind: "amount", value: 2.5, label: "", badge: "" },
+      { quantity: 3, kind: "amount", value: 2.5, label: "", badge: "", badgeColor: "" },
     ]);
   });
 
@@ -71,6 +71,17 @@ describe("cleanTiers", () => {
       { quantity: 5, kind: "percent", value: 25 },
     ]);
     expect(tiers.map((tier) => tier.badge)).toEqual(["Most popular", "x".repeat(LIMITS.badge), "", ""]);
+  });
+
+  test("a pack keeps its badge colour only when it is #rrggbb, in lower case; anything else means the default", () => {
+    const tiers = cleanTiers([
+      { quantity: 2, kind: "percent", value: 10, badgeColor: " #F5B83D " },
+      { quantity: 3, kind: "percent", value: 15, badgeColor: "red" },
+      { quantity: 4, kind: "percent", value: 20, badgeColor: "#fff" },
+      { quantity: 5, kind: "percent", value: 25, badgeColor: 7 },
+      { quantity: 6, kind: "percent", value: 30 },
+    ]);
+    expect(tiers.map((tier) => tier.badgeColor)).toEqual(["#f5b83d", "", "", "", ""]);
   });
 
   test("never more than the top number of tiers", () => {
@@ -131,6 +142,11 @@ describe("the pack that carries the badge", () => {
 
   test("a number typed as text still counts", () => {
     expect(cleanOffer(quantity({ tiers, badgeQuantity: "2" }))).toMatchObject({ badgeQuantity: 2 });
+  });
+
+  test("the main badge keeps its colour when it is #rrggbb, and has none (the default) otherwise", () => {
+    expect(cleanOffer(quantity({ tiers, badgeColor: "#2563EB" }))).toMatchObject({ badgeColor: "#2563eb" });
+    for (const bad of ["blue", "#fff", "", 5, undefined]) expect(cleanOffer(quantity({ tiers, badgeColor: bad })), String(bad)).toMatchObject({ badgeColor: "" });
   });
 
   test("badgedTier finds the pack, and falls back to the last one for an older offer or a pack that was removed", () => {
@@ -227,8 +243,8 @@ describe("bestTier", () => {
 
 describe("tierLabel and productNumber", () => {
   test("words for a tier", () => {
-    expect(tierLabel({ quantity: 3, kind: "percent", value: 15, label: "", badge: "" })).toBe("Buy 3, save 15%");
-    expect(tierLabel({ quantity: 2, kind: "amount", value: 5, label: "", badge: "" }, (n) => `$${n.toFixed(2)}`)).toBe(
+    expect(tierLabel({ quantity: 3, kind: "percent", value: 15, label: "", badge: "", badgeColor: "" })).toBe("Buy 3, save 15%");
+    expect(tierLabel({ quantity: 2, kind: "amount", value: 5, label: "", badge: "", badgeColor: "" }, (n) => `$${n.toFixed(2)}`)).toBe(
       "Buy 2, save $5.00 each",
     );
   });

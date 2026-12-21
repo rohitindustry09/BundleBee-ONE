@@ -83,8 +83,24 @@
             assign badged = true
           endif
           assign pack_badge = tier.badge
+          assign pack_badge_color = tier.badgeColor
           if pack_badge == blank and badged
             assign pack_badge = offer.badge
+            assign pack_badge_color = offer.badgeColor
+          endif
+          comment
+            The pill's own colour, #RRGGBB (checked when the offer is saved and again here), with white or dark text, whichever is readable.
+          endcomment
+          assign pill_style = ''
+          assign pill_first = pack_badge_color | slice: 0, 1
+          if pack_badge_color.size == 7 and pill_first == '#'
+            assign pill_on = '#ffffff'
+            assign pill_contrast = pack_badge_color | color_contrast: '#ffffff'
+            if pill_contrast < 3
+              assign pill_on = '#161616'
+            endif
+            assign pill_safe = pack_badge_color | escape
+            assign pill_style = 'style="background: ' | append: pill_safe | append: '; color: ' | append: pill_on | append: '"'
           endif
           assign gross_cents = unit_cents | times: tier.quantity
           assign off_cents = 0
@@ -135,7 +151,7 @@
             {%- endif -%}
           </span>
           {%- if pack_badge != blank -%}
-            <span class="bundlebee-offer__badge-line"><span class="bundlebee-offer__ribbon">{{ pack_badge | escape }}</span></span>
+            <span class="bundlebee-offer__badge-line"><span class="bundlebee-offer__ribbon"{% if pill_style != blank %} {{ pill_style }}{% endif %}>{{ pack_badge | escape }}</span></span>
           {%- endif -%}
         </label>
       {%- endfor -%}
