@@ -13,6 +13,8 @@ export const RATE_LOW_BP = 100; // basis points: 100 = 1%
 export const RATE_HIGH_BP = 50; // 50 = 0.5%
 export const ORDER_CAP_CENTS = 500;
 export const PERIOD_CAP_CENTS = 4_900;
+/** The Unlimited plan: a flat monthly charge. Must match the plan's price in the Partner Dashboard. */
+export const UNLIMITED_PRICE_CENTS = 4_900;
 
 /** Where a billing period stands before an order is added. */
 export interface PeriodState {

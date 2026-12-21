@@ -71,7 +71,7 @@ describe(".env.example", () => {
 
   it("names the settings read through the legal-page and billing helpers", () => {
     const listed = listedNames(example);
-    for (const name of ["LEGAL_COMPANY", "LEGAL_LAW", "BILLING_TEST", "SUPPORT_EMAIL", "SHOP_CUSTOM_DOMAIN", "DATABASE_URL"]) {
+    for (const name of ["LEGAL_COMPANY", "LEGAL_LAW", "SUPPORT_EMAIL", "SHOP_CUSTOM_DOMAIN", "DATABASE_URL", "SHOPIFY_PARTNER_ORG_ID", "SHOPIFY_PARTNER_API_ACCESS_TOKEN", "SHOPIFY_APP_GID"]) {
       expect(listed, `${name} should be listed`).toContain(name);
     }
   });
@@ -79,6 +79,7 @@ describe(".env.example", () => {
   it("does not list settings the code no longer reads", () => {
     const listed = listedNames(example);
     expect(listed).not.toContain("SHOPIFY_APP_HANDLE");
+    expect(listed).not.toContain("BILLING_TEST");
     expect(listed).not.toContain("APP_STORE_REVIEW_URL");
   });
 });

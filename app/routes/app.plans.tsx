@@ -2,19 +2,19 @@ import { useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Link, useLoaderData, useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
-import { CancelPlan } from "../components/CancelPlan";
 import { FreePlanMeter, useApprovePlan } from "../components/FreePlanBanner";
 import { Icon, IconTile } from "../components/ui/icons";
 import { Badge, Button, Card, Notice, Page } from "../components/ui/ui";
 import db from "../db.server";
-import { estimateMonth, formatUsd, FREE_ORDERS, ORDER_CAP_CENTS, PERIOD_CAP_CENTS, RATE_HIGH_BP, RATE_LOW_BP, SLAB_CENTS } from "../lib/billing-fee";
+import { estimateMonth, formatUsd, FREE_ORDERS, ORDER_CAP_CENTS, PERIOD_CAP_CENTS, RATE_HIGH_BP, RATE_LOW_BP, SLAB_CENTS, UNLIMITED_PRICE_CENTS } from "../lib/billing-fee";
 import { offerSales, periodSummary } from "../lib/billing-report";
 import { freePlan } from "../lib/free-plan";
 import { periodKeyFor } from "../lib/billing-period";
 import { ESTIMATE_MAX, stepEstimate } from "../lib/estimate-step";
-import { approvalReturnUrl } from "../lib/billing-return";
-import { cancelSubscription, createSubscription, getActiveSubscription } from "../services/billing-shopify.server";
-import { DEV_STORES_FREE, isTestBilling, shopCurrency, syncBilling } from "../services/billing-status.server";
+import type { PlanKind } from "../lib/plan-from-subscription";
+import { statusCopy } from "../lib/plan-copy";
+import { planSelectionUrl } from "../lib/plan-url";
+import { DEV_STORES_FREE, shopCurrency, syncBilling } from "../services/billing-status.server";
 import type { BillingStatus } from "../services/billing-status.server";
 import { getOffers } from "../services/offers.server";
 import { logAndUse } from "../lib/fallback";
@@ -25,7 +25,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const shop = session.shop;
   // The currency and the offers do not depend on the plan, so they are asked for while it is synced: one wait, not two.
   const [synced, currency, config] = await Promise.all([
-    syncBilling(admin, shop).catch(logAndUse(`Could not read the plan for ${shop}`, null)),
+    // Coming back from Shopify's plan page (it adds plan_handle) must show the new plan, not the last one read.
+    syncBilling(admin, shop, { fresh: new URL(request.url).searchParams.has("plan_handle") }).catch(logAndUse(`Could not read the plan for ${shop}`, null)),
     shopCurrency(admin),
     getOffers(admin),
   ]);
@@ -41,10 +42,10 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const orders = events.length;
   return {
     status,
+    plan: (status === "active" ? (billing?.plan ?? "free") : "free") as PlanKind,
     // BundleBee measures bundle sales in US dollars only, so a store that sells in another currency is told so.
     devStoresFree: DEV_STORES_FREE,
     otherCurrency: currency && currency.toUpperCase() !== "USD" ? currency.toUpperCase() : null,
-    test: isTestBilling(),
     period: periodSummary(usage),
     free: status === "pending" || status === "inactive" ? freePlan(usage?.orders ?? 0) : null,
     ordersThisPeriod: orders,
@@ -53,45 +54,16 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   };
 };
 
+/**
+ * Picking, changing or cancelling a plan happens on Shopify's own plan page, so this only says where that page is.
+ * The merchant is sent there in the top window, since it lives outside the app's frame.
+ */
 export const action = async ({ request }: ActionFunctionArgs) => {
-  const { admin, session } = await authenticate.admin(request);
+  const { session } = await authenticate.admin(request);
   const intent = (await request.formData()).get("intent");
-  if (intent === "cancel") return cancelPlan(admin, session.shop);
   if (intent !== "subscribe") return { url: null, error: "" };
-  try {
-    // eslint-disable-next-line no-undef
-    const { SHOPIFY_APP_URL: base = "", SHOPIFY_API_KEY: apiKey = "" } = process.env;
-    return { url: await createSubscription(admin, approvalReturnUrl(session.shop, apiKey, base), isTestBilling()), error: "" };
-  } catch (error) {
-    return { url: null, error: error instanceof Error ? error.message : "The plan could not be started." };
-  }
-};
-
-/** Ends the paid plan: the store goes back to the free plan, and the page then reads the new state. */
-async function cancelPlan(admin: Parameters<typeof cancelSubscription>[0], shop: string) {
-  try {
-    const subscription = await getActiveSubscription(admin);
-    if (subscription) await cancelSubscription(admin, subscription.id);
-    await syncBilling(admin, shop);
-    return { url: null, error: "" };
-  } catch (error) {
-    console.error(`Could not cancel the plan for ${shop}`, error);
-    return { url: null, error: error instanceof Error ? error.message : "The plan could not be cancelled." };
-  }
-}
-
-interface StatusCopy {
-  tone: "ok" | "info" | "warn" | "plain";
-  badge: string;
-  title: string;
-  text: string;
-}
-
-const STATUS: Record<BillingStatus, StatusCopy> = {
-  dev_free: { tone: "info", badge: "Free", title: "Development store", text: "Free while this store is in development. When it launches, choose the plan to keep using the app." },
-  pending: { tone: "info", badge: "Free plan", title: "Free plan", text: "Your first 10 bundle orders each month are free. Approve the Performance plan any time so offers never pause: you pay only when bundles sell." },
-  active: { tone: "ok", badge: "Active", title: "Performance plan", text: "You pay only when bundles sell. Fees and credits appear on your Shopify invoice." },
-  inactive: { tone: "plain", badge: "Cancelled", title: "Plan cancelled", text: "Nothing is charged. You're back on the free plan; approve the Performance plan again whenever you like." },
+  const url = planSelectionUrl(session.shop);
+  return url ? { url, error: "" } : { url: null, error: "The plan page could not be opened for this store." };
 };
 
 const EXAMPLES = [500, 1000, 2000, 3000, 5000, 7000, 10000, 30000];
@@ -106,9 +78,9 @@ const RULES: [string, string][] = [
 
 const PROMISES = [
   "Only the bundle items count, not the whole cart",
-  "No monthly fee and no trial",
-  "Refunded or cancelled orders are credited back",
-  "Cancel or uninstall and charges stop at once",
+  `Performance has no monthly fee; Unlimited is a flat ${formatUsd(UNLIMITED_PRICE_CENTS)} a month`,
+  "The fee on a refunded or cancelled order is taken off",
+  "Change or cancel any time on Shopify's plan page; uninstall and the plan ends at once",
   "Reinstall within 48 hours and your count carries on",
 ];
 
@@ -134,7 +106,7 @@ function Tile({ label, value, note, progress }: { label: string; value: string; 
 }
 
 export default function Plans() {
-  const { status, devStoresFree, otherCurrency, test, period, free: freeState, ordersThisPeriod, bundleSalesThisPeriod, offers } = useLoaderData<typeof loader>();
+  const { status, plan, devStoresFree, otherCurrency, period, free: freeState, ordersThisPeriod, bundleSalesThisPeriod, offers } = useLoaderData<typeof loader>();
   const { approve, loading: approving, error: approveError } = useApprovePlan();
   const [dollars, setDollars] = useState("3000");
   const [open, setOpen] = useState(true);
@@ -142,8 +114,9 @@ export default function Plans() {
   const estimate = estimateMonth(Math.round(entered * 100));
   const highlighted = highlightedExample(entered);
 
-  const copy = STATUS[status];
+  const copy = statusCopy(status, plan);
   const free = status === "dev_free";
+  const flat = status === "active" && plan === "unlimited";
 
   return (
     <Page title="Plan & results" subtitle="What BundleBee costs, and what your bundles sold this billing period.">
@@ -153,7 +126,7 @@ export default function Plans() {
         </Notice>
       )}
       {approveError && (
-        <Notice tone="bad" title="The plan could not be started">
+        <Notice tone="bad" title="The plan page could not be opened">
           {approveError}
         </Notice>
       )}
@@ -173,10 +146,14 @@ export default function Plans() {
           </div>
           {status === "pending" || status === "inactive" ? (
             <Button variant="primary" loading={approving} onClick={approve}>
-              Approve the Performance plan
+              Choose a plan
             </Button>
           ) : null}
-          {status === "active" ? <CancelPlan /> : null}
+          {status === "active" ? (
+            <Button variant="secondary" loading={approving} onClick={approve}>
+              Change or cancel plan
+            </Button>
+          ) : null}
         </div>
         {freeState && <FreePlanMeter plan={freeState} />}
 
@@ -192,7 +169,7 @@ export default function Plans() {
             <table className="bx-pl-table">
               <thead>
                 <tr>
-                  <th>How you are charged</th>
+                  <th>How the Performance plan charges</th>
                   <th className="is-num">Amount</th>
                 </tr>
               </thead>
@@ -221,7 +198,6 @@ export default function Plans() {
         </div>
 
         {free && <p className="bx-pl-foot bx-pl-foot--center">Test charge - you won&apos;t be billed while this store is in development.</p>}
-        {!free && test && <p className="bx-pl-foot bx-pl-foot--center">Test charges are on - nothing here is billed.</p>}
       </Card>
 
       <Card index={1}>
@@ -231,8 +207,9 @@ export default function Plans() {
         </div>
         <div className="bx-pl-tiles">
           <Tile label="Bundle sales" value={formatUsd(bundleSalesThisPeriod)} note={`${ordersThisPeriod} order${ordersThisPeriod === 1 ? "" : "s"} in total`} />
-          {!free && <Tile label="Fees so far" value={formatUsd(period.feeCents)} progress={period.feeCents / PERIOD_CAP_CENTS} note={period.capHit ? "Limit reached: no more fees this period" : `${formatUsd(period.capLeftCents)} left before the ${formatUsd(PERIOD_CAP_CENTS)} limit`} />}
-          {!free && <Tile label="Free orders left" value={`${period.freeLeft} of ${FREE_ORDERS}`} progress={(FREE_ORDERS - period.freeLeft) / FREE_ORDERS} note="Resets each billing period" />}
+          {flat && <Tile label="Plan charge" value={formatUsd(UNLIMITED_PRICE_CENTS)} note="A month, flat. No fee per order." />}
+          {!free && !flat && <Tile label="Fees so far" value={formatUsd(period.feeCents)} progress={period.feeCents / PERIOD_CAP_CENTS} note={period.capHit ? "Limit reached: no more fees this period" : `${formatUsd(period.capLeftCents)} left before the ${formatUsd(PERIOD_CAP_CENTS)} limit`} />}
+          {!free && !flat && <Tile label="Free orders left" value={`${period.freeLeft} of ${FREE_ORDERS}`} progress={(FREE_ORDERS - period.freeLeft) / FREE_ORDERS} note="Resets each billing period" />}
         </div>
       </Card>
 
@@ -306,7 +283,7 @@ export default function Plans() {
             ))}
           </tbody>
         </table>
-        <p className="bx-muted bx-pl-note">The free orders and the per-order limit depend on order counts and can lower the bill. Charges are billed by Shopify in US dollars. BundleBee reads each order&apos;s bundle items and totals to work out the fee, and never reads customer details.</p>
+        <p className="bx-muted bx-pl-note">The free orders and the per-order limit depend on order counts and can lower the bill. Unlimited is a flat {formatUsd(UNLIMITED_PRICE_CENTS)} a month, so it never costs less than Performance: choose it if you prefer one fixed bill. Charges are billed by Shopify in US dollars. BundleBee reads each order&apos;s bundle items and totals to work out the fee, and never reads customer details.</p>
       </Card>
     </Page>
   );

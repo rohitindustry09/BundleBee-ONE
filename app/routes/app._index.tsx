@@ -48,7 +48,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   // the discount calls, so they run alongside them. Reading the plan from Shopify first means an approval, or a new
   // month, brings paused offers back as soon as the app opens.
   const themesRead = listThemes(admin);
-  const planSynced = syncBilling(admin, session.shop).catch(logAndUse(`Could not read the plan for ${session.shop}`, null));
+  const planSynced = syncBilling(admin, session.shop, { fresh: new URL(request.url).searchParams.has("plan_handle") }).catch(logAndUse(`Could not read the plan for ${session.shop}`, null));
   const { config, discountIds } = await getOffersAndDiscountIds(admin);
   const enabled = config.offers.filter((offer) => offer.enabled);
   // These four need the discount ids and the enabled offers, and nothing from each other.

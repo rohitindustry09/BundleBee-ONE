@@ -4,7 +4,7 @@ interface Event { id: number; shop: string; orderId: string; feeCents: number; b
 interface Usage { shop: string; periodKey: string; salesCents: number; feeCents: number; orders: number; freeOrdersUsed: number; capHit: boolean }
 
 const store = vi.hoisted(() => ({
-  shopRow: null as null | { status: string; subscriptionLineItemId: string | null; periodStart: Date | null },
+  shopRow: null as null | { status: string; plan: string; periodStart: Date | null },
   events: [] as Event[],
   usage: [] as Usage[],
 }));
@@ -45,6 +45,7 @@ vi.mock("../db.server", () => {
 });
 
 import { retentionCutoff, RETENTION_MONTHS, recordOrder, recordRefund } from "./billing-ledger.server";
+import type { ChargeFn, CreditFn } from "./billing-ledger.server";
 
 const SHOP = "demo.myshopify.com";
 const NOW = new Date("2026-12-09T10:00:00Z");
@@ -54,8 +55,8 @@ const order = (id: number, price: string, quantity = 1) => ({
   discount_applications: [{ title: "BundleBee offers" }],
   line_items: [{ id: id * 10, price, quantity, discount_allocations: [{ amount: "0.00", discount_application_index: 0 }] }],
 });
-const charge = vi.fn(async () => "gid://shopify/AppUsageRecord/1");
-const active = { status: "active", subscriptionLineItemId: "gid://li/1", periodStart: new Date("2026-12-01T00:00:00Z") };
+const charge = vi.fn<ChargeFn>(async () => "fee_key_1");
+const active = { status: "active", plan: "performance", periodStart: new Date("2026-12-01T00:00:00Z") };
 
 beforeEach(() => {
   store.shopRow = active;
@@ -74,12 +75,12 @@ describe("recordOrder", () => {
     expect(store.usage[0]).toMatchObject({ orders: 10, freeOrdersUsed: 10, salesCents: 100_000 });
   });
 
-  test("the eleventh order is charged 1%, under a key made from the order", async () => {
+  test("the eleventh order is charged 1%, for the order it came from", async () => {
     for (let i = 1; i <= 10; i += 1) await recordOrder(SHOP, order(i, "100.00"), charge, NOW);
     const result = await recordOrder(SHOP, order(11, "200.00"), charge, NOW);
     expect(result).toMatchObject({ kind: "recorded", feeCents: 200, free: false });
-    expect(charge).toHaveBeenCalledWith(SHOP, "gid://li/1", 200, expect.any(String), `${SHOP}:gid://shopify/Order/11`);
-    expect(store.events.at(-1)?.usageRecordId).toBe("gid://shopify/AppUsageRecord/1");
+    expect(charge).toHaveBeenCalledWith(SHOP, "gid://shopify/Order/11", 200);
+    expect(store.events.at(-1)?.usageRecordId).toBe("fee_key_1");
   });
 
   test("the same order twice is counted and charged once", async () => {
@@ -91,14 +92,14 @@ describe("recordOrder", () => {
   });
 
   test("a development store is never charged and its orders do not use up free ones", async () => {
-    store.shopRow = { status: "dev_free", subscriptionLineItemId: null, periodStart: null };
+    store.shopRow = { status: "dev_free", plan: "free", periodStart: null };
     for (let i = 1; i <= 15; i += 1) await recordOrder(SHOP, order(i, "100.00"), charge, NOW);
     expect(charge).not.toHaveBeenCalled();
     expect(store.usage[0]).toMatchObject({ orders: 0, freeOrdersUsed: 0, salesCents: 150_000 });
   });
 
   test("never counts or charges a test order, and keeps no record of it", async () => {
-    store.shopRow = { status: "active", subscriptionLineItemId: "gid://shopify/AppSubscriptionLineItem/1", periodStart: null };
+    store.shopRow = { status: "active", plan: "performance", periodStart: null };
     expect(await recordOrder(SHOP, { ...order(1, "100.00"), test: true }, charge, NOW)).toEqual({ kind: "skipped", reason: "test-order" });
     expect(charge).not.toHaveBeenCalled();
     expect(store.events).toHaveLength(0);
@@ -125,7 +126,7 @@ describe("recordOrder", () => {
 });
 
 describe("recordRefund", () => {
-  const credit = vi.fn(async () => "gid://shopify/AppCredit/1");
+  const credit = vi.fn<CreditFn>(async () => "credit_key_1");
 
   beforeEach(() => credit.mockClear());
 
@@ -140,6 +141,21 @@ describe("recordRefund", () => {
     expect(await recordRefund(SHOP, refund, credit)).toBe(100);
     expect(await recordRefund(SHOP, refund, credit)).toBe(0);
     expect(credit).toHaveBeenCalledTimes(1);
+    expect(credit).toHaveBeenCalledWith(SHOP, "gid://shopify/Order/3", 100, 0);
+  });
+
+  test("a second partial refund is told how much was already credited, so it gets its own event", async () => {
+    await chargedOrder();
+    await recordRefund(SHOP, { order_id: 3, refund_line_items: [{ line_item_id: 30, subtotal: "100.00" }] }, credit);
+    await recordRefund(SHOP, { order_id: 3, refund_line_items: [{ line_item_id: 30, subtotal: "200.00" }] }, credit);
+    expect(credit).toHaveBeenLastCalledWith(SHOP, "gid://shopify/Order/3", 100, 100);
+  });
+
+  test("nothing is credited, and nothing recorded as credited, when Shopify refuses the credit", async () => {
+    await chargedOrder();
+    credit.mockRejectedValueOnce(new Error("refused"));
+    await expect(recordRefund(SHOP, { order_id: 3, refund_line_items: [{ line_item_id: 30, subtotal: "100.00" }] }, credit)).rejects.toThrow("refused");
+    expect(store.events[0]?.creditedCents).toBe(0);
   });
 
   test("a cancelled order is credited in full", async () => {
@@ -150,6 +166,28 @@ describe("recordRefund", () => {
   test("a refund of an order with no fee, or an unknown order, credits nothing", async () => {
     expect(await recordRefund(SHOP, { order_id: 99 }, credit)).toBe(0);
     expect(credit).not.toHaveBeenCalled();
+  });
+});
+
+describe("recordOrder on the unlimited plan (a flat monthly charge)", () => {
+  beforeEach(() => {
+    store.shopRow = { status: "active", plan: "unlimited", periodStart: new Date("2026-12-01T00:00:00Z") };
+  });
+
+  test("counts every bundle order and never charges a fee, however many there are", async () => {
+    for (let i = 1; i <= 15; i += 1) {
+      expect(await recordOrder(SHOP, order(i, "100.00"), charge, NOW)).toMatchObject({ kind: "recorded", feeCents: 0, free: false });
+    }
+    expect(charge).not.toHaveBeenCalled();
+    expect(store.usage[0]).toMatchObject({ periodKey: "2026-12-01+0", orders: 15, feeCents: 0, salesCents: 150_000, freeOrdersUsed: 0 });
+  });
+});
+
+describe("recordOrder when the plan row says active but the plan is not a paid one", () => {
+  test("is never charged: only the performance plan is billed per order", async () => {
+    store.shopRow = { status: "active", plan: "free", periodStart: null };
+    for (let i = 1; i <= 12; i += 1) await recordOrder(SHOP, order(i, "100.00"), charge, NOW);
+    expect(charge).not.toHaveBeenCalled();
   });
 });
 
@@ -184,7 +222,7 @@ describe("recordOrder with the offer's own discount text", () => {
 
 describe("recordOrder on the free plan (no approved subscription)", () => {
   beforeEach(() => {
-    store.shopRow = { status: "pending", subscriptionLineItemId: null, periodStart: null };
+    store.shopRow = { status: "pending", plan: "free", periodStart: null };
   });
 
   test("uses up the 10 free orders of the calendar month and never charges", async () => {

@@ -1,16 +1,17 @@
 import db from "../db.server";
+import { stableAnchor } from "../lib/billing-period";
+import { planFromSubscription } from "../lib/plan-from-subscription";
+import type { PlanState } from "../lib/plan-from-subscription";
 import { gql } from "./admin.server";
 import type { AdminGraphql } from "./admin.server";
-import { getActiveSubscription } from "./billing-shopify.server";
 import { reconcilePause } from "./offers-pause.server";
-
-/** Whether charges are test charges (anything but production, or when asked): they cost nothing. */
-export const isTestBilling = () => process.env.NODE_ENV !== "production" || process.env.BILLING_TEST === "true";
+import { fetchActiveSubscription, forgetSubscription, partnerConfigured } from "./partner-api.server";
+import { shopGid } from "./shop-id.server";
 
 /**
- * Whether development (partner test) stores are always free. TEMPORARILY OFF so the plan, usage charges and the
- * billing log can be tried end to end on a development store (they stay test charges, so nothing is billed).
- * To bring the free development stores back ("revert the development store free"), set this to true.
+ * Whether development (partner test) stores are always free. Off: with Shopify App Pricing a development store in
+ * your own Partner organization picks any plan at no charge, so the plans and billing log can be tried end to end.
+ * To make every development store free ("revert the development store free"), set this to true.
  */
 export const DEV_STORES_FREE = false;
 
@@ -36,20 +37,39 @@ export async function shopCurrency(admin: AdminGraphql): Promise<string | null> 
   }
 }
 
+let warnedUnconfigured = false;
+
+/** The plan Shopify says the store is on. Without the Partner API settings every store is read as free, with one warning. */
+async function readPlan(admin: AdminGraphql, fresh: boolean): Promise<PlanState> {
+  if (!partnerConfigured()) {
+    if (!warnedUnconfigured) {
+      warnedUnconfigured = true;
+      console.warn("The Partner API settings are not set (SHOPIFY_PARTNER_ORG_ID, SHOPIFY_PARTNER_API_ACCESS_TOKEN, SHOPIFY_APP_GID): every store is read as being on the free plan.");
+    }
+    return planFromSubscription(null);
+  }
+  const gid = await shopGid(admin);
+  if (fresh) forgetSubscription(gid);
+  return planFromSubscription(await fetchActiveSubscription(gid));
+}
+
 /**
- * Reads the store's plan and subscription from Shopify and saves where its billing stands. Run
- * when the app opens and whenever Shopify reports a subscription change.
+ * Reads the store's plan from Shopify and saves where its billing stands. Run when the app opens and whenever Shopify
+ * reports a subscription change. If Shopify cannot be asked, this throws and saves nothing, so a store that pays is
+ * never dropped to the free plan by an outage. `fresh` skips the short-lived memory of the last answer, for the moments
+ * a plan has just changed.
  */
-export async function syncBilling(admin: AdminGraphql, shop: string): Promise<BillingStatus> {
-  const [dev, subscription] = await Promise.all([isDevelopmentStore(admin), getActiveSubscription(admin)]);
-  const status: BillingStatus = dev && DEV_STORES_FREE ? "dev_free" : subscription?.lineItemId ? "active" : "pending";
+export async function syncBilling(admin: AdminGraphql, shop: string, options: { fresh?: boolean } = {}): Promise<BillingStatus> {
+  const [dev, plan, saved] = await Promise.all([isDevelopmentStore(admin), readPlan(admin, options.fresh === true), db.billingShop.findUnique({ where: { shop } })]);
+  const status: BillingStatus = dev && DEV_STORES_FREE ? "dev_free" : plan.plan === "free" ? "pending" : "active";
   const data = {
     status,
-    subscriptionLineItemId: subscription?.lineItemId ?? null,
-    periodStart: subscription?.periodStart ? new Date(subscription.periodStart) : null,
+    plan: plan.plan,
+    // The free plan runs on calendar months; a paid plan counts 30-day windows from Shopify's cycle.
+    periodStart: plan.plan === "free" ? null : stableAnchor(saved?.periodStart ?? null, plan.cycleStart),
   };
   await db.billingShop.upsert({ where: { shop }, create: { shop, ...data }, update: data });
-  // Approving the plan (or a new month) brings paused offers back; a failure here is retried the next time the app opens.
+  // Approving a plan (or a new month) brings paused offers back; a failure here is retried the next time the app opens.
   await reconcilePause(admin, shop).catch((error: unknown) => console.error(`Could not update the offers' pause for ${shop}`, error));
   return status;
 }

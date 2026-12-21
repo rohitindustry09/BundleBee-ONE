@@ -5,10 +5,10 @@ import { periodKeyFor, refundCredit } from "../lib/billing-period";
 import { bundleSales, isUsd, orderTotalCents } from "../lib/bundle-sales";
 import type { KnownMessages, OrderPayload } from "../lib/bundle-sales";
 
-/** Makes a Shopify usage charge for a fee; returns the usage record's id. Given the order id as a key so a retry never charges twice. */
-export type ChargeFn = (shop: string, lineItemId: string, cents: number, description: string, key: string) => Promise<string>;
-/** Credits money back to the store for a refund; returns the credit's id. */
-export type CreditFn = (shop: string, cents: number, description: string) => Promise<string>;
+/** Reports an order's fee to Shopify as a billing event; returns the event's key. The key comes from the order, so a retry never charges twice. */
+export type ChargeFn = (shop: string, orderId: string, cents: number) => Promise<string>;
+/** Takes a refunded fee back off the store's meter; returns the event's key. `creditedBefore` is what this order had already been credited. */
+export type CreditFn = (shop: string, orderId: string, cents: number, creditedBefore: number) => Promise<string>;
 
 export type OrderResult =
   | { kind: "recorded"; feeCents: number; bundleCents: number; free: boolean }
@@ -53,23 +53,26 @@ export async function recordOrder(
   }
 
   const billing = await shopRow(shop);
-  const chargeable = billing?.status === "active" && Boolean(billing.subscriptionLineItemId);
+  const paid = billing?.status === "active";
+  // Only the Performance plan is billed per order; the Unlimited plan is a flat monthly charge.
+  const chargeable = paid && billing?.plan === "performance";
+  const unlimited = paid && billing?.plan === "unlimited";
   const periodKey = periodKeyFor(billing?.periodStart ?? null, now);
   const usage = await db.billingUsage.findUnique({ where: { shop_periodKey: { shop, periodKey } } });
   const state = { salesCents: usage?.salesCents ?? 0, feeCents: usage?.feeCents ?? 0, orders: usage?.orders ?? 0 };
 
-  // A store without an approved plan is on the free plan: nothing is charged, but its orders use up the 10 free ones.
-  // Development stores that are free are never counted.
-  const onFreePlan = !chargeable && billing?.status !== "dev_free";
-  const fee: OrderFee = chargeable ? feeForOrder(state, sales.cents) : { feeCents: 0, free: true, capped: false };
+  // A store on the free plan is charged nothing, but its orders use up the 10 free ones. Development stores that are free
+  // are never counted, and an Unlimited store pays its flat charge to Shopify, so none of its orders is "free".
+  const onFreePlan = !paid && billing?.status !== "dev_free";
+  const fee: OrderFee = chargeable ? feeForOrder(state, sales.cents) : { feeCents: 0, free: !unlimited, capped: false };
   let usageRecordId: string | null = null;
-  if (chargeable && fee.feeCents > 0 && billing?.subscriptionLineItemId) {
-    usageRecordId = await charge(shop, billing.subscriptionLineItemId, fee.feeCents, `BundleBee fee for order ${orderId}`, `${shop}:${orderId}`);
+  if (chargeable && fee.feeCents > 0) {
+    usageRecordId = await charge(shop, orderId, fee.feeCents);
   }
 
   const next = chargeable
     ? addOrder(state, sales.cents, fee)
-    : { ...state, salesCents: state.salesCents + sales.cents, orders: state.orders + (onFreePlan ? 1 : 0) };
+    : { ...state, salesCents: state.salesCents + sales.cents, orders: state.orders + (onFreePlan || unlimited ? 1 : 0) };
   const usedFree = (chargeable && fee.free) || onFreePlan ? 1 : 0;
   await db.$transaction([
     db.billingEvent.create({
@@ -141,7 +144,7 @@ export async function recordRefund(shop: string, refund: RefundPayload, credit: 
     refundedBundleCents,
   });
   if (cents <= 0) return 0;
-  await credit(shop, cents, `BundleBee fee credited for refund on order ${orderId}`);
+  await credit(shop, orderId, cents, event.creditedCents);
   await db.billingEvent.update({ where: { id: event.id }, data: { creditedCents: { increment: cents } } });
   return cents;
 }

@@ -7,7 +7,6 @@ import { formatUsd, PERIOD_CAP_CENTS } from "../lib/billing-fee";
 import { billingLogRows, logTotals } from "../lib/billing-log";
 import { periodKeyFor } from "../lib/billing-period";
 import { periodSummary } from "../lib/billing-report";
-import { isTestBilling } from "../services/billing-status.server";
 import { authenticate } from "../shopify.server";
 
 /** The most orders listed at once; a period is far below this. */
@@ -30,7 +29,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const rows = billingLogRows(events);
   return {
     status: billing?.status ?? "pending",
-    test: isTestBilling(),
     period: periodSummary(usage),
     totals: logTotals(rows),
     rows: rows.map((row) => ({ ...row, date: row.date.toISOString() })),
@@ -41,14 +39,14 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
 export default function BillingLog() {
-  const { status, test, period, totals, rows } = useLoaderData<typeof loader>();
+  const { status, period, totals, rows } = useLoaderData<typeof loader>();
   const free = status === "dev_free";
 
   return (
     <Page title="Billing log" back={{ to: "/app/plans", label: "Plan & results" }} subtitle="Every order that was charged this billing period, so you can check each fee against your Shopify invoice.">
-      {(free || test) && (
+      {free && (
         <Notice tone="info" title="Nothing here is billed">
-          {free ? "This store is in development, so it is always free." : "Test charges are on, so these fees are not billed."}
+          This store is in development, so it is always free.
         </Notice>
       )}
       {period.capHit && (

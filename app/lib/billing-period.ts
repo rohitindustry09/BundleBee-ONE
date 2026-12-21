@@ -27,3 +27,17 @@ export function refundCredit(order: {
   const owed = Math.round(order.feeCents * share);
   return Math.max(0, Math.min(owed, order.feeCents) - order.creditedCents);
 }
+
+/**
+ * Which date to count 30-day windows from. Shopify reports the start of the current billing cycle each time it is asked;
+ * when that is a whole number of windows after the saved date (give or take a day), the saved date is kept, so every
+ * order of one cycle gets one period key however often the plan is read. A cycle that no longer lines up
+ * (a plan change) starts a new count.
+ */
+export function stableAnchor(stored: Date | null, fresh: Date | null): Date | null {
+  if (!fresh) return stored;
+  if (!stored) return fresh;
+  const days = (fresh.getTime() - stored.getTime()) / DAY_MS;
+  const windows = Math.round(days / PERIOD_DAYS);
+  return Math.abs(days - windows * PERIOD_DAYS) <= 1 ? stored : fresh;
+}
