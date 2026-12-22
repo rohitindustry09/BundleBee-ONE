@@ -10,8 +10,10 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
   // Webhooks can arrive more than once; deleting nothing the second time is fine.
   await db.session.deleteMany({ where: { shop } });
-  // Shopify ends the plan with the uninstall; the order history stays until the store's erase request.
-  await db.billingShop.updateMany({ where: { shop }, data: { status: "inactive", plan: "free", subscriptionLineItemId: null, periodStart: null } });
+  // Shopify ends the plan with the uninstall; the order history stays until the store's erase request. The plan is kept so
+  // the Plans page can say which one ended (an inactive store is never charged, whatever its plan says), and the row's
+  // updatedAt is the day it ended.
+  await db.billingShop.updateMany({ where: { shop }, data: { status: "inactive", subscriptionLineItemId: null, periodStart: null } });
 
   return new Response();
 };

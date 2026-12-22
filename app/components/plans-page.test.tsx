@@ -16,6 +16,7 @@ const base = {
   status: "active",
   plan: "performance",
   devStoresFree: false,
+  ended: null as { plan: string; at: string } | null,
   currency: "USD",
   rate: 1 as number | null,
   period: { feeCents: 1_200, capLeftCents: 3_700, capHit: false, freeLeft: 0 },
@@ -40,6 +41,25 @@ describe("the Plans page for a store selling in dollars", () => {
     expect(page).not.toContain("ExchangeRate-API");
     expect(page).toContain('value="3000"');
     expect(page).toContain("$12.00");
+  });
+});
+
+describe("the Plans page for a store whose plan has ended", () => {
+  const free = { freeLeft: 10, used: 0, paused: false } as unknown as typeof base.free;
+  const gone = { ...base, status: "inactive", plan: "free", period: { ...base.period, feeCents: 0, capLeftCents: 4_900, freeLeft: 10 }, free, ordersThisPeriod: 0, bundleSalesThisPeriod: 0, offers: [] };
+
+  test("says which plan ended and on which day", async () => {
+    const page = await render({ ...gone, ended: { plan: "performance", at: "2026-12-21T18:40:00.000Z" } });
+    expect(page).toContain("Plan ended");
+    expect(page).toContain("Your Performance plan ended on 21 Dec 2026, when the app was uninstalled.");
+    expect(page).toContain("Choose a plan");
+  });
+
+  test("keeps the plain wording when the day is not known", async () => {
+    const page = await render({ ...gone, ended: null });
+    expect(page).toContain("Plan ended");
+    expect(page).toContain("Nothing is charged. You&#x27;re on the free plan; choose a plan again whenever you like.");
+    expect(page).not.toContain("when the app was uninstalled");
   });
 });
 
