@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { clearSubscriptionCache, fetchActiveSubscription, forgetSubscription, partnerConfigured } from "./partner-api.server";
 
 const env = { SHOPIFY_PARTNER_ORG_ID: "777", SHOPIFY_PARTNER_API_ACCESS_TOKEN: "prtapi_secret_token", SHOPIFY_APP_GID: "gid://shopify/App/42" };
@@ -9,6 +9,7 @@ const answer = (body: unknown, init: { ok?: boolean; status?: number } = {}) =>
   vi.fn(async () => ({ ok: init.ok ?? true, status: init.status ?? 200, json: async () => body }) as Response);
 
 beforeEach(() => clearSubscriptionCache());
+afterEach(() => vi.restoreAllMocks());
 
 describe("partnerConfigured", () => {
   test("is true only when all three settings are there", () => {
@@ -64,6 +65,23 @@ describe("fetchActiveSubscription", () => {
   test("a setting that is only spaces or empty quotes counts as missing", () => {
     expect(partnerConfigured({ ...env, SHOPIFY_APP_GID: "   " })).toBe(false);
     expect(partnerConfigured({ ...env, SHOPIFY_PARTNER_API_ACCESS_TOKEN: '""' })).toBe(false);
+  });
+
+  test("writes one line saying how Shopify's answer was read, only when that answer changes, and never the token", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const tiered = { billingPeriod: "EVERY_30_DAYS", items: [{ handle: "bundle_fee", price: { __typename: "TieredPrice", active: true } }] };
+    await fetchActiveSubscription(shop, { fetchFn: answer({ data: { activeSubscription: tiered } }), env });
+    forgetSubscription(shop);
+    await fetchActiveSubscription(shop, { fetchFn: answer({ data: { activeSubscription: tiered } }), env });
+    expect(warn).toHaveBeenCalledTimes(1);
+    const line = String(warn.mock.calls[0][0]);
+    expect(line).toContain(shop);
+    expect(line).toContain("plan read as performance");
+    expect(line).not.toContain("prtapi_secret_token");
+    forgetSubscription(shop);
+    await fetchActiveSubscription(shop, { fetchFn: answer({ data: { activeSubscription: null } }), env });
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(String(warn.mock.calls[1][0])).toContain("no subscription");
   });
 
   test("a shop with no subscription is null, which is the free plan", async () => {

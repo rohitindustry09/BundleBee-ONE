@@ -1,4 +1,5 @@
 import type { PartnerSubscription } from "../lib/plan-from-subscription";
+import { summariseSubscription } from "../lib/subscription-summary";
 
 const API_VERSION = "2026-07";
 /** How long a confirmed subscription is remembered: Partner API calls are limited to four a second, and a cancellation shows up when this runs out. */
@@ -26,6 +27,15 @@ interface Remembered {
   at: number;
 }
 const remembered = new Map<string, Remembered>();
+/** The last way each shop's answer was written to the log, so a line is written only when the answer changes. */
+const lastLogged = new Map<string, string>();
+
+function noteAnswer(shopGid: string, subscription: PartnerSubscription | null): void {
+  const summary = summariseSubscription(subscription);
+  if (lastLogged.get(shopGid) === summary) return;
+  lastLogged.set(shopGid, summary);
+  console.warn(`Partner API plan answer for ${shopGid}: ${summary}`);
+}
 
 const SETTINGS = ["SHOPIFY_PARTNER_ORG_ID", "SHOPIFY_PARTNER_API_ACCESS_TOKEN", "SHOPIFY_APP_GID"] as const;
 
@@ -57,6 +67,7 @@ export function forgetSubscription(shopGid: string): void {
 /** Forgets every shop (used by the tests). */
 export function clearSubscriptionCache(): void {
   remembered.clear();
+  lastLogged.clear();
 }
 
 /**
@@ -89,6 +100,7 @@ export async function fetchActiveSubscription(shopGid: string, options: PartnerO
   if (body.errors?.length) throw new Error(`Partner API request failed: ${body.errors.map((e) => e.message ?? "error").join("; ")}`);
 
   const subscription = body.data?.activeSubscription ?? null;
+  noteAnswer(shopGid, subscription);
   if (subscription) remembered.set(shopGid, { subscription, at: now() });
   else remembered.delete(shopGid);
   return subscription;
