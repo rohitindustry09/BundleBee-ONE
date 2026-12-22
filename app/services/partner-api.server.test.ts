@@ -31,6 +31,26 @@ describe("fetchActiveSubscription", () => {
     expect(body.query).toContain("activeSubscription");
   });
 
+  test("settings pasted with spaces, a line break or quote marks still work", async () => {
+    const fetchFn = answer({ data: { activeSubscription: subscription } });
+    const pasted = {
+      SHOPIFY_PARTNER_ORG_ID: " 777\n",
+      SHOPIFY_PARTNER_API_ACCESS_TOKEN: '  "prtapi_secret_token" \r\n',
+      SHOPIFY_APP_GID: "'gid://shopify/App/42'",
+    };
+    expect(partnerConfigured(pasted)).toBe(true);
+    await fetchActiveSubscription(shop, { fetchFn, env: pasted });
+    const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://partners.shopify.com/777/api/2026-07/graphql.json");
+    expect((init.headers as Record<string, string>)["X-Shopify-Access-Token"]).toBe("prtapi_secret_token");
+    expect(JSON.parse(String(init.body)).variables.appId).toBe("gid://shopify/App/42");
+  });
+
+  test("a setting that is only spaces or empty quotes counts as missing", () => {
+    expect(partnerConfigured({ ...env, SHOPIFY_APP_GID: "   " })).toBe(false);
+    expect(partnerConfigured({ ...env, SHOPIFY_PARTNER_API_ACCESS_TOKEN: '""' })).toBe(false);
+  });
+
   test("a shop with no subscription is null, which is the free plan", async () => {
     const fetchFn = answer({ data: { activeSubscription: null } });
     expect(await fetchActiveSubscription(shop, { fetchFn, env })).toBeNull();
