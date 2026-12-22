@@ -14,11 +14,15 @@ Unlimited never costs less than Performance, because Performance already stops a
 
 ## How the app works out each plan
 
-The app asks Shopify's Partner API for each store's active subscription (`activeSubscription`) and decides the plan from the price type, not from plan names:
+The app asks Shopify's Partner API for each store's active subscription (`activeSubscription`) and decides the plan from the subscription's items, by their price type and by their handle:
 
-- a **usage meter** (tiered price) means Performance;
-- a **flat charge above $0** means Unlimited;
+- a **usage meter** (tiered price) or an item with the handle `performance` or `bundle_fee` means Performance;
+- a **flat charge above $0** or an item with the handle `unlimited` means Unlimited;
 - anything else, including no subscription, means Free.
+
+Active items are read first. A store that is testing a paid plan gets every item flagged inactive, and Unlimited at a price of 0.0 (seen in the production log), so when no item is active, all of them are read. That is why the handles matter: Unlimited cannot be told apart from Free by its price on such a store. Keep the plan handles in the Partner Dashboard exactly `free`, `performance` and `unlimited`.
+
+The log line `Partner API plan answer for ...` shows what Shopify sent and the plan the app read from it.
 
 If Shopify cannot be asked (an outage, a throttled request), the app keeps the last saved plan. It never drops a paying store to Free.
 

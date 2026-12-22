@@ -28,14 +28,28 @@ export interface PlanState {
   cancelsAtEnd: boolean;
 }
 
+/** The names Shopify gives a subscription's items: the plan's handle from the Partner Dashboard, and the usage meter. */
+const PERFORMANCE_HANDLES = new Set(["performance", "bundle_fee"]);
+const UNLIMITED_HANDLES = new Set(["unlimited"]);
+
 const isActive = (item: PartnerItem) => item.price?.active !== false;
 
-function planOf(items: PartnerItem[]): PlanKind {
+/**
+ * Which items to read. A price that was replaced is flagged inactive next to the one that replaced it, so active items win.
+ * But a store that is testing a paid plan gets every item flagged inactive (and Unlimited at a price of 0.0), and the
+ * subscription is still that plan: with no active item at all, every item is read.
+ */
+function itemsToRead(items: PartnerItem[]): PartnerItem[] {
   const active = items.filter(isActive);
+  return active.length > 0 ? active : items;
+}
+
+function planOf(items: PartnerItem[]): PlanKind {
+  const read = itemsToRead(items);
   // A usage meter means the pay-as-you-go plan, even when the plan also has a flat charge.
-  if (active.some((item) => item.price?.__typename === "TieredPrice")) return "performance";
-  const charged = active.some((item) => item.price?.__typename === "FlatRatePrice" && Number.parseFloat(item.price.amount ?? "") > 0);
-  return charged ? "unlimited" : "free";
+  if (read.some((item) => item.price?.__typename === "TieredPrice" || PERFORMANCE_HANDLES.has(item.handle ?? ""))) return "performance";
+  const charged = read.some((item) => item.price?.__typename === "FlatRatePrice" && Number.parseFloat(item.price.amount ?? "") > 0);
+  return charged || read.some((item) => UNLIMITED_HANDLES.has(item.handle ?? "")) ? "unlimited" : "free";
 }
 
 function cycleStartOf(subscription: PartnerSubscription): Date | null {
