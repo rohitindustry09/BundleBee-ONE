@@ -65,6 +65,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   return {
     status,
     plan: (status === "active" ? (billing?.plan ?? "free") : "free") as PlanKind,
+    // Which plan ended and when, only for a store whose plan has ended (the saved row's last change is the uninstall).
+    ended: status === "inactive" && billing ? { plan: billing.plan as PlanKind, at: billing.updatedAt.toISOString() } : null,
     devStoresFree: DEV_STORES_FREE,
     // Billing is in dollars whatever the store sells in; the page also shows amounts in the store's own currency.
     currency: money.currency,
@@ -143,7 +145,7 @@ function Tile({ label, value, also, note, progress }: { label: string; value: st
 }
 
 export default function Plans() {
-  const { status, plan, devStoresFree, currency, rate, period, free: freeState, ordersThisPeriod, bundleSalesThisPeriod, offers } = useLoaderData<typeof loader>();
+  const { status, plan, ended, devStoresFree, currency, rate, period, free: freeState, ordersThisPeriod, bundleSalesThisPeriod, offers } = useLoaderData<typeof loader>();
   const { approve, loading: approving, error: approveError } = useApprovePlan();
   // A store that sells in another currency sees amounts in it as well, when today's rate is known; billing stays in dollars.
   const local: LocalMoney | null = currency !== "USD" && rate ? { code: currency, rate } : null;
@@ -157,7 +159,7 @@ export default function Plans() {
   const estimate = estimateMonth(enteredUsdCents);
   const highlighted = highlightedExample(enteredUsdCents / 100);
 
-  const copy = statusCopy(status, plan);
+  const copy = statusCopy(status, plan, ended);
   const free = status === "dev_free";
   const flat = status === "active" && plan === "unlimited";
 
