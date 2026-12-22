@@ -1,5 +1,6 @@
 import db from "../db.server";
 import { stableAnchor } from "../lib/billing-period";
+import { devStoresFree } from "../lib/dev-stores-free";
 import { planFromSubscription } from "../lib/plan-from-subscription";
 import type { PlanState } from "../lib/plan-from-subscription";
 import { gql } from "./admin.server";
@@ -10,10 +11,11 @@ import { shopGid } from "./shop-id.server";
 
 /**
  * Whether development (partner test) stores are always free. On (the default): every development store is free, with the
- * plans and billing log still there to try end to end. Off: with Shopify App Pricing a development store in your own
- * Partner organization picks any plan at no charge instead. Real stores are charged either way.
+ * plans and billing log still there to try end to end. Off (set DEV_STORES_FREE=false): with Shopify App Pricing a
+ * development store in your own Partner organization picks any plan at no charge instead. Real stores are charged either
+ * way. Read once when the app starts, so a change needs a restart.
  */
-export const DEV_STORES_FREE = true;
+export const DEV_STORES_FREE = devStoresFree();
 
 export type BillingStatus = "dev_free" | "pending" | "active" | "inactive";
 
