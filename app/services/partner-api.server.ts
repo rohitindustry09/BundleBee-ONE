@@ -29,9 +29,16 @@ const remembered = new Map<string, Remembered>();
 
 const SETTINGS = ["SHOPIFY_PARTNER_ORG_ID", "SHOPIFY_PARTNER_API_ACCESS_TOKEN", "SHOPIFY_APP_GID"] as const;
 
+/** A setting as the owner meant it: spaces, line breaks and one pair of quote marks pasted around the value are dropped. */
+function setting(env: Env, name: (typeof SETTINGS)[number]): string {
+  const value = (env[name] ?? "").trim();
+  const quoted = value.length >= 2 && (value.startsWith('"') || value.startsWith("'")) && value.endsWith(value[0]);
+  return (quoted ? value.slice(1, -1) : value).trim();
+}
+
 /** Whether the three Partner API settings are all there. Without them the app treats every store as being on the free plan. */
 export function partnerConfigured(env: Env = process.env): boolean {
-  return SETTINGS.every((name) => Boolean(env[name]));
+  return SETTINGS.every((name) => Boolean(setting(env, name)));
 }
 
 /** Forgets what was kept for a shop, so the next read asks Shopify. Called when Shopify reports a plan change. */
@@ -51,7 +58,7 @@ export function clearSubscriptionCache(): void {
  */
 export async function fetchActiveSubscription(shopGid: string, options: PartnerOptions = {}): Promise<PartnerSubscription | null> {
   const { fetchFn = fetch, now = Date.now, env = process.env } = options;
-  const missing = SETTINGS.filter((name) => !env[name]);
+  const missing = SETTINGS.filter((name) => !setting(env, name));
   if (missing.length > 0) throw new Error(`The Partner API is not set up: ${missing.join(", ")} missing.`);
 
   const kept = remembered.get(shopGid);
@@ -59,10 +66,10 @@ export async function fetchActiveSubscription(shopGid: string, options: PartnerO
 
   let body: { data?: { activeSubscription: PartnerSubscription | null }; errors?: { message?: string }[] };
   try {
-    const response = await fetchFn(`https://partners.shopify.com/${env.SHOPIFY_PARTNER_ORG_ID}/api/${API_VERSION}/graphql.json`, {
+    const response = await fetchFn(`https://partners.shopify.com/${setting(env, "SHOPIFY_PARTNER_ORG_ID")}/api/${API_VERSION}/graphql.json`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Shopify-Access-Token": env.SHOPIFY_PARTNER_API_ACCESS_TOKEN as string },
-      body: JSON.stringify({ query: QUERY, variables: { appId: env.SHOPIFY_APP_GID, shopId: shopGid } }),
+      headers: { "Content-Type": "application/json", "X-Shopify-Access-Token": setting(env, "SHOPIFY_PARTNER_API_ACCESS_TOKEN") },
+      body: JSON.stringify({ query: QUERY, variables: { appId: setting(env, "SHOPIFY_APP_GID"), shopId: shopGid } }),
     });
     if (!response.ok) throw new Error(`status ${response.status}`);
     body = (await response.json()) as typeof body;
