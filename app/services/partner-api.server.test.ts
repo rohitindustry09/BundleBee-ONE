@@ -27,8 +27,8 @@ describe("fetchActiveSubscription", () => {
     expect(url).toBe("https://partners.shopify.com/777/api/2026-07/graphql.json");
     expect((init.headers as Record<string, string>)["X-Shopify-Access-Token"]).toBe("prtapi_secret_token");
     const body = JSON.parse(String(init.body)) as { query: string; variables: unknown };
-    // the Partner API writes its ids gid://partners/..., and answers "Use 'partners' instead" to gid://shopify/...
-    expect(body.variables).toEqual({ appId: "gid://partners/App/42", shopId: "gid://partners/Shop/1" });
+    // the activeSubscription query takes gid://shopify/... and answers "Use 'shopify' instead" to gid://partners/...
+    expect(body.variables).toEqual({ appId: "gid://shopify/App/42", shopId: "gid://shopify/Shop/1" });
     expect(body.query).toContain("activeSubscription");
   });
 
@@ -44,14 +44,21 @@ describe("fetchActiveSubscription", () => {
     const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://partners.shopify.com/777/api/2026-07/graphql.json");
     expect((init.headers as Record<string, string>)["X-Shopify-Access-Token"]).toBe("prtapi_secret_token");
-    expect(JSON.parse(String(init.body)).variables.appId).toBe("gid://partners/App/42");
+    expect(JSON.parse(String(init.body)).variables.appId).toBe("gid://shopify/App/42");
   });
 
-  test("ids already written in the Partner form are sent as they are", async () => {
+  test("ids written gid://partners/... (the form the Explorer's app query uses) are sent as gid://shopify/...", async () => {
     const fetchFn = answer({ data: { activeSubscription: subscription } });
     await fetchActiveSubscription("gid://partners/Shop/9", { fetchFn, env: { ...env, SHOPIFY_APP_GID: "gid://partners/App/42" } });
     const [, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
-    expect(JSON.parse(String(init.body)).variables).toEqual({ appId: "gid://partners/App/42", shopId: "gid://partners/Shop/9" });
+    expect(JSON.parse(String(init.body)).variables).toEqual({ appId: "gid://shopify/App/42", shopId: "gid://shopify/Shop/9" });
+  });
+
+  test("ids already written gid://shopify/... are sent as they are", async () => {
+    const fetchFn = answer({ data: { activeSubscription: subscription } });
+    await fetchActiveSubscription("gid://shopify/Shop/9", { fetchFn, env });
+    const [, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body)).variables).toEqual({ appId: "gid://shopify/App/42", shopId: "gid://shopify/Shop/9" });
   });
 
   test("a setting that is only spaces or empty quotes counts as missing", () => {
