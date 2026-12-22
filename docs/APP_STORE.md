@@ -54,18 +54,23 @@ Shopify's advice: a 2 to 3 minute promotional video is best; without one, a stat
   `msedge --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1600,900 --screenshot=feature-image.png file:///.../feature-image.html`
 
 - **App screenshots (desktop, 1600 x 900):** `docs/listing/screenshots/app-1-home.png`, `app-2-deals-list.png`, `app-3-templates.png`,
-  `app-4-editor.png`, `app-5-editor-fbt.png`. They are the app's own pages (the real React Router routes and `app/styles/ui.css`)
+  `app-4-editor.png`, `app-5-editor-fbt.png`, `app-6-analytics.png`, `app-7-analytics-deals.png`, `app-8-help.png`. They are the app's own pages (the real React Router routes and `app/styles/ui.css`)
   drawn with sample deals: `docs/listing/app-screens/render.tsx` runs under vite-node with `vite.config.mjs`, which replaces only the
-  server-only modules and App Bridge, then `shoot.sh` takes the pictures with Edge. No sales numbers (the Overview is left out; Analytics
-  and Plans are not used) and no personal data. Product names and photos are the demo store's.
+  server-only modules and App Bridge, then `shoot.sh` takes the pictures with Edge. No personal data, and no app pricing: Plans is
+  not used and the Overview is left out. The two Analytics pictures (app-6, app-7) show made-up sample orders and shopper counts, not a real
+  store's, drawn by `analyticsData()` in `render.tsx` with the fees worked out by the app's own fee rules; the Fees tile (what the app
+  charged) is hidden so no pricing shows. Shopify asks for no outcome guarantees, so keep the sample figures plain and never add claims
+  about them to the listing. The Help picture (app-8) has no support address. Product names and photos are the demo store's.
 - **More feature images from the app:** `feature-app-1.png`, `feature-app-2.png`, `feature-app-3.png` (`app-screens/feature.html`: a short
   headline beside a real app screen, `shoot.sh card` first). Any one of them can be the feature image.
 - **Alt text** (64 characters or fewer each): app-1 "BundleBee Deals home page with a list of active deals"; app-2 "List of deals with on and off switches, edit and copy buttons";
   app-3 "Template gallery with ready-made deal cards to start from"; app-4 "Deal editor with a product choice and a live shopper preview";
-  app-5 "Frequently bought together editor with a live preview"; feature-app-1 "Every deal in one list, shown in the BundleBee Deals app";
+  app-5 "Frequently bought together editor with a live preview";
+  app-6 "Analytics page with sales, views, cart adds and a daily chart"; app-7 "Funnel from deal views to orders, and a results table per deal";
+  app-8 "Help page with two theme setup steps marked active, and a FAQ"; feature-app-1 "Every deal in one list, shown in the BundleBee Deals app";
   feature-app-2 "Start from a template: ready-made deals in BundleBee Deals"; feature-app-3 "Preview each deal first in the BundleBee Deals editor".
 - **To redraw after the app changes:** `npx vite-node -c docs/listing/app-screens/vite.config.mjs docs/listing/app-screens/render.tsx`, then
-  `sh docs/listing/app-screens/shoot.sh` and `sh docs/listing/app-screens/shoot.sh card` (and render `feature.html#1`, `#2`, `#3` as in its header), and copy the pictures from `app-screens/out/`.
+  `bash docs/listing/app-screens/shoot.sh` and `bash docs/listing/app-screens/shoot.sh card` (it uses its own Edge profile, so an Edge window that is already open does not get in the way) (and render `feature.html#1`, `#2`, `#3` as in its header), and copy the pictures from `app-screens/out/`.
 - Mobile screenshots are optional: the listing form shows the size it wants when you press Add under Mobile screenshots.
 
 **Support:** the support email (`SUPPORT_EMAIL`) and the privacy policy URL above.
