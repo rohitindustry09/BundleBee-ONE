@@ -36,6 +36,11 @@ function setting(env: Env, name: (typeof SETTINGS)[number]): string {
   return (quoted ? value.slice(1, -1) : value).trim();
 }
 
+/** The Partner API writes its ids gid://partners/..., and refuses gid://shopify/... ("Use 'partners' instead"). Either form works here. */
+function partnerGid(id: string): string {
+  return id.replace(/^gid:\/\/shopify\//, "gid://partners/");
+}
+
 /** Whether the three Partner API settings are all there. Without them the app treats every store as being on the free plan. */
 export function partnerConfigured(env: Env = process.env): boolean {
   return SETTINGS.every((name) => Boolean(setting(env, name)));
@@ -69,7 +74,7 @@ export async function fetchActiveSubscription(shopGid: string, options: PartnerO
     const response = await fetchFn(`https://partners.shopify.com/${setting(env, "SHOPIFY_PARTNER_ORG_ID")}/api/${API_VERSION}/graphql.json`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Shopify-Access-Token": setting(env, "SHOPIFY_PARTNER_API_ACCESS_TOKEN") },
-      body: JSON.stringify({ query: QUERY, variables: { appId: setting(env, "SHOPIFY_APP_GID"), shopId: shopGid } }),
+      body: JSON.stringify({ query: QUERY, variables: { appId: partnerGid(setting(env, "SHOPIFY_APP_GID")), shopId: partnerGid(shopGid) } }),
     });
     if (!response.ok) throw new Error(`status ${response.status}`);
     body = (await response.json()) as typeof body;
