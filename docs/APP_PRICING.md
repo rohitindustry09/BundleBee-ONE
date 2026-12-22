@@ -68,7 +68,7 @@ Set these in the host's environment settings (never in the code or the chat). Al
 |---|---|
 | `SHOPIFY_PARTNER_ORG_ID` | The number in your Partner Dashboard address. |
 | `SHOPIFY_PARTNER_API_ACCESS_TOKEN` | Partner Dashboard > Settings > Partner API clients: create a client with the **Manage apps** permission. |
-| `SHOPIFY_APP_GID` | `gid://partners/App/NUMBER` (the Partner API's own form; `gid://shopify/App/NUMBER` is converted), where NUMBER is in the app's Dev Dashboard address. |
+| `SHOPIFY_APP_GID` | `gid://shopify/App/NUMBER` (`gid://partners/App/NUMBER`, the form the Explorer's app lookup uses, is converted), where NUMBER is in the app's Dev Dashboard address. |
 
 Billing events use the app's own `SHOPIFY_API_KEY` and `SHOPIFY_API_SECRET`, so no extra secret is needed for them.
 
