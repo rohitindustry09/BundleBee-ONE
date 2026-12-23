@@ -47,6 +47,12 @@ function hasProduct(cart, gift) {
   });
 }
 
+/** True on the product page of one of the gift's chosen products (the tag carries the page's product id). */
+function onGiftPage(gift) {
+  var id = Number(gifts.node.getAttribute("data-product"));
+  return !!id && !!gift.products && gift.products.indexOf(id) !== -1;
+}
+
 /** One pass: add or remove gift lines to match the cart. Returns true when the cart was changed. */
 function syncOnce(cart) {
   var paidSubtotal = 0;
@@ -89,7 +95,7 @@ function drawBar(cart, subtotal, quantity) {
   var next = null;
   var nearest = Infinity;
   var shown = gifts.list.filter(function (gift) {
-    return quantity === 0 || hasProduct(cart, gift);
+    return hasProduct(cart, gift) || onGiftPage(gift);
   });
   if (!shown.length) {
     giftBar.hidden = true;

@@ -114,6 +114,10 @@ return cart.items.some(function (item) {
 return !(item.properties && item.properties[REF]) && gift.products.indexOf(Number(item.product_id)) !== -1;
 });
 }
+function onGiftPage(gift) {
+var id = Number(gifts.node.getAttribute("data-product"));
+return !!id && !!gift.products && gift.products.indexOf(id) !== -1;
+}
 function syncOnce(cart) {
 var paidSubtotal = 0;
 var paidQuantity = 0;
@@ -152,7 +156,7 @@ var done = gifts.node.getAttribute("data-done") || "";
 var next = null;
 var nearest = Infinity;
 var shown = gifts.list.filter(function (gift) {
-return quantity === 0 || hasProduct(cart, gift);
+return hasProduct(cart, gift) || onGiftPage(gift);
 });
 if (!shown.length) {
 giftBar.hidden = true;

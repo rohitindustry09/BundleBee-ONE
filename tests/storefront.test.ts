@@ -327,3 +327,58 @@ describe("free gifts in the cart", () => {
     expect(document.querySelector(".bundlebee-gift-bar")!.textContent).toBe("You got a free Tote!");
   });
 });
+
+describe("the gift bar for a gift limited to chosen products", () => {
+  const limited = { id: "gift", title: "Tote", variant: "99", quantity: 1, kind: "subtotal", value: 50, name: "Tote", products: [111] };
+  const open = { id: "gift", title: "Tote", variant: "99", quantity: 1, kind: "subtotal", value: 50, name: "Tote" };
+  const item = (productId: number, price: number) => ({ key: `k${productId}`, product_id: productId, variant_id: productId * 10, quantity: 1, original_line_price: price, properties: {} });
+
+  function start(gift: Record<string, unknown>, items: ReturnType<typeof item>[], page = "") {
+    document.body.innerHTML = `<script type="application/json" data-bundlebee-gifts data-product="${page}" data-money-format="\${{amount}}" data-bar="true" data-position="bottom" data-more="Add [amount] more to get a free [gift]" data-done="You got a free [gift]!">${JSON.stringify([gift])}</script>`;
+    window.fetch = vi.fn(async (url: string) => {
+      const body = String(url).includes("/cart.js") ? { item_count: items.length, items } : { items: [] };
+      return new Response(JSON.stringify(body), { status: 200 });
+    }) as typeof window.fetch;
+    load("bundlebee-gifts.js");
+  }
+  const bar = () => document.querySelector<HTMLElement>(".bundlebee-gift-bar")!;
+
+  test("stays hidden on a page that is not one of its products, while the cart is empty", async () => {
+    start(limited, [], "222");
+    await vi.runAllTimersAsync();
+    expect(bar().hidden).toBe(true);
+  });
+
+  test("stays hidden on pages that are not product pages, such as the cart page", async () => {
+    start(limited, [], "");
+    await vi.runAllTimersAsync();
+    expect(bar().hidden).toBe(true);
+  });
+
+  test("shows on one of its products, even with an empty cart", async () => {
+    start(limited, [], "111");
+    await vi.runAllTimersAsync();
+    expect(bar().hidden).toBe(false);
+    expect(bar().textContent).toBe("Add $50.00 more to get a free Tote");
+  });
+
+  test("shows anywhere once one of its products is in the cart", async () => {
+    start(limited, [item(111, 3000)], "222");
+    await vi.runAllTimersAsync();
+    expect(bar().hidden).toBe(false);
+    expect(bar().textContent).toBe("Add $20.00 more to get a free Tote");
+  });
+
+  test("stays hidden when the cart holds only other products and the page is another product", async () => {
+    start(limited, [item(222, 3000)], "333");
+    await vi.runAllTimersAsync();
+    expect(bar().hidden).toBe(true);
+  });
+
+  test("a gift for every product still shows on any page with an empty cart", async () => {
+    start(open, [], "222");
+    await vi.runAllTimersAsync();
+    expect(bar().hidden).toBe(false);
+    expect(bar().textContent).toBe("Add $50.00 more to get a free Tote");
+  });
+});

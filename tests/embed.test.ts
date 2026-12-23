@@ -175,6 +175,13 @@ describe("the BundleBee app embed", () => {
     expect(html).not.toContain("data-bundlebee-auto");
   });
 
+  test("the gift script is told which product page it is on, and nothing on other pages", async () => {
+    const onProduct = await embed([gift], { productId: 7 });
+    expect(onProduct).toMatch(/<script type="application\/json" data-bundlebee-gifts[^>]* data-product="7"/);
+    const elsewhere = await embed([gift], { page: "index" });
+    expect(elsewhere).toMatch(/<script type="application\/json" data-bundlebee-gifts[^>]* data-product=""/);
+  });
+
   test("a gift limited to chosen products lists them, on every one of its tiers", async () => {
     const limited = { ...gift, showOn: { kind: "products", productIds: [P(1), P(5)], collectionIds: [] }, tiers: [{ giftProductId: P(2), quantity: 1, trigger: { kind: "subtotal", value: 100 } }] };
     const html = await embed([limited], { page: "index" });
