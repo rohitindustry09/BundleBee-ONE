@@ -4,13 +4,14 @@ Store: `bundlebee-deals-store.myshopify.com`. Every product is tagged `bundlebee
 filtering the product list by that tag finds them all (and deletes them in one go).
 
 Import `products.csv` in Shopify admin under **Products > Import**. It makes 31 products
-(49 rows, one row per variant). Images are placeholders from `placehold.co` that show the
-name of the deal running on the product (not the product name); replace them with real photos whenever you like. Stock is not tracked, so every
+(49 rows, one row per variant). Each product has one photo, white with the name of its deal in a
+purple-to-orange gradient (not the product name). There are 13 photos, one per deal, all in the same size and style, in
+`photos/`. The CSV links to them on GitHub, so push this folder before importing. Stock is not tracked, so every
 variant can always be bought.
 
 The deal name appears in the product title and on the product photo (not in the description), so a
 shopper (or reviewer) sees which deal runs on which product. Products that share a deal share the
-same photo wording; their titles tell them apart.
+same photo; their titles tell them apart.
 
 The real products (the ones a visitor goes to see a deal on, 22 of them) also carry the tag
 `bundlebee-product-offer`. Products that only exist to make another deal work (the free gifts, the
