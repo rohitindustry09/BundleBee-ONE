@@ -12,6 +12,11 @@ The deal name appears in the product title and on the product photo (not in the 
 shopper (or reviewer) sees which deal runs on which product. Products that share a deal share the
 same photo wording; their titles tell them apart.
 
+The real products (the ones a visitor goes to see a deal on, 22 of them) also carry the tag
+`bundlebee-product-offer`. Products that only exist to make another deal work (the free gifts, the
+add-on and the bundle partners, 9 of them) do not, so a collection or a home page section
+filtered by that tag shows only the real ones.
+
 Prices are in Rs. (the store's currency). Each is a random amount from Rs. 15,049 to Rs. 29,779
 ending in 9, fixed by a seeded generator so a rebuild gives the same numbers. Because prices are
 this high, the fixed amounts in four templates no longer fit; use the values in the last column.
