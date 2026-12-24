@@ -431,3 +431,90 @@ describe("the gift bar look from the app's setting", () => {
     expect(document.querySelector(".bundlebee-gift-bar")).toBeNull();
   });
 });
+
+describe("the gift bar's 'you got a free gift' message", () => {
+  const gift = { id: "gift", title: "Tote", variant: "99", quantity: 1, kind: "subtotal", value: 50, name: "Tote" };
+  const item = (price: number, ref?: string) => ({
+    key: ref ? "gift-key" : "k",
+    variant_id: ref ? 99 : 1,
+    quantity: 1,
+    original_line_price: price,
+    properties: ref ? { _bb: ref } : {},
+  });
+  let items: ReturnType<typeof item>[] = [];
+  const earned = () => [item(6000), item(0, "gift")];
+  const short = () => [item(3000)];
+
+  async function open(cart: typeof items) {
+    items = cart;
+    document.body.innerHTML = `<script type="application/json" data-bundlebee-gifts data-money-format="\${{amount}}" data-bar="true" data-position="bottom" data-more="Add [amount] more to get a free [gift]" data-done="You got a free [gift]!">${JSON.stringify([gift])}</script>`;
+    window.fetch = vi.fn(async (url: string) => new Response(JSON.stringify(String(url).includes("/cart.js") ? { item_count: items.length, items } : { items: [] }), { status: 200 })) as typeof window.fetch;
+    load("bundlebee-gifts.js");
+    await vi.advanceTimersByTimeAsync(500);
+  }
+  /** The shopper's cart changes (the theme's own request), and the script has time to react. */
+  async function cartChanges(next: typeof items) {
+    items = next;
+    await window.fetch("/cart/change.js", { method: "POST", body: "{}" });
+    await vi.advanceTimersByTimeAsync(500);
+  }
+  const bar = () => document.querySelector<HTMLElement>(".bundlebee-gift-bar")!;
+  const away = () => bar().classList.contains("is-away");
+
+  test("is shown when the gift is earned, fades after 3 seconds and is gone just after", async () => {
+    await open(earned());
+    expect(bar().hidden).toBe(false);
+    expect(bar().textContent).toBe("You got a free Tote!");
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(bar().hidden).toBe(false);
+    expect(away()).toBe(false);
+    await vi.advanceTimersByTimeAsync(700);
+    expect(away()).toBe(true);
+    expect(bar().hidden).toBe(false);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(bar().hidden).toBe(true);
+  });
+
+  test("the message that says how much is left never hides by itself", async () => {
+    await open(short());
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(bar().hidden).toBe(false);
+    expect(bar().textContent).toBe("Add $20.00 more to get a free Tote");
+    expect(away()).toBe(false);
+  });
+
+  test("once it has gone, a cart change that still has the gift does not bring it back", async () => {
+    await open(earned());
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(bar().hidden).toBe(true);
+    await cartChanges([item(7000), item(0, "gift")]);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(bar().hidden).toBe(true);
+  });
+
+  test("comes back, for another 3 seconds, when the gift is lost and earned again", async () => {
+    await open(earned());
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(bar().hidden).toBe(true);
+    await cartChanges(short());
+    expect(bar().hidden).toBe(false);
+    expect(bar().classList.contains("is-done")).toBe(false);
+    await cartChanges(earned());
+    expect(bar().hidden).toBe(false);
+    expect(bar().classList.contains("is-done")).toBe(true);
+    expect(away()).toBe(false);
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(bar().hidden).toBe(true);
+  });
+
+  test("a cart change while the message is fading does not hide the new message that follows", async () => {
+    await open(earned());
+    await vi.advanceTimersByTimeAsync(2600);
+    expect(away()).toBe(true);
+    await cartChanges(short());
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(bar().hidden).toBe(false);
+    expect(away()).toBe(false);
+    expect(bar().textContent).toBe("Add $20.00 more to get a free Tote");
+  });
+});

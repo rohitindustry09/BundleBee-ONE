@@ -40,4 +40,11 @@ describe("the gift bar stylesheet", () => {
     expect(rule(".bundlebee-gift-bar--pill.bundlebee-gift-bar--bottom")).toContain("bottom:");
     expect(rule(".bundlebee-gift-bar--pill.bundlebee-gift-bar--top")).toContain("top:");
   });
+
+  test("the earned message fades out: it turns see-through and stops catching clicks", () => {
+    const fading = rule(".bundlebee-gift-bar.is-away");
+    expect(fading).toContain("opacity: 0");
+    expect(fading).toContain("pointer-events: none");
+    expect(fading).toContain("transition: opacity");
+  });
 });
