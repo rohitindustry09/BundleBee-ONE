@@ -76,6 +76,8 @@ return post("/cart/add.js", { items: items });
 }
 var gifts = null;
 var giftBar = null;
+var barTimer = 0;
+var earnedShown = false;
 var syncing = false;
 var syncAgain = false;
 var syncTimer = 0;
@@ -166,6 +168,8 @@ return hasProduct(cart, gift) || onGiftPage(gift);
 });
 if (!shown.length) {
 giftBar.hidden = true;
+earnedShown = false;
+window.clearTimeout(barTimer);
 return;
 }
 shown.forEach(function (gift) {
@@ -182,10 +186,21 @@ if (!next) {
 text.textContent = done.replace("[gift]", shown[0].name);
 fill.style.width = "100%";
 giftBar.classList.add("is-done");
+if (!earnedShown) {
+earnedShown = true;
+giftBar.classList.remove("is-away");
 giftBar.hidden = false;
+window.clearTimeout(barTimer);
+barTimer = window.setTimeout(function () {
+giftBar.classList.add("is-away");
+barTimer = window.setTimeout(function () { giftBar.hidden = true; }, 400);
+}, 3000);
+}
 return;
 }
-giftBar.classList.remove("is-done");
+earnedShown = false;
+window.clearTimeout(barTimer);
+giftBar.classList.remove("is-done", "is-away");
 var left = next.kind === "quantity"
 ? String(Math.max(0, next.value - quantity))
 : formatMoney(Math.max(0, Math.round(next.value * 100 * currencyRate()) - subtotal), format);

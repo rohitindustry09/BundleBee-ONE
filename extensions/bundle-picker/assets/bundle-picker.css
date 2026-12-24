@@ -1013,6 +1013,13 @@ a.bundlebee-fbt__title:hover {
   opacity: 0;
 }
 
+/* the earned message is a short confirmation: it fades out, and the script hides it right after */
+.bundlebee-gift-bar.is-away {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease, background-color 0.4s ease;
+}
+
 /* the floating, rounded shape: centred without a transform, so the slide-in animation is left alone */
 .bundlebee-gift-bar--pill {
   left: 0;

@@ -34,7 +34,7 @@ export function GiftBarPreview({ look, amount }: { look: GiftBarSettings; amount
   return (
     <div className="bx-gbar-pair">
       <Stage look={look} done={false} caption="Cart is short of the gift" text={`Add ${amount} more to get a free gift`} />
-      <Stage look={look} done caption="Gift earned" text="You got a free gift!" />
+      <Stage look={look} done caption="Gift earned (hides itself after 3 seconds on the store)" text="You got a free gift!" />
     </div>
   );
 }

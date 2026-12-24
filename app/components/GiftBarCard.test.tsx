@@ -30,6 +30,12 @@ describe("the Gift bar card", () => {
     expect(screen.getByText("On")).toBeTruthy();
   });
 
+  test("the preview tells the merchant the gift-earned message hides itself after 3 seconds", () => {
+    show();
+    customise();
+    expect(screen.getByText(/gift earned.*hides itself after 3 seconds/i)).toBeTruthy();
+  });
+
   test("says Off when the bar is switched off", () => {
     show({ ...DEFAULT_GIFT_BAR, on: false });
     expect(screen.getByText("Off")).toBeTruthy();
