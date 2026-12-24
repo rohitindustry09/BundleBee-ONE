@@ -13,9 +13,12 @@ describe("the Live preview link", () => {
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
   });
 
-  test("its hover text reminds the merchant to save first", () => {
+  test("its hover text says the offer shows once it is saved and switched on", () => {
     render(<PreviewLink href="https://demo.myshopify.com/products/tee" />);
-    expect(screen.getByRole("link").getAttribute("title")).toMatch(/save the offer first/i);
+    const hint = screen.getByRole("link").getAttribute("title") ?? "";
+    expect(hint).toMatch(/saved and switched on/i);
+    // A draft is saved switched off and a paused offer is off too, so "save it" alone would mislead.
+    expect(hint).not.toMatch(/save the offer first/i);
   });
 
   test("is a switched-off button, not a link, until a product is chosen", () => {
