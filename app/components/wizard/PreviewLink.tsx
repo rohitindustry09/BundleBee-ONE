@@ -21,7 +21,7 @@ export function PreviewLink({ href }: { href: string | null }) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="View this product on your store (opens in a new tab)"
-      title="Open this product on your store. Save the offer first to see it there."
+      title="Open this product on your store. The offer shows there once it is saved and switched on."
     >
       <Icon name="external" size={16} />
     </a>
