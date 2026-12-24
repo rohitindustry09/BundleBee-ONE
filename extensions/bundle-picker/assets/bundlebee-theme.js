@@ -23,9 +23,13 @@ var fresh = new DOMParser().parseFromString(data[id], "text/html").querySelector
 if (!fresh) return;
 var inner = drawer.querySelector(".drawer__inner");
 var freshInner = fresh.querySelector(".drawer__inner");
+var dialog = drawer.querySelector("dialog");
+var freshDialog = fresh.querySelector("dialog");
 if (inner && freshInner) {
 inner.innerHTML = freshInner.innerHTML;
 drawer.classList.toggle("is-empty", fresh.classList.contains("is-empty"));
+} else if (dialog && freshDialog) {
+dialog.innerHTML = freshDialog.innerHTML;
 } else {
 drawer.innerHTML = fresh.innerHTML;
 }
@@ -49,7 +53,7 @@ return;
 wanted = false;
 since = 0;
 refreshTheme();
-}, 350);
+}, 120);
 }
 function cartRequestStarted() {
 busy += 1;

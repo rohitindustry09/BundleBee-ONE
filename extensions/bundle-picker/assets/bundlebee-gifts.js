@@ -57,9 +57,10 @@ return response.json();
 });
 }
 function announceCartChange() {
+document.dispatchEvent(new CustomEvent("bundlebee:cart-updated", { bubbles: true, detail: {} }));
 return getCart()
 .then(function (cart) {
-["cart:updated", "cart:refresh", "cart-drawer:refresh", "bundlebee:cart-updated"].forEach(function (name) {
+["cart:updated", "cart:refresh", "cart-drawer:refresh"].forEach(function (name) {
 document.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: { cart: cart } }));
 });
 var counters = document.querySelectorAll(".cart-count-bubble span, [data-cart-count], .cart-count, #CartCount");
@@ -195,35 +196,35 @@ var have = next.kind === "quantity" ? quantity : subtotal;
 fill.style.width = Math.max(0, Math.min(100, Math.round((have / target) * 100))) + "%";
 giftBar.hidden = false;
 }
-function syncGifts(depth) {
+function syncGifts(depth, known) {
 if (!gifts) return;
 if (syncing) {
 syncAgain = true;
 return;
 }
 syncing = true;
-getCart()
+(known ? Promise.resolve(known) : getCart())
 .then(syncOnce)
 .then(function (changed) {
-if (!changed) return false;
+if (!changed) return null;
 if (/^\/cart\/?$/.test(window.location.pathname)) {
 window.location.reload();
-return false;
+return null;
 }
-return announceCartChange().then(function () { return true; });
+return announceCartChange().then(function (cart) { return { cart: cart }; });
 })
 .catch(function (error) {
 if (window.console) console.warn("BundleBee: the free gift could not be added: " + (error && error.message));
-return false;
+return null;
 })
-.then(function (changed) {
+.then(function (result) {
 syncing = false;
-if ((changed || syncAgain) && (depth || 0) < 3) {
+var again = syncAgain;
 syncAgain = false;
-syncGifts((depth || 0) + 1);
+if ((result || again) && (depth || 0) < 3) {
+syncGifts((depth || 0) + 1, again || !result ? null : result.cart);
 return;
 }
-syncAgain = false;
 var answer = waiting;
 waiting = [];
 answer.forEach(function (done) {
@@ -235,7 +236,7 @@ function scheduleSync() {
 window.clearTimeout(syncTimer);
 syncTimer = window.setTimeout(function () {
 syncGifts(0);
-}, 300);
+}, 80);
 }
 function watchCartTraffic() {
 if (nativeFetch) {

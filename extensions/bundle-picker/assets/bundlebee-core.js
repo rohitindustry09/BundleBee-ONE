@@ -77,9 +77,10 @@ return response.json();
 });
 }
 function announceCartChange() {
+document.dispatchEvent(new CustomEvent("bundlebee:cart-updated", { bubbles: true, detail: {} }));
 return getCart()
 .then(function (cart) {
-["cart:updated", "cart:refresh", "cart-drawer:refresh", "bundlebee:cart-updated"].forEach(function (name) {
+["cart:updated", "cart:refresh", "cart-drawer:refresh"].forEach(function (name) {
 document.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: { cart: cart } }));
 });
 var counters = document.querySelectorAll(".cart-count-bubble span, [data-cart-count], .cart-count, #CartCount");
