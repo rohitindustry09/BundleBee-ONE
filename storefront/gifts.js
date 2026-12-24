@@ -18,10 +18,17 @@ function readGifts() {
   }
 }
 
+var BAR_COLOUR = /^#[0-9a-f]{6}$/i;
+
 function ensureBar(node) {
   if (node.getAttribute("data-bar") !== "true") return null;
   var bar = document.createElement("div");
-  bar.className = "bundlebee-gift-bar bundlebee-gift-bar--" + (node.getAttribute("data-position") === "top" ? "top" : "bottom");
+  bar.className = "bundlebee-gift-bar bundlebee-gift-bar--" + (node.getAttribute("data-position") === "top" ? "top" : "bottom") + (node.getAttribute("data-shape") === "pill" ? " bundlebee-gift-bar--pill" : "");
+  // The look the merchant chose in the app: only plain #rrggbb colours are ever put into the page's style.
+  [["bg", "--bb-bar-bg"], ["fg", "--bb-bar-fg"], ["done", "--bb-bar-done"]].forEach(function (pair) {
+    var colour = node.getAttribute("data-bar-" + pair[0]) || "";
+    if (BAR_COLOUR.test(colour)) bar.style.setProperty(pair[1], colour);
+  });
   bar.setAttribute("role", "status");
   bar.hidden = true;
   var fill = document.createElement("span");

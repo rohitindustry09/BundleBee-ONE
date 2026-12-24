@@ -382,3 +382,52 @@ describe("the gift bar for a gift limited to chosen products", () => {
     expect(bar().textContent).toBe("Add $50.00 more to get a free Tote");
   });
 });
+
+describe("the gift bar look from the app's setting", () => {
+  const gift = { id: "gift", title: "Tote", variant: "99", quantity: 1, kind: "subtotal", value: 50, name: "Tote" };
+  const look = { background: "#7a3dff", text: "#ffffff", done: "#0b7a52" };
+
+  function start(attributes: string) {
+    document.body.innerHTML = `<script type="application/json" data-bundlebee-gifts data-product="" data-money-format="\${{amount}}" data-more="Add [amount] more to get a free [gift]" data-done="You got a free [gift]!" ${attributes}>${JSON.stringify([gift])}</script>`;
+    window.fetch = vi.fn(async (url: string) => {
+      const body = String(url).includes("/cart.js") ? { item_count: 0, items: [] } : { items: [] };
+      return new Response(JSON.stringify(body), { status: 200 });
+    }) as typeof window.fetch;
+    load("bundlebee-gifts.js");
+  }
+  const bar = () => document.querySelector<HTMLElement>(".bundlebee-gift-bar")!;
+
+  test("the bar takes its three colours from the setting", async () => {
+    start(`data-bar="true" data-position="bottom" data-shape="bar" data-bar-bg="${look.background}" data-bar-fg="${look.text}" data-bar-done="${look.done}"`);
+    await vi.runAllTimersAsync();
+    expect(bar().style.getPropertyValue("--bb-bar-bg")).toBe("#7a3dff");
+    expect(bar().style.getPropertyValue("--bb-bar-fg")).toBe("#ffffff");
+    expect(bar().style.getPropertyValue("--bb-bar-done")).toBe("#0b7a52");
+  });
+
+  test("a colour that is not #rrggbb is ignored, so nothing odd reaches the page's style", async () => {
+    start(`data-bar="true" data-position="bottom" data-bar-bg="red; background:url(x)" data-bar-fg="#fff" data-bar-done=""`);
+    await vi.runAllTimersAsync();
+    for (const name of ["--bb-bar-bg", "--bb-bar-fg", "--bb-bar-done"]) expect(bar().style.getPropertyValue(name)).toBe("");
+  });
+
+  test("the pill shape and the top position are class names the stylesheet knows", async () => {
+    start(`data-bar="true" data-position="top" data-shape="pill"`);
+    await vi.runAllTimersAsync();
+    expect(bar().classList.contains("bundlebee-gift-bar--pill")).toBe(true);
+    expect(bar().classList.contains("bundlebee-gift-bar--top")).toBe(true);
+  });
+
+  test("the standard full-width bar has no pill class", async () => {
+    start(`data-bar="true" data-position="bottom" data-shape="bar"`);
+    await vi.runAllTimersAsync();
+    expect(bar().classList.contains("bundlebee-gift-bar--pill")).toBe(false);
+    expect(bar().classList.contains("bundlebee-gift-bar--bottom")).toBe(true);
+  });
+
+  test("with the bar switched off in the app there is no bar at all", async () => {
+    start(`data-bar="false" data-position="bottom" data-shape="bar" data-bar-bg="${look.background}"`);
+    await vi.runAllTimersAsync();
+    expect(document.querySelector(".bundlebee-gift-bar")).toBeNull();
+  });
+});

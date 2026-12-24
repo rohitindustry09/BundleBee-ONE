@@ -2,7 +2,8 @@
   The one switch that turns BundleBee on in a theme. On a product page it shows every offer that
   applies to the product, placed next to the theme's own Add to cart form (unless the merchant has
   placed the "BundleBee offers" block by hand, which then wins). On every page it keeps free gifts
-  in the cart in step with the cart. The look (colours, corners) is set here, in the theme editor.
+  in the cart in step with the cart. The look of the offers (colours, corners) is set here, in the theme
+  editor; the look of the free-gift progress bar is set once in the app, on the Offers page (Gift bar).
   Nothing is loaded on pages that have no offer and no gift.
 {%- endcomment -%}
 {%- liquid
@@ -23,6 +24,22 @@
       endif
     endfor
   endif
+  assign gift_bar = app.metafields.bundlebee.gift_bar.value
+  assign bar_on = true
+  if gift_bar.on == false
+    assign bar_on = false
+  endif
+  assign bar_position = 'bottom'
+  if gift_bar.position == 'top'
+    assign bar_position = 'top'
+  endif
+  assign bar_shape = 'bar'
+  if gift_bar.shape == 'pill'
+    assign bar_shape = 'pill'
+  endif
+  assign bar_bg = gift_bar.background | default: '#111827'
+  assign bar_fg = gift_bar.text | default: '#ffffff'
+  assign bar_done = gift_bar.done | default: '#1a7f37'
   assign accent = block.settings.accent
   if accent == blank
     assign accent = '#b87400'
@@ -132,7 +149,7 @@
 {%- endif -%}
 
 {%- if has_gift -%}
-  <script type="application/json" data-bundlebee-gifts data-product="{{ product.id }}" data-money-format="{{ shop.money_format | escape }}" data-bar="{{ block.settings.show_bar }}" data-position="{{ block.settings.position }}" data-more="{{ 'bundlebee.gift_more' | t | escape }}" data-done="{{ 'bundlebee.gift_done' | t | escape }}" data-any="{{ 'bundlebee.gift_any' | t | escape }}">
+  <script type="application/json" data-bundlebee-gifts data-product="{{ product.id }}" data-money-format="{{ shop.money_format | escape }}" data-bar="{{ bar_on }}" data-position="{{ bar_position }}" data-shape="{{ bar_shape }}" data-bar-bg="{{ bar_bg | escape }}" data-bar-fg="{{ bar_fg | escape }}" data-bar-done="{{ bar_done | escape }}" data-more="{{ 'bundlebee.gift_more' | t | escape }}" data-done="{{ 'bundlebee.gift_done' | t | escape }}" data-any="{{ 'bundlebee.gift_any' | t | escape }}">
     [
       {%- assign first_gift = true -%}
       {%- for candidate in offers.offers -%}
@@ -229,20 +246,8 @@
       "content": "Free gifts"
     },
     {
-      "type": "checkbox",
-      "id": "show_bar",
-      "label": "Show the gift progress bar",
-      "default": true
-    },
-    {
-      "type": "select",
-      "id": "position",
-      "label": "Bar position",
-      "default": "bottom",
-      "options": [
-        { "value": "top", "label": "Top of the page" },
-        { "value": "bottom", "label": "Bottom of the page" }
-      ]
+      "type": "paragraph",
+      "content": "The gift progress bar (on or off, position, shape and colours) is set once in the BundleBee app: Offers, then Gift bar."
     }
   ]
 }

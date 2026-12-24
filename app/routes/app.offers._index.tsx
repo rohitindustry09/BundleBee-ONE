@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Link, useFetcher, useLoaderData, useRouteError } from "react-router";
+import { GiftBarCard } from "../components/GiftBarCard";
 import { IconTile } from "../components/ui/icons";
 import { SInput, SSelect, STabs, SToggle, useToast } from "../components/ui/controls";
 import { Badge, Button, Card, ConfirmDialog, Empty, Notice, Page, stagger } from "../components/ui/ui";
+import { DEFAULT_GIFT_BAR } from "../lib/gift-bar";
 import { iconOf } from "../lib/offer-icons";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { newOfferId } from "../lib/offer-form";
@@ -14,6 +16,7 @@ import { offerWarnings, overlapWarnings } from "../lib/offer-health";
 import { moneyIn, summary } from "../lib/offer-summary";
 import { validCurrency } from "../lib/currency";
 import { shopCurrency } from "../services/billing-status.server";
+import { getGiftBar, saveGiftBar } from "../services/gift-bar.server";
 import { fetchProductInfo, getOffers, saveOffers, storefrontProductIds } from "../services/offers.server";
 import { logAndUse } from "../lib/fallback";
 import { authenticate } from "../shopify.server";
@@ -23,8 +26,14 @@ type StatusFilter = "all" | "active" | "paused";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { admin } = await authenticate.admin(request);
-  const [config, currency] = await Promise.all([getOffers(admin), shopCurrency(admin)]);
-  const type = new URL(request.url).searchParams.get("type");
+  const [config, currency, giftBar] = await Promise.all([
+    getOffers(admin),
+    shopCurrency(admin),
+    // The gift bar's look is a nicety: if it cannot be read, the page still works and shows the standard one.
+    getGiftBar(admin).catch(logAndUse("Could not read the gift bar settings", DEFAULT_GIFT_BAR)),
+  ]);
+  const query = new URL(request.url).searchParams;
+  const type = query.get("type");
   const known = type !== null && type in TYPE_LABEL;
   // Products that are gone or out of stock quietly shrink or hide an offer: say so next to it.
   const info = await fetchProductInfo(admin, storefrontProductIds(config.offers.filter((offer) => offer.enabled))).catch(logAndUse("Could not check the offers' products", null));
@@ -34,7 +43,16 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     const found = [...(info ? offerWarnings(offer, info) : []), ...(overlaps[offer.id] ?? [])];
     if (found.length > 0) warnings[offer.id] = found;
   }
-  return { offers: config.offers, warnings, initialType: (known ? type : "all") as TypeFilter, currency: validCurrency(currency) };
+  return {
+    offers: config.offers,
+    warnings,
+    initialType: (known ? type : "all") as TypeFilter,
+    currency: validCurrency(currency),
+    giftBar,
+    hasGifts: config.offers.some((offer) => offer.type === "gift"),
+    // An offer's Design step sends the merchant here to change the bar, with the panel already open.
+    giftBarOpen: query.get("gift-bar") === "open",
+  };
 };
 
 /** Applies one bulk or single change to the saved offers. */
@@ -58,11 +76,29 @@ function applyIntent(offers: Offer[], intent: string, ids: string[]): Offer[] | 
   }
 }
 
+/** Saves the gift bar's look from the card's form. Anything unusable in it is replaced by the standard look, never trusted. */
+async function saveGiftBarFrom(admin: Parameters<typeof saveGiftBar>[0], form: FormData) {
+  try {
+    const giftBar = await saveGiftBar(admin, {
+      on: form.get("on") !== "false",
+      position: form.get("position"),
+      shape: form.get("shape"),
+      background: form.get("background"),
+      text: form.get("text"),
+      done: form.get("done"),
+    });
+    return { ok: true as const, intent: "gift-bar", giftBar };
+  } catch (error) {
+    return { ok: false as const, message: error instanceof Error ? error.message : "Could not save." };
+  }
+}
+
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { admin } = await authenticate.admin(request);
   const form = await request.formData();
-  const ids = form.getAll("id").map(String);
   const intent = String(form.get("intent") ?? "");
+  if (intent === "gift-bar") return saveGiftBarFrom(admin, form);
+  const ids = form.getAll("id").map(String);
   const config = await getOffers(admin);
 
   const offers = applyIntent(config.offers, intent, ids);
@@ -86,7 +122,7 @@ interface Job {
 }
 
 export default function Offers() {
-  const { offers, warnings, initialType, currency } = useLoaderData<typeof loader>();
+  const { offers, warnings, initialType, currency, giftBar, hasGifts, giftBarOpen } = useLoaderData<typeof loader>();
   const money = moneyIn(currency);
   const fetcher = useFetcher<typeof action>();
   const error = fetcher.data && !fetcher.data.ok ? fetcher.data.message : null;
@@ -202,6 +238,8 @@ export default function Offers() {
           {error}
         </Notice>
       )}
+
+      <GiftBarCard settings={giftBar} currency={currency} hasGifts={hasGifts} startOpen={giftBarOpen} />
 
       <div className="bx-toolbar">
         <SInput label="Search offers" placeholder="Search offers" value={query} onChange={setQuery} />
