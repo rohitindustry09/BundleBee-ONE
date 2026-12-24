@@ -38,15 +38,18 @@ const fbt = (layout?: string) => ({ id: "f1", type: "fbt", title: "Together", en
 const gift = { id: "g1", type: "gift", title: "Free tote", enabled: true, giftProductId: P(9), quantity: 1, trigger: { kind: "subtotal", value: 50 } };
 const info = (n: number, available = true) => ({ id: P(n), title: `Product ${n}`, handle: `p${n}`, image: "", variantId: String(n * 10), priceCents: 1000, available });
 
-const settings = { accent: "#FF0000", soft: "#FFEEEE", radius: 8, placement: "above", show_bar: true, position: "bottom" };
+const settings = { accent: "#FF0000", soft: "#FFEEEE", radius: 8, placement: "above" };
 
-async function embed(offers: unknown[], options: { page?: string; productId?: number; products?: Record<string, unknown> } = {}) {
+async function embed(offers: unknown[], options: { page?: string; productId?: number; products?: Record<string, unknown>; giftBar?: unknown } = {}) {
+  const bundlebee: Record<string, unknown> = { offers: { value: { v: 2, offers } }, products: { value: options.products ?? { [P(2)]: info(2), [P(9)]: info(9) } } };
+  // The gift bar setting the app saves; a store that never saved one has none.
+  if ("giftBar" in options) bundlebee.gift_bar = { value: options.giftBar };
   return (await liquid.parseAndRender(source("bundlebee_embed.liquid"), {
     request: { page_type: options.page ?? "product" },
     product: options.page === "index" ? undefined : shopProduct(options.productId ?? 1, 2000),
     shop: { money_format: "${{amount}}" },
     all_products: { p1: shopProduct(1, 2000), p2: shopProduct(2, 1500) },
-    app: { metafields: { bundlebee: { offers: { value: { v: 2, offers } }, products: { value: options.products ?? { [P(2)]: info(2), [P(9)]: info(9) } } } } },
+    app: { metafields: { bundlebee } },
     block: { id: "e", settings: { ...settings } },
   }));
 }
@@ -180,6 +183,43 @@ describe("the BundleBee app embed", () => {
     expect(onProduct).toMatch(/<script type="application\/json" data-bundlebee-gifts[^>]* data-product="7"/);
     const elsewhere = await embed([gift], { page: "index" });
     expect(elsewhere).toMatch(/<script type="application\/json" data-bundlebee-gifts[^>]* data-product=""/);
+  });
+
+  describe("the gift bar look, which the app sets for every gift offer", () => {
+    const tag = (html: string) => /<script type="application\/json" data-bundlebee-gifts[^>]*>/.exec(html)![0];
+
+    test("a store that never saved it gets the standard bar: on, at the bottom, as a full-width bar", async () => {
+      const opening = tag(await embed([gift], { page: "index" }));
+      expect(opening).toContain('data-bar="true"');
+      expect(opening).toContain('data-position="bottom"');
+      expect(opening).toContain('data-shape="bar"');
+      expect(opening).toContain('data-bar-bg="#111827"');
+      expect(opening).toContain('data-bar-fg="#ffffff"');
+      expect(opening).toContain('data-bar-done="#1a7f37"');
+    });
+
+    test("what the app saved is passed on: off or on, the position, the shape and the colours", async () => {
+      const saved = { v: 1, on: true, position: "top", shape: "pill", background: "#7a3dff", text: "#ffffff", done: "#0b7a52" };
+      const opening = tag(await embed([gift], { page: "index", giftBar: saved }));
+      expect(opening).toContain('data-bar="true"');
+      expect(opening).toContain('data-position="top"');
+      expect(opening).toContain('data-shape="pill"');
+      expect(opening).toContain('data-bar-bg="#7a3dff"');
+      expect(opening).toContain('data-bar-done="#0b7a52"');
+      expect(tag(await embed([gift], { page: "index", giftBar: { ...saved, on: false } }))).toContain('data-bar="false"');
+    });
+
+    test("a value that cannot be printed safely is escaped", async () => {
+      const opening = tag(await embed([gift], { page: "index", giftBar: { on: true, background: 'x" onload="alert(1)' } }));
+      expect(opening).not.toContain('onload="alert(1)"');
+    });
+
+    test("the theme editor no longer has its own switch for the bar: the app has it", () => {
+      const schema = /\{% schema %\}([\s\S]*)\{% endschema %\}/.exec(readFileSync(resolve(ext, "blocks/bundlebee_embed.liquid"), "utf8"))![1]!;
+      const ids = (JSON.parse(schema) as { settings: { id?: string }[] }).settings.map((setting) => setting.id);
+      expect(ids).not.toContain("show_bar");
+      expect(ids).not.toContain("position");
+    });
   });
 
   test("a gift limited to chosen products lists them, on every one of its tiers", async () => {

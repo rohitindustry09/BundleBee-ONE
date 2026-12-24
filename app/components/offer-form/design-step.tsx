@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { Icon } from "../ui/icons";
 import type { FormApi } from "./fields";
 import { cleanIcon, DEFAULT_ICON, OFFER_ICONS } from "../../lib/offer-icons";
@@ -218,6 +219,12 @@ export function designStep(api: FormApi, type: OfferType): WizardStep {
             </s-stack>
           )}
         </Group>
+
+        {type === "gift" && (
+          <Group title="Gift progress bar" help="The bar that shows shoppers how close they are to this gift. Its colours, position and shape are the same for every gift offer.">
+            <Link to="/app/offers?gift-bar=open">Change the gift bar</Link>
+          </Group>
+        )}
 
         <Group title="Icon in your offers list" help="Only you see it, in the offers list. Shoppers do not.">
           <div className="bx-icons">
