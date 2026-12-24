@@ -1,6 +1,7 @@
 import { cleanOffer, offerProblems } from "./offers";
 import type { Offer, OfferType } from "./offers";
 import { productIdsOfOffer } from "./offer-products";
+import type { ProductInfo } from "./offer-products";
 
 /**
  * An offer as it is while a merchant is still typing it: the same shape the saved offer has, but
@@ -14,6 +15,8 @@ export interface PickedProduct {
   id: string;
   title: string;
   image?: string;
+  /** The product's page name on the store, which is what its address is made from. */
+  handle?: string;
   /** True when Shopify says it cannot be bought right now (no stock). */
   soldOut?: boolean;
 }
@@ -22,6 +25,7 @@ export interface PickedProduct {
 export interface PickerProduct {
   id: string;
   title: string;
+  handle?: string;
   images?: { originalSrc?: string; src?: string }[];
   tracksInventory?: boolean;
   totalInventory?: number;
@@ -36,7 +40,18 @@ function pickerSoldOut(product: PickerProduct): boolean {
 
 export function pickedFromPicker(product: PickerProduct): PickedProduct {
   const first = product.images?.[0];
-  return { id: product.id, title: product.title, image: first?.originalSrc ?? first?.src ?? "", ...(pickerSoldOut(product) ? { soldOut: true } : {}) };
+  return {
+    id: product.id,
+    title: product.title,
+    image: first?.originalSrc ?? first?.src ?? "",
+    ...(product.handle ? { handle: product.handle } : {}),
+    ...(pickerSoldOut(product) ? { soldOut: true } : {}),
+  };
+}
+
+/** A product read from the store, as the form keeps it: its name, picture and page handle, and whether it is sold out. */
+export function pickedFromInfo(product: ProductInfo): PickedProduct {
+  return { id: product.id, title: product.title, image: product.image, handle: product.handle, ...(product.available ? {} : { soldOut: true }) };
 }
 
 /** The form's state: the offer, and what is known about each product it names. */

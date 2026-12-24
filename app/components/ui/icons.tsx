@@ -69,6 +69,13 @@ const PATHS: Record<string, ReactNode> = {
       <circle cx="7.5" cy="8.5" r="1.2" />
     </>
   ),
+  external: (
+    <>
+      <path d="M14 4h6v6" />
+      <path d="M20 4l-9 9" />
+      <path d="M18 14v4a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2h4" />
+    </>
+  ),
   zap: <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" />,
   star: <path d="M12 2.5l3 6.5 7 .8-5.2 4.7 1.5 7L12 17.8 5.7 21.5l1.5-7L2 9.8 9 9l3-6.5z" />,
   heart: <path d="M12 21s-8-5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 6-8 11-8 11z" />,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { blankInput, checkInput, inputFromOffer, newOfferId, pickedFromPicker, productIdsOfInput } from "./offer-form";
+import { blankInput, checkInput, inputFromOffer, newOfferId, pickedFromInfo, pickedFromPicker, productIdsOfInput } from "./offer-form";
 import type { OfferInput } from "./offer-form";
 import { findTemplate, TEMPLATES } from "./offer-templates";
 import { cleanOffer } from "./offers";
@@ -109,5 +109,18 @@ describe("a simple first screen", () => {
     const featured = TEMPLATES.filter((template) => template.featured);
     expect(featured.length).toBeLessThanOrEqual(6);
     expect(featured.every((template) => template.available)).toBe(true);
+  });
+});
+
+describe("the page handle of a chosen product", () => {
+  test("the picker's choice keeps it, so the editor can link to the product's page", () => {
+    expect(pickedFromPicker({ id: P(1), title: "Tee", handle: "everyday-tee" })).toMatchObject({ handle: "everyday-tee" });
+    expect(pickedFromPicker({ id: P(1), title: "Tee" })).not.toHaveProperty("handle");
+  });
+
+  test("a product read from the store keeps it, with its picture, and is marked sold out when it cannot be bought", () => {
+    const info = { id: P(1), title: "Tee", handle: "everyday-tee", image: "tee.png", variantId: "5", priceCents: 1000, available: true };
+    expect(pickedFromInfo(info)).toEqual({ id: P(1), title: "Tee", image: "tee.png", handle: "everyday-tee" });
+    expect(pickedFromInfo({ ...info, available: false })).toEqual({ id: P(1), title: "Tee", image: "tee.png", handle: "everyday-tee", soldOut: true });
   });
 });
