@@ -130,3 +130,60 @@ describe("redrawing the theme's cart drawer", () => {
     expect(drawerText()).toBe("new");
   });
 });
+
+describe("a drawer that is a dialog (Horizon and other newer themes)", () => {
+  const section = (dialogAttrs: string, text: string) =>
+    `<div id="shopify-section-cart-drawer-section" class="shopify-section"><theme-drawer id="cart-drawer"><dialog class="theme-drawer__dialog" ${dialogAttrs}><p>${text}</p></dialog></theme-drawer></div>`;
+  const fetchSection = (html: string) =>
+    (window.fetch = vi.fn(async () => json({ "cart-drawer-section": html })) as typeof window.fetch);
+
+  test("an open drawer stays open: only what is inside it is redrawn, the dialog itself is kept", async () => {
+    document.body.innerHTML = section("open", "old");
+    const dialog = document.querySelector("dialog")!;
+    fetchSection(section("", "new"));
+    load();
+    announce();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(document.querySelector("dialog")).toBe(dialog);
+    expect(dialog.open).toBe(true);
+    expect(dialog.textContent).toBe("new");
+  });
+
+  test("a closed drawer stays closed", async () => {
+    document.body.innerHTML = section("", "old");
+    fetchSection(section("", "new"));
+    load();
+    announce();
+    await vi.advanceTimersByTimeAsync(1000);
+    const dialog = document.querySelector("dialog")!;
+    expect(dialog.open).toBe(false);
+    expect(dialog.textContent).toBe("new");
+  });
+
+  test("the theme's own listeners on the drawer survive the redraw", async () => {
+    document.body.innerHTML = section("open", "old");
+    const dialog = document.querySelector("dialog")!;
+    const onClose = vi.fn();
+    dialog.addEventListener("close", onClose);
+    fetchSection(section("", "new"));
+    load();
+    announce();
+    await vi.advanceTimersByTimeAsync(1000);
+    dialog.dispatchEvent(new Event("close"));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("how soon the drawer is redrawn", () => {
+  test("starts within a fraction of a second once the theme has nothing else on its way", async () => {
+    const urls: string[] = [];
+    window.fetch = vi.fn(async (url: string) => {
+      urls.push(String(url));
+      return json({ "cart-drawer": NEW });
+    }) as typeof window.fetch;
+    load();
+    announce();
+    await vi.advanceTimersByTimeAsync(150);
+    expect(urls).toEqual(["/?sections=cart-drawer"]);
+  });
+});

@@ -19,10 +19,15 @@
         if (!fresh) return;
         var inner = drawer.querySelector(".drawer__inner");
         var freshInner = fresh.querySelector(".drawer__inner");
+        var dialog = drawer.querySelector("dialog");
+        var freshDialog = fresh.querySelector("dialog");
         if (inner && freshInner) {
           // A Dawn drawer keeps its overlay, its open state and their listeners: only the panel inside is replaced.
           inner.innerHTML = freshInner.innerHTML;
           drawer.classList.toggle("is-empty", fresh.classList.contains("is-empty"));
+        } else if (dialog && freshDialog) {
+          // A drawer that is a <dialog> (Horizon) is kept too: replacing it would shut an open drawer on the shopper.
+          dialog.innerHTML = freshDialog.innerHTML;
         } else {
           drawer.innerHTML = fresh.innerHTML;
         }

@@ -137,36 +137,37 @@ function drawBar(cart, subtotal, quantity) {
   giftBar.hidden = false;
 }
 
-function syncGifts(depth) {
+function syncGifts(depth, known) {
   if (!gifts) return;
   if (syncing) {
     syncAgain = true;
     return;
   }
   syncing = true;
-  getCart()
+  // After a change the cart is read once, to tell the theme; the check that follows uses that same read.
+  (known ? Promise.resolve(known) : getCart())
     .then(syncOnce)
     .then(function (changed) {
-      if (!changed) return false;
+      if (!changed) return null;
       if (/^\/cart\/?$/.test(window.location.pathname)) {
         window.location.reload();
-        return false;
+        return null;
       }
-      return announceCartChange().then(function () { return true; });
+      return announceCartChange().then(function (cart) { return { cart: cart }; });
     })
     .catch(function (error) {
       if (window.console) console.warn("BundleBee: the free gift could not be added: " + (error && error.message));
-      return false;
+      return null;
     })
-    .then(function (changed) {
+    .then(function (result) {
       syncing = false;
-      // A change can unlock something else, so look once more (a few times at most).
-      if ((changed || syncAgain) && (depth || 0) < 3) {
-        syncAgain = false;
-        syncGifts((depth || 0) + 1);
+      var again = syncAgain;
+      syncAgain = false;
+      // A change can unlock something else, so look once more (a few times at most). If the cart changed meanwhile, read it afresh.
+      if ((result || again) && (depth || 0) < 3) {
+        syncGifts((depth || 0) + 1, again || !result ? null : result.cart);
         return;
       }
-      syncAgain = false;
       // Whoever asked to be told when the gifts are settled (Buy it now, on its way to the checkout) hears it now.
       var answer = waiting;
       waiting = [];
@@ -180,7 +181,7 @@ function scheduleSync() {
   window.clearTimeout(syncTimer);
   syncTimer = window.setTimeout(function () {
     syncGifts(0);
-  }, 300);
+  }, 80);
 }
 
 function watchCartTraffic() {

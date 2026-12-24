@@ -19,7 +19,7 @@ function settle() {
     wanted = false;
     since = 0;
     refreshTheme();
-  }, 350);
+  }, 120);
 }
 
 function cartRequestStarted() {
