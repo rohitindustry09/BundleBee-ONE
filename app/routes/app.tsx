@@ -5,6 +5,7 @@ import { useAppBridge } from "@shopify/app-bridge-react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 
+import { AppNav } from "../components/AppNav";
 import { ToastProvider } from "../components/ui/controls";
 import { browserStorage, rememberStore } from "../lib/last-store";
 import { skeletonFor } from "../components/ui/skeletons";
@@ -80,14 +81,7 @@ export default function App() {
 
   return (
     <AppProvider apiKey={apiKey}>
-      <s-app-nav>
-        <s-link href="/app">Hive</s-link>
-        <s-link href="/app/offers">Offers</s-link>
-        <s-link href="/app/templates">Honeycomb</s-link>
-        <s-link href="/app/analytics">Analytics</s-link>
-        <s-link href="/app/plans">Plan &amp; results</s-link>
-        <s-link href="/app/guide">Help</s-link>
-      </s-app-nav>
+      <AppNav />
       <AppFrame />
     </AppProvider>
   );
