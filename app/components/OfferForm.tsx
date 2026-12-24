@@ -13,6 +13,7 @@ import {
   UpsellPreview,
 } from "./OfferPreviewMore";
 import { stepsFor } from "./offer-form/steps";
+import { previewProductUrl } from "../lib/preview-link";
 import type { FormApi } from "./offer-form/fields";
 import { OfferWizard } from "./wizard/OfferWizard";
 import { asText, checkInput } from "../lib/offer-form";
@@ -29,6 +30,8 @@ interface OfferFormProps {
   isNew: boolean;
   /** The currency the store sells in: fixed amounts are typed in it, and the labels and preview show it. */
   currency?: string;
+  /** The store's own address (name.myshopify.com): the Live preview icon opens the chosen product's page there. */
+  shop?: string;
   saving: boolean;
   /** Problems the server found when saving, shown with the ones found here. */
   serverProblems: string[];
@@ -159,6 +162,7 @@ export function OfferForm({
   initial,
   isNew,
   currency = "USD",
+  shop,
   saving,
   serverProblems,
   onSave,
@@ -246,6 +250,7 @@ export function OfferForm({
           preview={(device) => renderPreview(type, api, device)}
           saving={saving}
           problems={problems}
+          previewUrl={previewProductUrl(state.input, state.products, shop)}
           onSaveDraft={() => submit({ ...state.input, enabled: false })}
           onSave={() => submit(state.input)}
         />

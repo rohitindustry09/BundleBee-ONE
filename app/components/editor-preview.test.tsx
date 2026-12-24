@@ -57,3 +57,37 @@ describe("the offer editor's layout", () => {
     }
   });
 });
+
+describe("the Live preview link to the store", () => {
+  const SHOP = "demo-store.myshopify.com";
+  const withHandles = Object.fromEntries(Object.entries(PRODUCTS).map(([id, product]) => [id, { ...product, handle: product.title.toLowerCase().replace(/\s+/g, "-") }]));
+
+  function editor(overrides: Record<string, unknown>, shop: string | undefined, products: Record<string, unknown> = withHandles) {
+    const initial = { input: blankInput("quantity", overrides), products } as unknown as FormState;
+    return renderToStaticMarkup(
+      <MemoryRouter>
+        <div className="bx">
+          <OfferForm type="quantity" initial={initial} isNew saving={false} serverProblems={[]} onSave={() => undefined} shop={shop} />
+        </div>
+      </MemoryRouter>,
+    );
+  }
+
+  test("sits next to the Live preview heading and opens the first chosen product's page in a new tab", () => {
+    const html = editor({ title: "Volume", productIds: [P(1), P(2)] }, SHOP);
+    const link = html.indexOf('href="https://demo-store.myshopify.com/products/everyday-tee"');
+    expect(link).toBeGreaterThan(html.indexOf("Live preview"));
+    expect(html.slice(link, link + 200)).toContain('target="_blank"');
+  });
+
+  test("is switched off while no product is chosen", () => {
+    const html = editor({ title: "Volume", productIds: [] }, SHOP);
+    expect(html).not.toContain("/products/");
+    expect(html).toContain("Choose a product to open its page");
+  });
+
+  test("is switched off when the store's address is not known", () => {
+    const html = editor({ title: "Volume", productIds: [P(1)] }, undefined);
+    expect(html).not.toContain("/products/");
+  });
+});

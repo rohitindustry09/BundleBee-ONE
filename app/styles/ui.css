@@ -2718,3 +2718,44 @@ body { background: #f3efe7; }
   .bx-gbar-panel { grid-template-columns: minmax(0, 1fr); }
   .bx-gbar-side { position: static; }
 }
+
+/* ---- the round icon beside the Live preview heading: opens the product on the store ---- */
+.bx-preview-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bx-icon-link {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(24, 24, 29, 0.08);
+  border-radius: 50%;
+  background: #fbfaf8;
+  box-shadow: 0 1px 2px rgba(24, 24, 29, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s var(--ease), color 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+.bx-icon-link:not(:disabled):hover {
+  background: #18181d;
+  border-color: #18181d;
+  box-shadow: none;
+  color: #fff;
+}
+.bx-icon-link:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+.bx-icon-link:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bx-icon-link {
+    transition: none;
+  }
+}

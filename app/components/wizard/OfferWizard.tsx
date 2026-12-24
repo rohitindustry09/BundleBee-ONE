@@ -4,6 +4,7 @@ import { SmoothHeight } from "../ui/smooth-height";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import type { PreviewDevice } from "../OfferPreview";
+import { PreviewLink } from "./PreviewLink";
 
 /** One part of the offer form. The last part is the optional "Advanced" one and starts closed. */
 export interface WizardStep {
@@ -22,6 +23,8 @@ interface OfferWizardProps {
   saving: boolean;
   /** Problems to fix before saving, from this page and from the server. */
   problems: string[];
+  /** The offer's product on the store, which the Live preview icon opens; none until a product is chosen. */
+  previewUrl?: string | null;
   onSaveDraft: () => void;
   onSave: () => void;
 }
@@ -59,6 +62,7 @@ export function OfferWizard({
   preview,
   saving,
   problems,
+  previewUrl,
   onSaveDraft,
   onSave,
 }: OfferWizardProps) {
@@ -112,7 +116,10 @@ export function OfferWizard({
         <div className="bx-sticky">
           <Card index={1}>
             <div className="bx-spread" style={{ marginBottom: 14 }}>
-              <h2 style={{ margin: 0 }}>Live preview</h2>
+              <div className="bx-preview-title">
+                <h2 style={{ margin: 0 }}>Live preview</h2>
+                <PreviewLink href={previewUrl ?? null} />
+              </div>
               <DeviceToggle device={device} onChange={setDevice} />
             </div>
             <div className="bx-preview-scroll">
